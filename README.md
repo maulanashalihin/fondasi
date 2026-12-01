@@ -81,6 +81,26 @@ the agent says the port is taken, tell it to stop the other one first.
 2. Paste the whole file to your agent and answer its questions.
 3. Every time you push new code, paste the matching `update-*.txt` prompt.
 
+### 3. Bring your own design
+
+Don't like the default look? Grab any free Tailwind snippet (HyperUI,
+Flowbite markup, Tailwind examples — check its license first, avoid
+paid kits like Tailwind UI) and tell your agent:
+
+> *"Replace the [page/component] with this design: [paste HTML].
+> Keep all form fields, names, and hx-post attributes working."*
+
+Rules for the agent (it knows these from `AGENTS.md`, but say it anyway):
+
+- Keep every `name="..."`, `hx-post`/`hx-target`, and `@CSRFField()` —
+  only the look changes, never the wiring.
+- Custom CSS goes to `web/assets/`, interactive bits follow the
+  HTMX-vs-Alpine rule (server stuff = HTMX, local toggles = Alpine).
+  No `onclick="..."` attributes (blocked by our Content-Security-Policy) —
+  use `hx-on:*` handlers instead.
+- React/Vue/Svelte components **cannot** be pasted — this app renders
+  HTML on the server. Ask for the *look* to be rebuilt in templ instead.
+
 Stay safe:
 
 - Only ever paste API keys to **your own** agent — never into public
