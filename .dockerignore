@@ -1,0 +1,11 @@
+.git
+.env
+data/
+bin/
+.fondasi/
+web/static/*
+!web/static/.gitkeep
+tmp/
+*.test
+coverage.*
+.DS_Store
