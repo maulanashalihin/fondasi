@@ -15,7 +15,7 @@
 
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
-**Live demo: [http://43.134.9.37:8084](http://43.134.9.37:8084)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
+**Live demo: [https://fondasi.drip.id](https://fondasi.drip.id)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
 
 - Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
 - Example CRUD: per-user todos (HTMX partial + pagination)
