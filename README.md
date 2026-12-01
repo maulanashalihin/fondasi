@@ -73,104 +73,17 @@ make dev
 - schema: `schema.sql`, queries: `queries/*.sql` → `internal/db/gen`
 - edit queries then `make gen`, use via `app.Q.CreateUser(ctx, ...)` etc.
 
-## production build
+## deploy
 
 ```sh
 make build              # hashed assets + bin/server
-# or
-docker build -t fondasi .
-docker run -p 8080:8080 \
-  -e APP_ENV=prod -e BASE_URL=https://example.com \
-  -e EMAIL_DRIVER=resend -e RESEND_API_KEY=re_... \
-  -v fondasi-data:/data -e DB_PATH=/data/app.db \
-  fondasi
 ```
 
-## deploy with an AI agent
+`prompts/` holds ready-to-paste deploy prompts — fill the placeholders,
+paste the whole file to any coding agent:
 
-`prompts/` holds ready-to-paste prompts — fill the placeholders, paste
-the whole file to any coding agent, and it performs the deploy over SSH:
+- `deploy-systemd.txt` / `update-systemd.txt` — bare VPS
+- `deploy-docker.txt` / `update-docker.txt` — single container
+- `setup-caddy.txt` / `setup-cloudflare.txt` — HTTPS + edge cache
 
-- `deploy-systemd.txt` — first deploy to a bare VPS (Go toolchain,
-  systemd unit, UFW, `deploy.env`)
-- `update-systemd.txt` — routine update: pull, rebuild, restart, verify
-- `deploy-docker.txt` / `update-docker.txt` — same, single container
-- `setup-caddy.txt` — Caddy reverse proxy + automatic TLS
-- `setup-cloudflare.txt` — Cloudflare DNS + TLS + edge cache for `/static/*`
-
-The first deploy writes `deploy.env` (SSH, path, service, port, gitignored);
-the update prompts read it back — no re-typing.
-
-`make build` / Dockerfile run `scripts/dev assets`: `app.css`/`app.js`/
-`favicon.svg` get hashed → `manifest.json`; templates reference hashed names
-automatically + `immutable` headers. Dev (`make dev`) always uses plain names.
-
-## systemd deploy (bare-metal Linux)
-
-Ship the binary + `migrations/` + `web/static/` (paths are relative to
-the working directory). SQLite lives in `/var/lib/fondasi`.
-
-```sh
-# on your machine
-make build
-
-# on the server (as root): only the binary + what it reads at runtime
-useradd -r -s /usr/sbin/nologin fondasi
-mkdir -p /opt/fondasi/web /var/lib/fondasi
-cp bin/server /opt/fondasi/
-cp -r migrations /opt/fondasi/
-cp -r web/static /opt/fondasi/web/
-chown -R fondasi:fondasi /opt/fondasi /var/lib/fondasi
-cat > /etc/fondasi.env <<'EOF'
-PORT=8080
-DB_PATH=/var/lib/fondasi/app.db
-BASE_URL=https://example.com
-APP_ENV=prod
-EMAIL_DRIVER=resend
-RESEND_API_KEY=re_...
-FROM_EMAIL=noreply@example.com
-EOF
-chown fondasi:fondasi /etc/fondasi.env
-chmod 600 /etc/fondasi.env
-```
-
-`/etc/systemd/system/fondasi.service`:
-
-```ini
-[Unit]
-Description=fondasi web app
-After=network.target
-
-[Service]
-Type=simple
-User=fondasi
-WorkingDirectory=/opt/fondasi
-EnvironmentFile=/etc/fondasi.env
-ExecStart=/opt/fondasi/server
-Restart=on-failure
-RestartSec=5
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-ReadWritePaths=/var/lib/fondasi
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```sh
-systemctl daemon-reload
-systemctl enable --now fondasi
-journalctl -u fondasi -f
-```
-
-Update = rebuild, copy `server` + `web/static` over, `systemctl restart fondasi`
-(migrations run automatically on boot). Put Caddy/Nginx in front for TLS —
-required for Secure cookies and CSRF origin check:
-
-```
-example.com {
-	reverse_proxy 127.0.0.1:8080
-}
-```
+The first deploy writes `deploy.env` (gitignored); updates read it back.
