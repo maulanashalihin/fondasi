@@ -22,7 +22,7 @@ jobs:
         run: git diff --exit-code -- internal/db/gen
       - run: go vet ./...
       - name: test (race + coverage)
-        run: go test -race -coverprofile=coverage.out -covermode=atomic ./... -count=1
+        run: go test -race -coverpkg=./... -coverprofile=coverage.out -covermode=atomic ./... -count=1
       - name: coverage summary
         run: go tool cover -func=coverage.out | tail -3
       - name: upload coverage to Codecov
