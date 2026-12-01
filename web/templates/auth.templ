@@ -9,6 +9,7 @@ templ Register(err string, u *auth.User) {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
+			@CSRFField()
 			<input class="border p-2" name="email" type="email" placeholder="email" required/>
 			<input class="border p-2" name="password" type="password" placeholder="password min 8" required/>
 			<button class="bg-black text-white p-2">daftar</button>
@@ -23,6 +24,7 @@ templ Login(err string, u *auth.User) {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
+			@CSRFField()
 			<input class="border p-2" name="email" type="email" placeholder="email" required/>
 			<input class="border p-2" name="password" type="password" placeholder="password" required/>
 			<button class="bg-black text-white p-2">masuk</button>
@@ -41,6 +43,7 @@ templ Forgot(err string, sent bool, u *auth.User) {
 				<p class="mt-2 text-red-600">{ err }</p>
 			}
 			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
+				@CSRFField()
 				<input class="border p-2" name="email" type="email" placeholder="email" required/>
 				<button class="bg-black text-white p-2">kirim link</button>
 			</form>
@@ -55,6 +58,7 @@ templ Reset(token string, err string, u *auth.User) {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
+			@CSRFField()
 			<input type="hidden" name="token" value={ token }/>
 			<input class="border p-2" name="password" type="password" placeholder="password baru min 8" required/>
 			<button class="bg-black text-white p-2">simpan</button>

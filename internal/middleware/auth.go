@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"fondasi/internal/auth"
+	"github.com/justinas/nosurf"
 )
 
 type ctxKey string
@@ -15,6 +16,9 @@ const userKey ctxKey = "user"
 func LoadUser(db *sql.DB) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// token "" saat nosurf tidak aktif (dev) — form tetap render, tak wajib.
+			ctx := auth.SetCSRFToken(r.Context(), nosurf.Token(r))
+			r = r.WithContext(ctx)
 			c, err := r.Cookie(auth.SessionCookie)
 			if err == nil && c.Value != "" {
 				if u, err := auth.GetUserByToken(db, c.Value); err == nil {

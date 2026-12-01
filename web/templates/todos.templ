@@ -12,6 +12,7 @@ templ Todos(items []TodoItem, u *auth.User) {
 	@Layout("todos", u) {
 		<h1 class="text-xl font-bold">todos</h1>
 		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
+			@CSRFField()
 			<input class="border p-2 flex-1" name="title" placeholder="tugas baru..." required/>
 			<button class="bg-black text-white px-4">tambah</button>
 		</form>
@@ -31,6 +32,7 @@ templ TodoList(items []TodoItem) {
 					<span class="flex-1">{ t.Title }</span>
 				}
 				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
+					@CSRFField()
 					<button class="border px-2">✓</button>
 				</form>
 				<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" onclick="this.closest('li').remove()">x</button>

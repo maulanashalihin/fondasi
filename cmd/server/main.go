@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
@@ -60,6 +64,14 @@ func main() {
 	var h http.Handler = r
 	if cfg.Env == "prod" {
 		csrf := nosurf.New(r)
+		// Deteksi skema yang benar: TLS langsung, atau X-Forwarded-Proto
+		// bila di belakang reverse proxy (Caddy/Nginx/Cloudflare).
+		csrf.SetIsTLSFunc(func(r *http.Request) bool {
+			if r.TLS != nil {
+				return true
+			}
+			return r.Header.Get("X-Forwarded-Proto") == "https"
+		})
 		csrf.SetFailureHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "csrf fail", 400)
 		}))
@@ -71,5 +83,21 @@ func main() {
 	if _, ok := os.LookupEnv("ADMIN_ENABLED"); ok {
 		log.Println("admin inertia: TODO (disabled v1)")
 	}
-	log.Fatal(http.ListenAndServe(addr, h))
+
+	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+	<-ctx.Done()
+	log.Println("shutdown...")
+	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		log.Fatal(err)
+	}
+	log.Println("bye")
 }
