@@ -57,6 +57,21 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - `Layout(title, desc, user, extraHead)`: new pages fill in `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` is `nil` unless the page needs extra head content.
 - Read-once messages: `flash.Set(w, "success"|"error"|"info", msg)` BEFORE redirect; rendered automatically via `FlashBanner` in Layout. Never pass messages via query params.
 
+## HTMX vs Alpine (decision rule)
+
+- **HTMX (default):** anything needing the server — form submits,
+  DB search/filter, pagination (`?page=N`), toggles/deletes, partial
+  loads (`TodoList`), polling. Rule of thumb: *touches the database
+  or needs fresh HTML from the server → HTMX.*
+- **Alpine.js (sprinkles only):** purely local UI state with no
+  round-trip — dropdowns, modals, tabs, show/hide, dismissible alerts,
+  confirm dialogs, character counters. Rule: *no server data + nothing
+  to persist → Alpine.*
+- **Never:** render lists from client-side JSON fetch (duplicates templ —
+  use HTMX partials), client-side routing, or business logic /
+  security-relevant validation in Alpine (validate server-side; Alpine
+  is progressive enhancement only).
+
 ## Testing
 
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
