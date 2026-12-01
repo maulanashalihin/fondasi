@@ -26,12 +26,12 @@ make gen
 make dev
 # buka http://localhost:8080 — reset link via driver email (log → stdout)
 
-## dev server: manusia vs agent (pola dulak)
+## dev server: manusia vs agent (pola dulak, auto-reload via air)
 
-- Manusia: `make dev` (foreground, Ctrl+C untuk mati).
+- Manusia: `make dev` (foreground + auto-reload, Ctrl+C untuk mati).
 - AI agent: `make dev-bg` (detached, lock `.fondasi/dev.json`), cek `make dev-status`, log `make dev-logs`, mati `make dev-stop`, restart `make dev-restart`.
-  Tanpa make/Windows: `go run ./scripts/dev background|status|logs|stop|restart` dari root repo.
-- Jangan dua-duanya nyala: `dev-bg` menolak kalau port sudah dipakai.
+  Tanpa make/Windows: `go run ./scripts/dev background|status|logs|stop|restart|test|generate` dari root repo.
+- Edit `*.go`/`*.templ`/`*.sql`/`web/assets/*.css` → rebuild otomatis, tanpa restart manual. Jangan dua-duanya nyala: `dev-bg` menolak kalau port sudah dipakai.
 
 ## sqlc
 

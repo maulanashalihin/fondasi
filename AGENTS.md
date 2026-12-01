@@ -37,11 +37,11 @@ not raw `go run ./cmd/server`.
 Human developers use `make dev` (foreground) — agents use `make dev-bg`
 (atau `go run ./scripts/dev background` bila tanpa make).
 
-- **Start:** `make dev-bg` — build binary + jalan detached, lock file `.fondasi/dev.json` (pid, port, url). Tunggu output "Server ready" sebelum testing.
-- **Check status:** `make dev-status` — PID, port, URL + 3 log terakhir.
-- **Check logs:** `make dev-logs` (`FOLLOW=1 make dev-logs` untuk tail -f).
-- **Stop:** `make dev-stop` — SIGTERM graceful, fallback SIGKILL, hapus lock.
-- **Manual restart:** `make dev-restart` (stop + background). HANYA saat: (1) server crash/hang, (2) `.env` diubah, (3) edit kode lalu mau test ulang (tidak ada watcher — tiap edit `*.go`/`*.templ` WAJIB restart agar kepakai).
+- **Start:** `make dev-bg` — air jalan detached, lock `.fondasi/dev.json` (pid, port, url). Tunggu "Server ready" sebelum testing.
+- **Check status:** `make dev-status`. **Logs:** `make dev-logs` (`LOGS_FOLLOW=1` = tail -f).
+- **Stop:** `make dev-stop` — SIGTERM graceful, fallback kill, hapus lock. **Restart:** `make dev-restart`.
+- **DO NOT restart manual setelah edit `*.go`/`*.templ`/`*.sql`/`web/assets/*.css`** — air auto-rebuild + restart. Tunggu 2-3 detik, cek `make dev-status` untuk konfirmasi.
+- **Manual restart HANYA saat:** (1) server crash/hang, (2) `.env`/env diubah (env dibaca saat start), (3) file di luar watch diubah (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
 - **DO NOT start dua-duanya** — `dev-bg` menolak kalau port sudah dipakai server manual. Kalau user sudah nyalakan server sendiri: jangan stop/restart/start yang kedua. Deteksi via `make dev-status` atau tanya port ke user.
 
 ## Auth flows (jangan dirusak)

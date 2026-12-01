@@ -1,0 +1,24 @@
+# air: live reload untuk dev (manusia foreground, agent via scripts/dev).
+# Setara `bun --watch` di dulak. Binary server: .fondasi/air-server.
+root = "."
+tmp_dir = ".fondasi/airtmp"
+
+[build]
+cmd = "go build -o .fondasi/air-server ./cmd/server"
+bin = ".fondasi/air-server"
+pre_cmd = ["go run ./scripts/dev generate"]
+delay = 500
+include_ext = ["go", "templ", "sql", "css"]
+exclude_dir = ["data", ".fondasi", "web/static", "bin", "tmp"]
+# gen/ ditulis ulang sqlc TIAP pre_cmd (mtime berubah walau isi sama) —
+# wajib exclude, kalau tidak rebuild loop selamanya. Perubahan query
+# tetap ke-detect via queries/*.sql + schema.sql yang tetap di-watch.
+exclude_regex = ["_templ\\.go$", "_test\\.go$", "internal/db/gen/"]
+log = "false"
+stop_on_error = false
+
+[log]
+time = true
+
+[misc]
+clean_on_exit = true

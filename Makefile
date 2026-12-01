@@ -1,8 +1,36 @@
-dev: css
-	go run github.com/a-h/templ/cmd/templ@latest generate
-	PORT=8080 DB_PATH=./data/app.db go run ./cmd/server
+AIR := .fondasi/bin/air
 
-# --- Tailwind CLI (standalone binary, tanpa node) ---
+.fondasi/bin/air:
+	GOBIN=$(PWD)/.fondasi/bin go install github.com/air-verse/air@v1.67.4
+
+# Manusia: foreground + auto-reload (setara bun --watch).
+dev: $(AIR)
+	PORT=8080 DB_PATH=./data/app.db $(AIR) -c .air.toml
+
+# Agent: background + lock file. Lihat AGENTS.md.
+dev-bg:
+	go run ./scripts/dev background
+
+dev-status:
+	go run ./scripts/dev status
+
+dev-logs:
+	go run ./scripts/dev logs
+
+dev-stop:
+	go run ./scripts/dev stop
+
+dev-restart:
+	go run ./scripts/dev restart
+
+dev-test:
+	go run ./scripts/dev test
+
+# Tanpa make/Windows: go run ./scripts/dev generate
+gen:
+	go run ./scripts/dev generate
+
+# --- Tailwind CLI standalone (tanpa node). Dipakai manual; generate pakai Go. ---
 TAILWIND_VER := v4.3.5
 TAILWIND_BIN := bin/tailwindcss
 UNAME_S := $(shell uname -s)
@@ -35,29 +63,6 @@ $(TAILWIND_BIN):
 
 css: $(TAILWIND_BIN)
 	$(TAILWIND_BIN) -i web/assets/input.css -o web/static/app.css --minify
-
-# --- lifecycle: manusia vs agent (lihat AGENTS.md) ---
-dev-bg:
-	go run ./scripts/dev background
-
-dev-status:
-	go run ./scripts/dev status
-
-dev-logs:
-	go run ./scripts/dev logs
-
-dev-stop:
-	go run ./scripts/dev stop
-
-dev-restart:
-	go run ./scripts/dev restart
-
-dev-test:
-	go run ./scripts/dev test
-
-gen: css
-	go run github.com/a-h/templ/cmd/templ@latest generate
-	go run github.com/sqlc-dev/sqlc/cmd/sqlc@latest generate
 
 migrate:
 	go run ./cmd/server # migrasi jalan saat start (goose)

@@ -7,6 +7,8 @@
 //	  go run ./scripts/dev logs        - 50 baris terakhir (LOGS_FOLLOW=1 = tail -f)
 //	  go run ./scripts/dev restart     - stop + background
 //	  go run ./scripts/dev test        - smoke test register->nav->todos
+//	  go run ./scripts/dev generate    - tailwind + templ + sqlc generate
+//	                                     (dipakai air pre_cmd tiap rebuild)
 //
 // Manusia: `make dev` (foreground). Lock: {pid, port, url, startedAt}.
 // Pakai binary `go build`, bukan `go run` (go run spawn child process;
@@ -22,8 +24,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
+)
+
+const (
+	airVersion      = "v1.67.4"
+	tailwindVersion = "v4.3.5"
 )
 
 type lockFile struct {
@@ -38,7 +46,6 @@ var (
 	runDir  = filepath.Join(rootDir, ".fondasi")
 	lockP   = filepath.Join(runDir, "dev.json")
 	logP    = filepath.Join(runDir, "dev.log")
-	binP    = filepath.Join(runDir, "server.bin")
 	port    = envOr("PORT", "8080")
 	dbPath  = envOr("DB_PATH", filepath.Join(rootDir, "data", "app.db"))
 	baseURL = "http://localhost:" + port
@@ -118,6 +125,102 @@ func runGo(args ...string) error {
 	return cmd.Run()
 }
 
+// ensureAir pasang binary air pinned ke runDir/bin (tanpa butuh PATH).
+func ensureAir() (string, error) {
+	bin := filepath.Join(runDir, "bin", "air"+exeSuffix())
+	if _, err := os.Stat(bin); err == nil {
+		return bin, nil
+	}
+	fmt.Println("install air", airVersion, "...")
+	cmd := exec.Command("go", "install", "github.com/air-verse/air@"+airVersion)
+	cmd.Dir = rootDir
+	cmd.Env = append(os.Environ(), "GOBIN="+filepath.Join(runDir, "bin"))
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return "", err
+	}
+	return bin, nil
+}
+
+func exeSuffix() string {
+	if runtime.GOOS == "windows" {
+		return ".exe"
+	}
+	return ""
+}
+
+// ensureTailwind unduh standalone binary bila belum ada. Tanpa butuh node.
+func ensureTailwind() (string, error) {
+	var asset string
+	switch runtime.GOOS + "/" + runtime.GOARCH {
+	case "darwin/arm64":
+		asset = "tailwindcss-macos-arm64"
+	case "darwin/amd64":
+		asset = "tailwindcss-macos-x64"
+	case "linux/arm64":
+		asset = "tailwindcss-linux-arm64"
+	case "linux/amd64":
+		asset = "tailwindcss-linux-x64"
+	case "windows/amd64":
+		asset = "tailwindcss-windows-x64.exe"
+	case "windows/arm64":
+		asset = "tailwindcss-windows-arm64.exe"
+	default:
+		return "", fmt.Errorf("tailwind: OS/arch tak didukung: %s/%s", runtime.GOOS, runtime.GOARCH)
+	}
+	bin := filepath.Join(rootDir, "bin", "tailwindcss"+exeSuffix())
+	if _, err := os.Stat(bin); err == nil {
+		return bin, nil
+	}
+	fmt.Println("unduh tailwind", tailwindVersion, asset, "...")
+	url := "https://github.com/tailwindlabs/tailwindcss/releases/download/" + tailwindVersion + "/" + asset
+	resp, err := http.Get(url)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return "", fmt.Errorf("tailwind: unduh gagal: %s", resp.Status)
+	}
+	os.MkdirAll(filepath.Join(rootDir, "bin"), 0o755)
+	out, err := os.OpenFile(bin, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(out, resp.Body); err != nil {
+		out.Close()
+		return "", err
+	}
+	out.Close()
+	return bin, nil
+}
+
+// cmdGenerate: tailwind build + templ generate + sqlc generate.
+// Dipakai air pre_cmd tiap rebuild dan manual via `go run ./scripts/dev generate`.
+func cmdGenerate() int {
+	tw, err := ensureTailwind()
+	if err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	build := exec.Command(tw, "-i", "web/assets/input.css", "-o", "web/static/app.css", "--minify")
+	build.Dir = rootDir
+	build.Stdout = os.Stdout
+	build.Stderr = os.Stderr
+	if err := build.Run(); err != nil {
+		fmt.Println("tailwind:", err)
+		return 1
+	}
+	if err := runGo("run", "github.com/a-h/templ/cmd/templ@latest", "generate"); err != nil {
+		return 1
+	}
+	if err := runGo("run", "github.com/sqlc-dev/sqlc/cmd/sqlc@latest", "generate"); err != nil {
+		return 1
+	}
+	return 0
+}
+
 func cmdBackground() int {
 	if l := readLock(); l != nil && alive(l.PID) {
 		fmt.Printf("Server already running at %s (pid %d)\n", l.URL, l.PID)
@@ -131,19 +234,22 @@ func cmdBackground() int {
 		return 1
 	}
 	os.MkdirAll(runDir, 0o755)
-	fmt.Println("generating templ + building...")
-	if err := runGo("run", "github.com/a-h/templ/cmd/templ@latest", "generate"); err != nil {
+	airBin, err := ensureAir()
+	if err != nil {
+		fmt.Println("air:", err)
 		return 1
 	}
-	if err := runGo("build", "-o", binP, "./cmd/server"); err != nil {
-		return 1
+	if code := cmdGenerate(); code != 0 {
+		return code
 	}
 	logF, err := os.OpenFile(logP, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
 		fmt.Println("open log:", err)
 		return 1
 	}
-	cmd := exec.Command(binP)
+	// air = watcher (setara `bun --watch`): rebuild + restart otomatis
+	// tiap *.go/*.templ/*.sql/*.css berubah. Tanpa watcher = restart manual.
+	cmd := exec.Command(airBin, "-c", ".air.toml")
 	cmd.Dir = rootDir
 	cmd.Env = append(os.Environ(),
 		"PORT="+port, "DB_PATH="+dbPath, "BASE_URL="+baseURL,
@@ -161,9 +267,7 @@ func cmdBackground() int {
 	// hanya untuk deteksi exit dini (portabel unix/Windows).
 	exited := make(chan struct{})
 	go func() { cmd.Wait(); close(exited) }()
-	// Lepas: parent boleh exit tanpa menunggu. (Tidak cmd.Wait di sini;
-	// proses anak yatim dan tetap jalan di unix maupun Windows.)
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
 		time.Sleep(500 * time.Millisecond)
 		select {
@@ -181,7 +285,7 @@ func cmdBackground() int {
 			return 0
 		}
 	}
-	fmt.Println("Server tidak ready dalam 30s. Logs:")
+	fmt.Println("Server tidak ready dalam 60s. Logs:")
 	tailLog(20)
 	return 1
 }
@@ -339,7 +443,7 @@ func cmdTest() int {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate}")
 		os.Exit(1)
 	}
 	var code int
@@ -359,8 +463,10 @@ func main() {
 		}
 	case "test":
 		code = cmdTest()
+	case "generate":
+		code = cmdGenerate()
 	default:
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate}")
 		code = 1
 	}
 	os.Exit(code)

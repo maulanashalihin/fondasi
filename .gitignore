@@ -6,3 +6,5 @@ web/templates/*_templ.go
 bin/
 .env
 .fondasi/
+
+.DS_Store
