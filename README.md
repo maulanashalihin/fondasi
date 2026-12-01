@@ -75,15 +75,24 @@ make dev
 
 ## deploy
 
-```sh
-make build              # hashed assets + bin/server
-```
+Pick a target, fill the placeholders in the prompt file, paste the whole
+file to any coding agent — it deploys over SSH:
 
-`prompts/` holds ready-to-paste deploy prompts — fill the placeholders,
-paste the whole file to any coding agent:
+| target | first deploy | routine update |
+|---|---|---|
+| bare VPS (systemd) | `prompts/deploy-systemd.txt` | `prompts/update-systemd.txt` |
+| single container | `prompts/deploy-docker.txt` | `prompts/update-docker.txt` |
+| HTTPS afterwards | `prompts/setup-caddy.txt` or `prompts/setup-cloudflare.txt` | — |
 
-- `deploy-systemd.txt` / `update-systemd.txt` — bare VPS
-- `deploy-docker.txt` / `update-docker.txt` — single container
-- `setup-caddy.txt` / `setup-cloudflare.txt` — HTTPS + edge cache
+You need: a VPS with SSH access, this repo pushed to GitHub, and
+optionally a domain (write `none` in the prompt if you don't have one —
+the app will run on `http://SERVER_IP:PORT`).
 
-The first deploy writes `deploy.env` (gitignored); updates read it back.
+The first deploy writes `deploy.env` in your project root (SSH address,
+paths, port — gitignored, never commit it). Update prompts read it back,
+so routine updates need no editing — just paste.
+
+Manual alternative (no agent): `make build` produces `bin/server` with
+hashed assets; ship `server` + `migrations/` + `web/static/` to the
+server, set the env vars from `.env.example`, and run it behind TLS
+(`APP_ENV=prod` requires HTTPS for Secure cookies + CSRF).

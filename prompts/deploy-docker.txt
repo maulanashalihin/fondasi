@@ -1,6 +1,6 @@
 # First deploy — Docker (single container, no compose file needed)
 #
-# Edit the four placeholders below, then paste this entire file
+# Edit the five placeholders below, then paste this entire file
 # to your AI agent (opencode, Claude Code, Cursor, etc.)
 #
 # Placeholders to replace:
