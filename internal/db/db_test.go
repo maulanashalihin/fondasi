@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -57,5 +58,41 @@ func TestMigrateOK(t *testing.T) {
 	defer sqldb.Close()
 	if err := Migrate(sqldb, "../../migrations"); err != nil {
 		t.Fatalf("migrate: %v", err)
+	}
+}
+
+func TestPragmasPerConnection(t *testing.T) {
+	// Regression: pragmas set via pooled Exec only landed on random
+	// connections, so most of the pool ran with busy_timeout=0 and
+	// concurrent writes died with SQLITE_BUSY (silent data loss).
+	// DSN pragmas must hold on EVERY distinct connection.
+	sqldb, err := Open(filepath.Join(t.TempDir(), "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqldb.Close()
+	ctx := context.Background()
+	for i := 0; i < 5; i++ {
+		c, err := sqldb.Conn(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var timeout int
+		if err := c.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&timeout); err != nil {
+			c.Close()
+			t.Fatal(err)
+		}
+		var journal string
+		if err := c.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&journal); err != nil {
+			c.Close()
+			t.Fatal(err)
+		}
+		c.Close()
+		if timeout != 5000 {
+			t.Fatalf("conn %d: busy_timeout=%d, want 5000", i, timeout)
+		}
+		if journal != "wal" {
+			t.Fatalf("conn %d: journal_mode=%q, want wal", i, journal)
+		}
 	}
 }

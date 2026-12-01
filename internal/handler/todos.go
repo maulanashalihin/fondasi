@@ -52,7 +52,10 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "title required", 400)
 		return
 	}
-	_, _ = a.Q.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})
+	if _, err := a.Q.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title}); err != nil {
+		http.Error(w, "todo create failed", 500)
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		rows, _ := a.Q.ListTodosPage(r.Context(), gen.ListTodosPageParams{
 			UserID: u.ID, Limit: todosPerPage, Offset: 0,
@@ -66,14 +69,20 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 func (a *App) TodosToggle(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	_ = a.Q.ToggleTodo(r.Context(), gen.ToggleTodoParams{ID: id, UserID: u.ID})
+	if err := a.Q.ToggleTodo(r.Context(), gen.ToggleTodoParams{ID: id, UserID: u.ID}); err != nil {
+		http.Error(w, "todo toggle failed", 500)
+		return
+	}
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
 func (a *App) TodosDelete(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	_ = a.Q.DeleteTodo(r.Context(), gen.DeleteTodoParams{ID: id, UserID: u.ID})
+	if err := a.Q.DeleteTodo(r.Context(), gen.DeleteTodoParams{ID: id, UserID: u.ID}); err != nil {
+		http.Error(w, "todo delete failed", 500)
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(200)
 		w.Write([]byte(""))

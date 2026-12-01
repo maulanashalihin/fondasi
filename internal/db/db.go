@@ -13,21 +13,21 @@ func Open(path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
-	sqldb, err := sql.Open("sqlite", path)
+	// Pragmas MUST ride the DSN so they apply to EVERY pooled connection.
+	// The old pooled Exec loop only hit random connections, leaving most
+	// without busy_timeout: concurrent writes then failed with SQLITE_BUSY
+	// while the handlers reported success (silent data loss).
+	dsn := "file:" + path + "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)"
+	sqldb, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
 	sqldb.SetMaxOpenConns(25)
 	sqldb.SetMaxIdleConns(25)
-	for _, q := range []string{
-		`PRAGMA journal_mode=WAL;`,
-		`PRAGMA busy_timeout=5000;`,
-		`PRAGMA synchronous=NORMAL;`,
-		`PRAGMA foreign_keys=ON;`,
-	} {
-		if _, err := sqldb.Exec(q); err != nil {
-			return nil, err
-		}
+	// Fail fast on corrupt/unreadable files (sql.Open alone is lazy).
+	if err := sqldb.Ping(); err != nil {
+		sqldb.Close()
+		return nil, err
 	}
 	return sqldb, nil
 }

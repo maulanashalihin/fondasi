@@ -96,18 +96,24 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	if !a.Cfg.RequireEmailVerification {
 		// verification off: classic instant access
 		raw, hashTok, _ := auth.NewToken(32)
-		_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+		if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
 			TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
-		})
+		}); err != nil {
+			http.Error(w, "registration failed", 500)
+			return
+		}
 		setSession(w, r, raw, a.Cfg)
 		flash.Set(w, "success", "Welcome, you are registered!")
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
 	raw, _, _ := auth.NewToken(32)
-	_ = a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+	if err := a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
 		TokenHash: auth.HashToken(raw), UserID: row.ID,
-	})
+	}); err != nil {
+		http.Error(w, "registration failed", 500)
+		return
+	}
 	link := a.Cfg.BaseURL + "/verify?token=" + raw
 	html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
 	_ = a.Mail.Send(email, "Verify your fondasi account", html, link)
@@ -137,9 +143,12 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
-	_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+	if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
 		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
-	})
+	}); err != nil {
+		http.Error(w, "login failed", 500)
+		return
+	}
 	setSession(w, r, raw, a.Cfg)
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
@@ -168,9 +177,12 @@ func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil {
 		raw, _, _ := auth.NewToken(32)
-		_ = a.Q.CreateReset(r.Context(), gen.CreateResetParams{
+		if err := a.Q.CreateReset(r.Context(), gen.CreateResetParams{
 			TokenHash: auth.HashToken(raw), UserID: row.ID,
-		})
+		}); err != nil {
+			http.Error(w, "request failed", 500)
+			return
+		}
 		link := a.Cfg.BaseURL + "/reset?token=" + raw
 		html := fmt.Sprintf(`<p>Click the link below to reset your password (valid for 1 hour):</p><p><a href="%s">%s</a></p>`, link, link)
 		_ = a.Mail.Send(email, "Reset your fondasi password", html, link)
@@ -196,10 +208,42 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 		templates.Reset(raw, "token expired or already used", u).Render(r.Context(), w)
 		return
 	}
-	hash, _ := auth.Hash(pass)
-	_ = a.Q.UpdatePassword(r.Context(), gen.UpdatePasswordParams{PasswordHash: hash, ID: row.UserID})
-	_ = a.Q.MarkResetUsed(r.Context(), auth.HashToken(raw))
-	_ = a.Q.DeleteUserSessions(r.Context(), row.UserID)
+	hash, err := auth.Hash(pass)
+	if err != nil {
+		http.Error(w, "hash fail", 500)
+		return
+	}
+	// One transaction: a failure between statements must not leave a
+	// half-applied reset (new password + reusable token, or vice versa).
+	tx, err := a.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "reset failed", 500)
+		return
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			tx.Rollback()
+		}
+	}()
+	qtx := a.Q.WithTx(tx)
+	if err := qtx.UpdatePassword(r.Context(), gen.UpdatePasswordParams{PasswordHash: hash, ID: row.UserID}); err != nil {
+		http.Error(w, "reset failed", 500)
+		return
+	}
+	if err := qtx.MarkResetUsed(r.Context(), auth.HashToken(raw)); err != nil {
+		http.Error(w, "reset failed", 500)
+		return
+	}
+	if err := qtx.DeleteUserSessions(r.Context(), row.UserID); err != nil {
+		http.Error(w, "reset failed", 500)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "reset failed", 500)
+		return
+	}
+	committed = true
 	flash.Set(w, "success", "Password updated, please log in.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
@@ -221,8 +265,31 @@ func (a *App) Verify(w http.ResponseWriter, r *http.Request) {
 		templates.Verify("link expired or already used — request a new one below", u).Render(r.Context(), w)
 		return
 	}
-	_ = a.Q.MarkUserVerified(r.Context(), row.UserID)
-	_ = a.Q.MarkEmailVerificationUsed(r.Context(), auth.HashToken(raw))
+	tx, err := a.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "verification failed", 500)
+		return
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			tx.Rollback()
+		}
+	}()
+	qtx := a.Q.WithTx(tx)
+	if err := qtx.MarkUserVerified(r.Context(), row.UserID); err != nil {
+		http.Error(w, "verification failed", 500)
+		return
+	}
+	if err := qtx.MarkEmailVerificationUsed(r.Context(), auth.HashToken(raw)); err != nil {
+		http.Error(w, "verification failed", 500)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "verification failed", 500)
+		return
+	}
+	committed = true
 	flash.Set(w, "success", "Email verified, please log in.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
@@ -249,9 +316,12 @@ func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil && !row.EmailVerifiedAt.Valid {
 		raw, _, _ := auth.NewToken(32)
-		_ = a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+		if err := a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
 			TokenHash: auth.HashToken(raw), UserID: row.ID,
-		})
+		}); err != nil {
+			http.Error(w, "request failed", 500)
+			return
+		}
 		link := a.Cfg.BaseURL + "/verify?token=" + raw
 		html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
 		_ = a.Mail.Send(email, "Verify your fondasi account", html, link)

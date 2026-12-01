@@ -62,7 +62,10 @@ func (a *App) NotesCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "title required", 400)
 		return
 	}
-	_, _ = a.Q.CreateNote(r.Context(), gen.CreateNoteParams{UserID: u.ID, Title: title, Body: body})
+	if _, err := a.Q.CreateNote(r.Context(), gen.CreateNoteParams{UserID: u.ID, Title: title, Body: body}); err != nil {
+		http.Error(w, "note create failed", 500)
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		rows, _ := a.Q.ListNotesPage(r.Context(), gen.ListNotesPageParams{
 			UserID: u.ID, Limit: notesPerPage, Offset: 0,
@@ -92,16 +95,22 @@ func (a *App) NotesUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "title required", 400)
 		return
 	}
-	_ = a.Q.UpdateNote(r.Context(), gen.UpdateNoteParams{
+	if err := a.Q.UpdateNote(r.Context(), gen.UpdateNoteParams{
 		Title: title, Body: r.FormValue("body"), ID: id, UserID: u.ID,
-	})
+	}); err != nil {
+		http.Error(w, "note update failed", 500)
+		return
+	}
 	http.Redirect(w, r, "/notes", http.StatusSeeOther)
 }
 
 func (a *App) NotesDelete(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	_ = a.Q.DeleteNote(r.Context(), gen.DeleteNoteParams{ID: id, UserID: u.ID})
+	if err := a.Q.DeleteNote(r.Context(), gen.DeleteNoteParams{ID: id, UserID: u.ID}); err != nil {
+		http.Error(w, "note delete failed", 500)
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(200)
 		w.Write([]byte(""))

@@ -1,7 +1,10 @@
 package handler
 
 import (
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -84,5 +87,41 @@ func TestSecurityTxt(t *testing.T) {
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
 		t.Fatalf("unexpected content type %q", ct)
+	}
+}
+
+func TestStaticTraversalBlocked(t *testing.T) {
+	// FileServer must contain .. inside the static dir (lexical clean).
+	// canary.txt exists ONLY in the parent of the static dir: any 200
+	// containing CANARY would mean an actual filesystem escape.
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	if err := os.WriteFile(filepath.Join(app.StaticDir, "..", "canary.txt"), []byte("CANARY"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{
+		"/static/%2e%2e/canary.txt",
+		"/static/%2E%2E/canary.txt",
+		"/static/%2e%2e/%2e%2e/canary.txt",
+		"/static/..%2fcanary.txt",
+	} {
+		resp, err := http.Get(srv.URL + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if strings.Contains(string(b), "CANARY") {
+			t.Fatalf("GET %s escaped the static dir", p)
+		}
+	}
+	// Control: the legit file still serves.
+	resp, err := http.Get(srv.URL + "/static/favicon.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("control file must be 200, got %d", resp.StatusCode)
 	}
 }
