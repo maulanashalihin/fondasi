@@ -23,6 +23,11 @@ dev-stop:
 dev-restart:
 	go run ./scripts/dev restart
 
+dev-reset:
+	go run ./scripts/dev stop
+	rm -f data/app.db data/app.db-wal data/app.db-shm
+	go run ./scripts/dev background
+
 dev-test:
 	go run ./scripts/dev test
 

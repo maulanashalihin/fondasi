@@ -16,7 +16,36 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 
 ## vibecoder guide (no coding needed)
 
-You never need to touch code or servers. Your AI agent does everything:
+You never need to touch code or servers. Your AI agent does everything.
+
+### 1. Develop locally
+
+One-time setup: install Go (go.dev/dl), then open this folder in your
+AI agent and say **"run the dev server"**. The agent starts it and gives
+you the URL (usually http://localhost:8080) — keep that tab open.
+
+The daily loop:
+
+1. Describe what you want in plain words, naming the page
+   (e.g. *"on the todos page, add a due date under each task"*).
+2. The agent implements it, runs the tests, and tells you to refresh.
+   No hard-refresh needed in dev — the browser always fetches fresh files.
+3. Click through it. If something looks wrong, just describe what you
+   see (or paste any error text) — never open code files yourself.
+
+Magic sentences when stuck (the agent knows these):
+
+- *"check server status"* — is exactly one server running?
+- *"show me the logs"* — the agent reads the error for you.
+- *"restart the dev server"* — fixes 90% of weird states.
+- *"reset the database"* — wipes local data and starts fresh.
+- *"run the tests"* — proves nothing broke before you continue.
+
+Notes: password-reset links print in the agent's logs in dev — ask the
+agent to fetch the link for you. Never run two dev servers at once; if
+the agent says the port is taken, tell it to stop the other one first.
+
+### 2. Ship it
 
 1. Pick a deploy prompt from the table below, fill its 5 placeholders
    (server IP, repo, domain-or-`none`, path, port).
