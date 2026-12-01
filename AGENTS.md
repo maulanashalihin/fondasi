@@ -81,7 +81,8 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - Auth E2E `TestAuthFlow` (register→unverified-block→verify→login→
   todos CRUD→logout→wrong-password→forgot→reset + session revoke +
   validation errors + 404), prod CSRF `TestProdCSRF`, verify resend
-  `TestVerifyResend` (incl. disabled mode), security headers +
+  `TestVerifyResend` (incl. disabled mode), token purge
+  `TestPurgeExpired`, security headers +
   request-ID echo + `security.txt` in `routes_test.go`,
   flash roundtrip, asset manifest, rate limit, config validation,
   argon2id.

@@ -29,6 +29,22 @@ func main() {
 	if err := db.Migrate(sqldb, "./migrations"); err != nil {
 		log.Fatal(err)
 	}
+	// Purge expired/used tokens on every boot (deploys + restarts).
+	// Long-running servers are covered by the daily cron in
+	// prompts/deploy-*.txt which runs the same DELETEs before .backup.
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		q := gen.New(sqldb)
+		n1, err1 := q.PurgeExpiredSessions(ctx)
+		n2, err2 := q.PurgeExpiredResets(ctx)
+		n3, err3 := q.PurgeExpiredVerifications(ctx)
+		cancel()
+		if err1 != nil || err2 != nil || err3 != nil {
+			log.Printf("purge: sessions=%d(%v) resets=%d(%v) verifications=%d(%v)", n1, err1, n2, err2, n3, err3)
+		} else if n1+n2+n3 > 0 {
+			log.Printf("purge: removed sessions=%d resets=%d verifications=%d", n1, n2, n3)
+		}
+	}
 
 	app := &handler.App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static"}
 	r := handler.Router(app)

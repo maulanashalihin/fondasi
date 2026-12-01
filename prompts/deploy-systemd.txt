@@ -87,7 +87,7 @@ Steps:
     the only safety net). Needs sqlite3 on the server
     (`apt install -y sqlite3` if missing):
     ```
-    (crontab -l 2>/dev/null; echo '0 3 * * * sqlite3 /var/lib/fondasi/app.db ".backup /var/backups/fondasi-daily-$(date +\%F).db" && ls -1t /var/backups/fondasi-daily-* | tail -n +8 | xargs -r rm -f') | crontab -
+    (crontab -l 2>/dev/null; echo '0 3 * * * sqlite3 /var/lib/fondasi/app.db "DELETE FROM sessions WHERE expires_at < CURRENT_TIMESTAMP; DELETE FROM password_resets WHERE expires_at < CURRENT_TIMESTAMP OR used_at IS NOT NULL; DELETE FROM email_verifications WHERE expires_at < CURRENT_TIMESTAMP OR used_at IS NOT NULL;" && sqlite3 /var/lib/fondasi/app.db ".backup /var/backups/fondasi-daily-$(date +\%F).db" && ls -1t /var/backups/fondasi-daily-* | tail -n +8 | xargs -r rm -f') | crontab -
     ```
     Keeps 7 daily dumps. Offsite copy (rclone/restic) is strongly
     recommended on top — say so in your report if you didn't set one up.
