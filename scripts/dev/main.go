@@ -1,4 +1,4 @@
-// Dev server lifecycle manager for AI agents (mirrors dulak scripts/dev.ts).
+// Dev server lifecycle manager for AI agents.
 //
 //	Mac/Linux/Windows (needs Go only, no bash/make):
 //	  go run ./scripts/dev background  - start detached, lock .fondasi/dev.json

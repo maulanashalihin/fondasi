@@ -10,7 +10,7 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 - Tailwind CSS via CLI, hashed `manifest.json` assets + immutable cache for prod, plain names in dev
 - Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
 - Tested: `go test ./...` (auth E2E + prod CSRF + argon2id)
-- Dulak-style dev manager: auto-reload via air, lock file `.fondasi/dev.json`
+- Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
 ## email
 
@@ -32,7 +32,7 @@ make dev
 # open http://localhost:8080 — reset links appear in the log (log driver)
 ```
 
-## dev server: human vs agent (dulak pattern, auto-reload via air)
+## dev server: human vs agent (auto-reload via air)
 
 - Human: `make dev` (foreground + auto-reload, Ctrl+C to stop).
 - AI agent: `make dev-bg` (detached, lock `.fondasi/dev.json`), check `make dev-status`, logs `make dev-logs`, stop `make dev-stop`, restart `make dev-restart`.

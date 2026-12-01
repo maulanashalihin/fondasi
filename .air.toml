@@ -1,5 +1,5 @@
 # air: live reload for dev (human foreground, agent via scripts/dev).
-# Setara `bun --watch` di dulak. Binary server: .fondasi/air-server.
+# Live reload for dev. Server binary: .fondasi/air-server.
 root = "."
 tmp_dir = ".fondasi/airtmp"
 
