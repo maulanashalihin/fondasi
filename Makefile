@@ -7,7 +7,7 @@ AIR := .fondasi/bin/air
 dev: $(AIR)
 	PORT=8080 DB_PATH=./data/app.db $(AIR) -c .air.toml
 
-# Agent: background + lock file. Lihat AGENTS.md.
+# Agent: background + lock file. See AGENTS.md.
 dev-bg:
 	go run ./scripts/dev background
 
@@ -31,11 +31,11 @@ gen:
 	go run ./scripts/dev generate
 
 # Production: generate + hash app.css/app.js/favicon.svg -> manifest.json.
-# Server otomatis pakai nama hash + header immutable. Dev tetap plain.
+# Server auto-uses hashed names + immutable headers. Dev stays plain.
 assets:
 	go run ./scripts/dev assets
 
-# --- Tailwind CLI standalone (tanpa node). Dipakai manual; generate pakai Go. ---
+# --- Standalone Tailwind CLI (no node). For manual use; generate uses Go. ---
 TAILWIND_VER := v4.3.5
 TAILWIND_BIN := bin/tailwindcss
 UNAME_S := $(shell uname -s)
@@ -70,7 +70,7 @@ css: $(TAILWIND_BIN)
 	$(TAILWIND_BIN) -i web/assets/input.css -o web/static/app.css --minify
 
 migrate:
-	go run ./cmd/server # migrasi jalan saat start (goose)
+	go run ./cmd/server # migrations run at startup (goose)
 
 build: assets
 	go build -o bin/server ./cmd/server

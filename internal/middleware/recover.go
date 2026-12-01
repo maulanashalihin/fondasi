@@ -8,7 +8,7 @@ import (
 	"fondasi/web/templates"
 )
 
-// Recoverer pengganti chi Recoverer: render halaman 500, bukan plaintext.
+// Recoverer replacing chi Recoverer: renders a 500 page, not plaintext.
 func Recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {

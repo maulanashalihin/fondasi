@@ -57,7 +57,7 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	title := r.FormValue("title")
 	if title == "" {
-		http.Error(w, "title wajib", 400)
+		http.Error(w, "title required", 400)
 		return
 	}
 	_, _ = a.Q.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})

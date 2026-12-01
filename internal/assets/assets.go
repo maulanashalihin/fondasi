@@ -1,9 +1,9 @@
-// Package assets: URL + file statis dengan content-hash untuk production.
+// Package assets: static file URLs with content hashes for production.
 //
 // Dev (`generate`): web/static berisi nama plain (app.css, app.js).
 // Prod (`assets`): file di-copy ke app.<hash>.css + manifest.json.
-// Path()/File() baca manifest sekali saat startup; tanpa manifest (dev)
-// fallback ke nama plain. Jadi template tidak perlu tahu mode apa pun.
+// Path()/File() read the manifest once at startup; without manifest (dev)
+// they fall back to plain names, so templates don't care which mode.
 package assets
 
 import (
@@ -17,7 +17,7 @@ var manifest = map[string]string{}
 
 var hashedRe = regexp.MustCompile(`\.[0-9a-f]{8,}\.(css|js|svg|png|woff2?|ico)$`)
 
-// Load manifest.json dari dir statis. Gagal = mode dev, pakai nama plain.
+// Load manifest.json from a static dir. Missing = dev mode, use plain names.
 func Load(dir string) {
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
@@ -26,7 +26,7 @@ func Load(dir string) {
 	_ = json.Unmarshal(b, &manifest)
 }
 
-// Path URL publik: "/static/app.<hash>.css" bila ada di manifest.
+// Path is the public URL: "/static/app.<hash>.css" when in the manifest.
 func Path(name string) string {
 	if h, ok := manifest[name]; ok {
 		return "/static/" + h
@@ -34,7 +34,7 @@ func Path(name string) string {
 	return "/static/" + name
 }
 
-// File nama file di disk (untuk ServeFile): "app.<hash>.css" atau plain.
+// File is the on-disk name (for ServeFile): "app.<hash>.css" or plain.
 func File(name string) string {
 	if h, ok := manifest[name]; ok {
 		return h

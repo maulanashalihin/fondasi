@@ -3,56 +3,56 @@ package templates
 import "fondasi/internal/auth"
 
 templ Register(err string, u *auth.User) {
-	@Layout("register", "Daftar akun baru.", u, nil) {
+	@Layout("register", "Create a new account.", u, nil) {
 		<h1 class="text-xl font-bold">register</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			@Field("email", "email", "email", "nama@contoh.id")
+			@Field("email", "email", "email", "you@example.com")
 			@Field("password", "password (min 8)", "password", "••••••••")
-			@Button("daftar")
+			@Button("sign up")
 		</form>
 	}
 }
 
 templ Login(err string, u *auth.User) {
-	@Layout("login", "Masuk ke akun.", u, nil) {
+	@Layout("login", "Log in to your account.", u, nil) {
 		<h1 class="text-xl font-bold">login</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			@Field("email", "email", "email", "nama@contoh.id")
+			@Field("email", "email", "email", "you@example.com")
 			@Field("password", "password", "password", "••••••••")
-			@Button("masuk")
+			@Button("sign in")
 		</form>
-		<p class="mt-2"><a class="underline" href="/forgot">lupa password?</a></p>
+		<p class="mt-2"><a class="underline" href="/forgot">forgot password?</a></p>
 	}
 }
 
 templ Forgot(err string, sent bool, u *auth.User) {
-	@Layout("forgot", "Minta link reset password.", u, nil) {
-		<h1 class="text-xl font-bold">lupa password</h1>
+	@Layout("forgot", "Request a password reset link.", u, nil) {
+		<h1 class="text-xl font-bold">forgot password</h1>
 		if sent {
-			<p class="mt-2 text-green-700">kalau email terdaftar, link reset sudah dibuat. cek log server (dev).</p>
+			<p class="mt-2 text-green-700">A reset link has been created if the email is registered. Check the server log (dev).</p>
 		} else {
 			if err != "" {
 				<p class="mt-2 text-red-600">{ err }</p>
 			}
 			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
 				@CSRFField()
-				@Field("email", "email", "email", "nama@contoh.id")
-				@Button("kirim link")
+				@Field("email", "email", "email", "you@example.com")
+				@Button("send link")
 			</form>
 		}
 	}
 }
 
 templ Reset(token string, err string, u *auth.User) {
-	@Layout("reset", "Buat password baru.", u, nil) {
+	@Layout("reset", "Choose a new password.", u, nil) {
 		<h1 class="text-xl font-bold">reset password</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
@@ -60,8 +60,8 @@ templ Reset(token string, err string, u *auth.User) {
 		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
 			<input type="hidden" name="token" value={ token }/>
-			@Field("password", "password baru (min 8)", "password", "••••••••")
-			@Button("simpan")
+			@Field("password", "new password (min 8)", "password", "••••••••")
+			@Button("save")
 		</form>
 	}
 }

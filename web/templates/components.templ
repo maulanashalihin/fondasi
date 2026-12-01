@@ -3,7 +3,7 @@ package templates
 import "fondasi/internal/auth"
 
 // CSRFField render hidden input nosurf. Di dev token "" (nosurf nonaktif)
-// field tetap ada agar markup prod/dev identik.
+// field is always rendered so prod/dev markup stays identical.
 templ CSRFField() {
 	<input type="hidden" name="csrf_token" value={ auth.CSRFToken(ctx) }/>
 }
@@ -21,19 +21,19 @@ templ Button(label string) {
 	<button class="bg-black text-white p-2">{ label }</button>
 }
 
-// EmptyState untuk list kosong.
+// EmptyState for empty lists.
 templ EmptyState(text string) {
 	<p class="border border-dashed p-4 text-center text-gray-500">{ text }</p>
 }
 
-// Pagination sederhana (?page=N). Full reload agar gampang di-cache.
+// Simple pagination (?page=N). Full reload so pages stay cacheable.
 templ Pagination(page, totalPages int, basePath string) {
 	if totalPages > 1 {
 		<nav class="mt-4 flex gap-2 items-center">
 			if page > 1 {
 				<a class="border px-3 py-1 bg-white" href={ basePath + "?page=" + itoa(int64(page-1)) }>‹ prev</a>
 			}
-			<span class="text-sm text-gray-600">hal { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
+			<span class="text-sm text-gray-600">page { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
 			if page < totalPages {
 				<a class="border px-3 py-1 bg-white" href={ basePath + "?page=" + itoa(int64(page+1)) }>next ›</a>
 			}

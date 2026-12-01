@@ -115,10 +115,10 @@ func TestAuthFlow(t *testing.T) {
 	if s != 200 || !strings.Contains(body, "e2e@t.id") {
 		t.Fatal("todos harus tampil + nav email")
 	}
-	if !strings.Contains(body, "Berhasil daftar") {
+	if !strings.Contains(body, "Welcome, you are registered!") {
 		t.Fatal("flash register harus tampil sekali")
 	}
-	if _, body2 := get(t, c, srv.URL+"/todos"); strings.Contains(body2, "Berhasil daftar") {
+	if _, body2 := get(t, c, srv.URL+"/todos"); strings.Contains(body2, "Welcome, you are registered!") {
 		t.Fatal("flash harus hilang di request kedua")
 	}
 
@@ -136,10 +136,10 @@ func TestAuthFlow(t *testing.T) {
 		t.Fatalf("todos anon harus 303, got %d", s)
 	}
 
-	// login salah -> 200 + error
-	s, body, _ = postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"salah"}}, nil)
-	if s != 200 || !strings.Contains(body, "email atau password salah") {
-		t.Fatal("login salah harus 200 + pesan")
+	// wrong login -> 200 + error
+	s, body, _ = postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"wrongpass"}}, nil)
+	if s != 200 || !strings.Contains(body, "wrong email or password") {
+		t.Fatal("wrong login returns 200 + message")
 	}
 	// login benar
 	if s, _, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil); s != 303 {
@@ -147,7 +147,7 @@ func TestAuthFlow(t *testing.T) {
 	}
 
 	// forgot + reset via token langsung dari DB
-	if s, body, _ := postForm(t, c, srv.URL+"/forgot", url.Values{"email": {"e2e@t.id"}}, nil); s != 200 || !strings.Contains(body, "link reset") {
+	if s, body, _ := postForm(t, c, srv.URL+"/forgot", url.Values{"email": {"e2e@t.id"}}, nil); s != 200 || !strings.Contains(body, "reset link") {
 		t.Fatal("forgot harus 200 konfirmasi")
 	}
 	// reset pakai token buatan sendiri (token mentah tak tersimpan di DB)

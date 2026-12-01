@@ -1,18 +1,18 @@
-// Dev server lifecycle manager untuk AI agent (pola dulak scripts/dev.ts).
+// Dev server lifecycle manager for AI agents (mirrors dulak scripts/dev.ts).
 //
-//	Mac/Linux/Windows (butuh Go saja, tanpa bash/make):
+//	Mac/Linux/Windows (needs Go only, no bash/make):
 //	  go run ./scripts/dev background  - start detached, lock .fondasi/dev.json
-//	  go run ./scripts/dev status      - cek hidup/tidak (PID, port, URL + log)
+//	  go run ./scripts/dev status      - check liveness (PID, port, URL + log)
 //	  go run ./scripts/dev stop        - SIGTERM graceful, fallback kill, hapus lock
 //	  go run ./scripts/dev logs        - 50 baris terakhir (LOGS_FOLLOW=1 = tail -f)
 //	  go run ./scripts/dev restart     - stop + background
 //	  go run ./scripts/dev test        - smoke test register->nav->todos
 //	  go run ./scripts/dev generate    - tailwind + templ + sqlc generate
-//	                                     (dipakai air pre_cmd tiap rebuild)
+//	                                     (used by air pre_cmd on every rebuild)
 //
 // Manusia: `make dev` (foreground). Lock: {pid, port, url, startedAt}.
-// Pakai binary `go build`, bukan `go run` (go run spawn child process;
-// kill parent tidak membunuh child -> port nyangkut + PID tercatat salah).
+// Use a `go build` binary, not `go run` (go run spawns a child process;
+// killing the parent does not kill the child -> port stays bound + wrong PID recorded).
 package main
 
 import (
@@ -55,8 +55,8 @@ var (
 )
 
 func mustDir() string {
-	// scripts/dev -> root repo = 2 level di atas file ini saat `go run ./scripts/dev`.
-	// Lebih aman: pakai cwd (manager selalu dijalankan dari root repo).
+	// scripts/dev -> repo root = 2 levels above this file when run via `go run ./scripts/dev`.
+	// Safer: use cwd (the manager always runs from the repo root).
 	d, err := os.Getwd()
 	if err != nil {
 		panic(err)
@@ -96,7 +96,7 @@ func alive(pid int) bool {
 		return false
 	}
 	if err := p.Signal(sigZero()); err != nil {
-		// Windows / proses mati: pastikan via healthz hanya jika lock milik kita.
+		// Windows / dead process: confirm via healthz only when we own the lock.
 		return false
 	}
 	return true
@@ -127,7 +127,7 @@ func runGo(args ...string) error {
 	return cmd.Run()
 }
 
-// ensureAir pasang binary air pinned ke runDir/bin (tanpa butuh PATH).
+// ensureAir installs the pinned air binary into runDir/bin (no PATH needed).
 func ensureAir() (string, error) {
 	bin := filepath.Join(runDir, "bin", "air"+exeSuffix())
 	if _, err := os.Stat(bin); err == nil {
@@ -152,7 +152,7 @@ func exeSuffix() string {
 	return ""
 }
 
-// ensureTailwind unduh standalone binary bila belum ada. Tanpa butuh node.
+// ensureTailwind downloads the standalone binary if missing. No node needed.
 func ensureTailwind() (string, error) {
 	var asset string
 	switch runtime.GOOS + "/" + runtime.GOARCH {
@@ -175,7 +175,7 @@ func ensureTailwind() (string, error) {
 	if _, err := os.Stat(bin); err == nil {
 		return bin, nil
 	}
-	fmt.Println("unduh tailwind", tailwindVersion, asset, "...")
+	fmt.Println("downloading tailwind", tailwindVersion, asset, "...")
 	url := "https://github.com/tailwindlabs/tailwindcss/releases/download/" + tailwindVersion + "/" + asset
 	resp, err := http.Get(url)
 	if err != nil {
@@ -183,7 +183,7 @@ func ensureTailwind() (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("tailwind: unduh gagal: %s", resp.Status)
+		return "", fmt.Errorf("tailwind: download failed: %s", resp.Status)
 	}
 	os.MkdirAll(filepath.Join(rootDir, "bin"), 0o755)
 	out, err := os.OpenFile(bin, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
@@ -199,7 +199,7 @@ func ensureTailwind() (string, error) {
 }
 
 // cmdGenerate: tailwind build + copy js/favicon + templ + sqlc generate.
-// Dipakai air pre_cmd tiap rebuild dan manual via `go run ./scripts/dev generate`.
+// Used by air pre_cmd on every rebuild and manually via `go run ./scripts/dev generate`.
 func cmdGenerate() int {
 	tw, err := ensureTailwind()
 	if err != nil {
@@ -225,7 +225,7 @@ func cmdGenerate() int {
 			return 1
 		}
 	}
-	// Dev = nama plain: pastikan tidak ada manifest prod nyangkut.
+	// Dev = plain names: make sure no stale prod manifest is lying around.
 	_ = os.Remove(filepath.Join(rootDir, "web", "static", "manifest.json"))
 	if err := runGo("run", "github.com/a-h/templ/cmd/templ@latest", "generate"); err != nil {
 		return 1
@@ -237,7 +237,7 @@ func cmdGenerate() int {
 }
 
 // cmdAssets: generate + hash app.css/app.js/favicon.svg -> manifest.json.
-// HANYA untuk production build (make build / Dockerfile). Dev pakai nama plain.
+// ONLY for production builds (make build / Dockerfile). Dev uses plain names.
 func cmdAssets() int {
 	if code := cmdGenerate(); code != 0 {
 		return code
@@ -277,8 +277,8 @@ func cmdBackground() int {
 	}
 	os.Remove(lockP)
 	if portBusy() {
-		fmt.Printf("Port %s sudah dipakai (server MANUAL manusia / proses lain).\n", port)
-		fmt.Println("Jangan start dua-duanya — pakai yang sudah nyala, atau matikan dulu.")
+		fmt.Printf("Port %s is already in use (MANUAL human server / other process).\n", port)
+		fmt.Println("Do not run both — use the running one, or stop it first.")
 		return 1
 	}
 	os.MkdirAll(runDir, 0o755)
@@ -295,7 +295,7 @@ func cmdBackground() int {
 		fmt.Println("open log:", err)
 		return 1
 	}
-	// air = watcher (setara `bun --watch`): rebuild + restart otomatis
+	// air is the watcher (like `bun --watch`): automatic rebuild + restart
 	// tiap *.go/*.templ/*.sql/*.css berubah. Tanpa watcher = restart manual.
 	cmd := exec.Command(airBin, "-c", ".air.toml")
 	cmd.Dir = rootDir
@@ -311,8 +311,8 @@ func cmdBackground() int {
 	}
 	pid := cmd.Process.Pid
 	logF.Close()
-	// Lepas: parent boleh exit tanpa menunggu. Wait jalan di goroutine
-	// hanya untuk deteksi exit dini (portabel unix/Windows).
+	// Detach: parent may exit without waiting. Wait runs in a goroutine
+	// only for early-exit detection (portable unix/Windows).
 	exited := make(chan struct{})
 	go func() { cmd.Wait(); close(exited) }()
 	deadline := time.Now().Add(60 * time.Second)
@@ -333,7 +333,7 @@ func cmdBackground() int {
 			return 0
 		}
 	}
-	fmt.Println("Server tidak ready dalam 60s. Logs:")
+	fmt.Println("Server not ready within 60s. Logs:")
 	tailLog(20)
 	return 1
 }
@@ -361,7 +361,7 @@ func cmdStatus() int {
 		fmt.Printf("Running: %s (pid %d, started %s)\n", l.URL, l.PID, l.StartedAt)
 	} else {
 		// Windows: Signal(0) tak didukung, PID tak terverifikasi — port merespons.
-		fmt.Printf("Running: %s (port merespons, pid %d tak terverifikasi di OS ini)\n", l.URL, l.PID)
+		fmt.Printf("Running: %s (port responds, pid %d not verifiable on this OS)\n", l.URL, l.PID)
 	}
 	lines := lastLines(logP, 3)
 	for _, ln := range lines {
@@ -377,7 +377,7 @@ func cmdStop() int {
 		return 0
 	}
 	proc, _ := os.FindProcess(l.PID)
-	_ = proc.Signal(sigTerm()) // best effort; gagal = sudah mati / tak didukung
+	_ = proc.Signal(sigTerm()) // best effort; failure = already dead / unsupported
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		time.Sleep(100 * time.Millisecond)
@@ -388,11 +388,11 @@ func cmdStop() int {
 			break
 		}
 	}
-	_ = proc.Kill() // best effort; gagal = sudah mati
+	_ = proc.Kill() // best effort; failure = already dead
 	time.Sleep(300 * time.Millisecond)
 	os.Remove(lockP)
 	if portBusy() {
-		fmt.Println("Agent MATI, tapi port masih dipakai pihak lain (server manual?).")
+		fmt.Println("Agent STOPPED, but the port is still used by someone else (manual server?).")
 	} else {
 		fmt.Println("Dev server stopped.")
 	}
@@ -447,7 +447,7 @@ func cmdLogs() int {
 
 func cmdTest() int {
 	if !managedUp() {
-		fmt.Println("Server belum nyala. Jalankan: go run ./scripts/dev background")
+		fmt.Println("Server is not running. Run: go run ./scripts/dev background")
 		return 1
 	}
 	cookies := map[string]string{}
@@ -483,7 +483,7 @@ func cmdTest() int {
 	s, _, body := do("GET", baseURL+"/", "")
 	fmt.Printf("3. nav login (%d): email tampil %dx\n", s, strings.Count(body, "agent@test.id"))
 	s, h, _ = do("GET", baseURL+"/login", "")
-	fmt.Printf("4. /login saat auth: %d %s\n", s, h.Get("Location"))
+	fmt.Printf("4. /login while authed: %d %s\n", s, h.Get("Location"))
 	s, _, _ = do("GET", baseURL+"/todos", "")
 	fmt.Printf("5. todos: %d\n", s)
 	return 0

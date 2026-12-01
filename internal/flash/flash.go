@@ -13,14 +13,14 @@ type ctxKey string
 
 const flashKey ctxKey = "flash"
 
-// Flash sekali-baca untuk pesan antar redirect (contoh: habis register).
-// Cookie plain (bukan signed): hanya teks UI milik user itu sendiri.
+// Read-once flash for messages across redirects (e.g. after register).
+// Plain cookie (unsigned): only that user’s own UI text.
 type Flash struct {
 	Kind string // success | error | info
 	Msg  string
 }
 
-// Set menulis cookie flash pada response redirect.
+// Set writes the flash cookie on redirect responses.
 func Set(w http.ResponseWriter, kind, msg string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     cookieName,
@@ -37,7 +37,7 @@ func FromCtx(ctx context.Context) *Flash {
 	return f
 }
 
-// Load baca + hapus cookie, taruh di context. Pasang sebagai middleware.
+// Load reads + clears the cookie into the context. Mount as middleware.
 func Load(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(cookieName); err == nil && c.Value != "" {

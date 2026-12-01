@@ -33,8 +33,8 @@ func Open(path string) (*sql.DB, error) {
 }
 
 func Migrate(sqldb *sql.DB, dir string) error {
-	// dev: dir = ./migrations ; prod binary: embed di main lalu tulis ke dir sementara
-	// v1 pakai filesystem agar simple
+	// dev: dir = ./migrations ; prod binary could embed in main instead
+	// v1 uses the filesystem to keep it simple
 	if err := goose.SetDialect("sqlite3"); err != nil {
 		return err
 	}

@@ -63,7 +63,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	pass := r.FormValue("password")
 	if email == "" || len(pass) < 8 {
-		templates.Register("email wajib + password min 8", u).Render(r.Context(), w)
+		templates.Register("email required + password min 8", u).Render(r.Context(), w)
 		return
 	}
 	hash, err := auth.Hash(pass)
@@ -73,7 +73,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, PasswordHash: hash})
 	if err != nil {
-		templates.Register("email sudah dipakai", u).Render(r.Context(), w)
+		templates.Register("email already taken", u).Render(r.Context(), w)
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
@@ -81,7 +81,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 	})
 	setSession(w, raw, a.Cfg)
-	flash.Set(w, "success", "Berhasil daftar, selamat datang!")
+	flash.Set(w, "success", "Welcome, you are registered!")
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
@@ -99,7 +99,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	pass := r.FormValue("password")
 	row, err := a.Q.GetUserByEmail(r.Context(), email)
 	if err != nil || !auth.Verify(row.PasswordHash, pass) {
-		templates.Login("email atau password salah", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login("wrong email or password", middleware.UserFrom(r)).Render(r.Context(), w)
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
@@ -115,7 +115,7 @@ func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 		auth.DestroySession(a.DB, c.Value)
 	}
 	clearSession(w)
-	flash.Set(w, "info", "Sudah logout.")
+	flash.Set(w, "info", "Logged out.")
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -138,10 +138,10 @@ func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 			TokenHash: auth.HashToken(raw), UserID: row.ID,
 		})
 		link := a.Cfg.BaseURL + "/reset?token=" + raw
-		html := fmt.Sprintf(`<p>Klik link berikut untuk reset password (berlaku 1 jam):</p><p><a href="%s">%s</a></p>`, link, link)
-		_ = a.Mail.Send(email, "Reset password fondasi", html, link)
+		html := fmt.Sprintf(`<p>Click the link below to reset your password (valid for 1 hour):</p><p><a href="%s">%s</a></p>`, link, link)
+		_ = a.Mail.Send(email, "Reset your fondasi password", html, link)
 	}
-	// selalu sukses untuk cegah enumerasi
+	// always succeed to prevent enumeration
 	templates.Forgot("", true, u).Render(r.Context(), w)
 }
 
@@ -154,18 +154,18 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 	raw := r.FormValue("token")
 	pass := r.FormValue("password")
 	if len(pass) < 8 || raw == "" {
-		templates.Reset(raw, "token/password tidak valid", u).Render(r.Context(), w)
+		templates.Reset(raw, "invalid token/password", u).Render(r.Context(), w)
 		return
 	}
 	row, err := a.Q.GetReset(r.Context(), auth.HashToken(raw))
 	if err != nil || row.UsedAt.Valid || time.Now().After(row.ExpiresAt) {
-		templates.Reset(raw, "token expired / sudah dipakai", u).Render(r.Context(), w)
+		templates.Reset(raw, "token expired or already used", u).Render(r.Context(), w)
 		return
 	}
 	hash, _ := auth.Hash(pass)
 	_ = a.Q.UpdatePassword(r.Context(), gen.UpdatePasswordParams{PasswordHash: hash, ID: row.UserID})
 	_ = a.Q.MarkResetUsed(r.Context(), auth.HashToken(raw))
 	_ = a.Q.DeleteUserSessions(r.Context(), row.UserID)
-	flash.Set(w, "success", "Password diperbarui, silakan login.")
+	flash.Set(w, "success", "Password updated, please log in.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

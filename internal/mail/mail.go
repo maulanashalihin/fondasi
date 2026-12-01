@@ -47,7 +47,7 @@ func (s *logSender) Send(to, subject, html, text string) error {
 }
 
 // --- smtp ---
-// SMTP_URL format: smtp://user:pass@host:port (STARTTLS) atau smtps:// untuk TLS langsung
+// SMTP_URL format: smtp://user:pass@host:port (STARTTLS) or smtps:// for direct TLS
 type smtpSender struct{ cfg config.Config }
 
 func (s *smtpSender) Send(to, subject, html, text string) error {

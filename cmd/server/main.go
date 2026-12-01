@@ -40,12 +40,12 @@ func main() {
 	r.Use(middleware.LoadUser(sqldb))
 	r.Use(flash.Load)
 
-	// static + favicon (dengan Cache-Control; hashed -> immutable)
+	// static + favicon (with Cache-Control; hashed -> immutable)
 	r.With(middleware.CacheStatic()).Handle("/static/*",
 		http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
 	assets.Load("./web/static")
 	r.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
-		// Isi file selalu versi hash (immutable), walau URL-nya tetap.
+		// File content is always the hashed version (immutable), even though the URL stays fixed.
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		http.ServeFile(w, req, "./web/static/"+assets.File("favicon.svg"))
 	})
@@ -72,12 +72,12 @@ func main() {
 		gr.Post("/todos/{id}/delete", app.TodosDelete)
 	})
 
-	// CSRF: aktif di prod, skip di dev agar curl/HTMX mudah
+	// CSRF: on in prod, off in dev so curl/HTMX stay easy
 	var h http.Handler = r
 	if cfg.Env == "prod" {
 		csrf := nosurf.New(r)
-		// Deteksi skema yang benar: TLS langsung, atau X-Forwarded-Proto
-		// bila di belakang reverse proxy (Caddy/Nginx/Cloudflare).
+		// Detect the real scheme: direct TLS, or X-Forwarded-Proto
+		// when behind a reverse proxy (Caddy/Nginx/Cloudflare).
 		csrf.SetIsTLSFunc(func(r *http.Request) bool {
 			if r.TLS != nil {
 				return true

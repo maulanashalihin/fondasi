@@ -8,10 +8,10 @@ import (
 )
 
 // Security headers standar. Catatan CSP:
-// - 'unsafe-eval' WAJIB untuk hx-on:* (HTMX compile expression via Function)
-//   dan ekspresi Alpine. Tanpa ini form reset + delete tidak jalan.
-// - Tanpa 'unsafe-inline': semua JS kita eksternal (/static/app.js, CDN).
-//   Jangan tambah onclick="..." inline — pakai hx-on:click.
+// - 'unsafe-eval' is REQUIRED for hx-on:* (HTMX compiles expressions via Function)
+//   and Alpine expressions. Without it form reset + delete break.
+// - No 'unsafe-inline': all our JS is external (/static/app.js, CDN).
+//   Never add inline onclick="..." — use hx-on:click.
 func Security(next http.Handler) http.Handler {
 	csp := strings.Join([]string{
 		"default-src 'self'",
@@ -37,7 +37,7 @@ func Security(next http.Handler) http.Handler {
 }
 
 // CacheStatic: file hasil hash (app.<hash>.css) -> immutable 1 tahun;
-// file plain (dev) -> max-age pendek agar aman tanpa hash.
+// plain files (dev) -> short max-age to stay safe without hashes.
 func CacheStatic() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

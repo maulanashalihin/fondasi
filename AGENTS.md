@@ -6,77 +6,77 @@ Guidelines for AI coding agents working on this repository.
 
 - **Go >= 1.23** — `chi` router (stdlib-compatible), `modernc.org/sqlite` (pure Go, no CGO).
 - **templ + HTMX + Alpine.js** — type-safe server templates, hypermedia partials, tiny client interactivity.
-- **sqlc + goose** — schema di `schema.sql`, query di `queries/*.sql` → `internal/db/gen`; migrasi di `migrations/`.
-- **argon2id** (`x/crypto/argon2`) untuk password; session DB + cookie HttpOnly.
+- **sqlc + goose** — schema in `schema.sql`, queries in `queries/*.sql` → `internal/db/gen`; migrations in `migrations/`.
+- **argon2id** (`x/crypto/argon2`) for passwords; DB sessions + HttpOnly cookies.
 
 ## Layout
 
 ```
 cmd/server/main.go        # entry: chi, middleware order, routes
 internal/config/          # env config (PORT, DB_PATH, BASE_URL, EMAIL_*)
-internal/db/              # open + migrate; gen/ = output sqlc (jangan edit manual)
-internal/auth/            # argon2id hash/verify, session + reset tokens, csrf ctx
-internal/flash/           # flash cookie sekali-baca antar redirect
+internal/db/              # open + migrate; gen/ = sqlc output (never edit by hand)
+internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf ctx
+internal/flash/           # read-once flash cookie across redirects
 internal/mail/            # drivers: log | smtp | resend | cloudflare
-internal/assets/          # manifest hash prod (Path/File/Immutable), fallback plain di dev
+internal/assets/          # prod hash manifest (Path/File/Immutable), plain fallback in dev
 internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic
-internal/handler/         # satu file per domain: auth, todos, errors
+internal/handler/         # one file per domain: auth, todos, errors
 migrations/               # goose, format: -- +goose Up / -- +goose Down
 queries/                  # sqlc queries
-schema.sql                # sumber schema untuk sqlc
+schema.sql                # sqlc source schema
 web/templates/            # *.templ: layout, components, auth, todos, errors
-web/assets/               # SOURCE: input.css, app.js, favicon.svg (yang di-commit)
-web/static/               # OUTPUT build, jangan edit/commit (di-gitignore kecuali .gitkeep)
-scripts/dev/              # lifecycle manager dev server Go (di bawah)
+web/assets/               # SOURCE: input.css, app.js, favicon.svg (this is committed)
+web/static/               # build OUTPUT (gitignored except .gitkeep)
+scripts/dev/              # Go dev lifecycle manager (below)
 ```
 
 ## Dev server
 
-AI agents use the lifecycle manager (`scripts/dev`, Go murni — jalan di
-Mac/Linux/Windows tanpa bash/make: `go run ./scripts/dev background`),
+AI agents use the lifecycle manager (`scripts/dev`, pure Go — runs on
+Mac/Linux/Windows without bash/make: `go run ./scripts/dev background`),
 not raw `go run ./cmd/server`.
 Human developers use `make dev` (foreground) — agents use `make dev-bg`
-(atau `go run ./scripts/dev background` bila tanpa make).
+(or `go run ./scripts/dev background` without make).
 
-- **Start:** `make dev-bg` — air jalan detached, lock `.fondasi/dev.json` (pid, port, url). Tunggu "Server ready" sebelum testing.
-- **Check status:** `make dev-status`. **Logs:** `make dev-logs` (`LOGS_FOLLOW=1` = tail -f).
-- **Stop:** `make dev-stop` — SIGTERM graceful, fallback kill, hapus lock. **Restart:** `make dev-restart`.
-- **DO NOT restart manual setelah edit `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg` di `web/assets`** — air auto-rebuild + restart. Tunggu 2-3 detik, cek `make dev-status` untuk konfirmasi.
-- **Manual restart HANYA saat:** (1) server crash/hang, (2) `.env`/env diubah (env dibaca saat start), (3) file di luar watch diubah (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
-- **DO NOT start dua-duanya** — `dev-bg` menolak kalau port sudah dipakai server manual. Kalau user sudah nyalakan server sendiri: jangan stop/restart/start yang kedua. Deteksi via `make dev-status` atau tanya port ke user.
+- **Start:** `make dev-bg` — air runs detached, lock `.fondasi/dev.json` (pid, port, url). Wait for "Server ready" before testing.
+- **Status:** `make dev-status`. **Logs:** `make dev-logs` (`LOGS_FOLLOW=1` = tail).
+- **Stop:** `make dev-stop` — graceful SIGTERM, fallback kill, lock removed. **Restart:** `make dev-restart`.
+- **DO NOT restart manually after editing `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg`** — air auto-rebuilds + restarts. Wait 2-3 seconds, then `make dev-status` to confirm.
+- **Manual restart ONLY when:** (1) server crash/hang, (2) `.env`/env changed (env is read at startup), (3) files outside watch scope changed (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
+- **DO NOT run both at once** — `dev-bg` refuses when the port is taken by a human server. If the user already started a server: don't stop/restart/start a second one. Detect via `make dev-status` or ask the user for the port.
 
-## Auth flows (jangan dirusak)
+## Auth flows (do not break)
 
-- Register/login/logout: session cookie `fondasi_session`, renew tiap login.
-- Forgot: selalu balas sukses (anti enumerasi), token SHA256 di DB, expiry 1 jam, single-use. Kirim via `internal/mail` sesuai `EMAIL_DRIVER`.
-- Nav (`Layout`) render beda untuk login/belum — `Home` WAJIB pakai `middleware.UserFrom`, jangan `r.Context().Value("user")` mentah (pernah bug: selalu anon).
+- Register/login/logout: `fondasi_session` cookie, renewed on every login.
+- Forgot: always replies success (anti-enumeration), SHA256 token in DB, 1h expiry, single-use. Sent via `internal/mail` per `EMAIL_DRIVER`.
+- Nav (`Layout`) renders differently for logged-in users — `Home` MUST use `middleware.UserFrom`, never raw `r.Context().Value("user")` (had a bug once: always anon).
 
-## Form, CSRF, flash (wajib diikuti tiap page baru)
+## Forms, CSRF, flash (required for every new page)
 
-- Setiap `<form method=POST>` WAJIB `@CSRFField()` (nosurf aktif di prod; tanpa ini 400). Tombol `hx-post` tanpa form dicover header `X-CSRF-Token` otomatis dari meta tag — jangan tambah manual.
-- `Layout(title, desc, user, extraHead)`: page baru isi `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` = `nil` bila tak perlu.
-- Pesan sekali-baca: `flash.Set(w, "success"|"error"|"info", msg)` SEBELUM redirect; render otomatis via `FlashBanner` di Layout. Jangan oper pesan via query param.
+- Every `method=POST` `<form>` MUST include `@CSRFField()` (nosurf is active in prod; without it → 400). Header-based `hx-post` buttons without a form are covered by the `X-CSRF-Token` meta+script — don't add anything manually.
+- `Layout(title, desc, user, extraHead)`: new pages fill in `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` is `nil` unless the page needs extra head content.
+- Read-once messages: `flash.Set(w, "success"|"error"|"info", msg)` BEFORE redirect; rendered automatically via `FlashBanner` in Layout. Never pass messages via query params.
 
 ## Testing
 
-- `go test ./...` harus hijau + `go vet ./...` bersih sebelum selesai.
+- `go test ./...` must be green + `go vet ./...` clean before finishing.
 - Auth E2E: `internal/handler/handler_test.go` (register→todos→logout→
-  login→forgot→reset + revoke sesi + 404), CSRF prod `TestProdCSRF`,
+  login→forgot→reset + session revoke + 404), prod CSRF `TestProdCSRF`,
   argon2id `internal/auth/password_test.go`.
-- Test pakai DB file temp (`t.TempDir()`), bukan `:memory:` (tiap koneksi
-  punya memory sendiri; file + WAL berperilaku seperti prod).
+- Tests use a temp-file DB (`t.TempDir()`), not `:memory:` (each connection
+  gets its own memory; file + WAL behaves like prod).
 
-## Aturan split file
+## File splitting rules
 
-- `internal/handler/`: satu file per domain (`auth.go`, `todos.go`,
-  `errors.go`). Pecah bila >±300 baris.
-- `web/templates/`: satu file per domain + `components.templ` untuk shared
-  (Field/Button/Flash/EmptyState/Pagination). Full page vs partial: suffix
-  jelas (`Todos` vs `TodoList`), jangan nama generik.
-- CSS/JS: source cuma di `web/assets/`; JANGAN edit `web/static/` (output).
-  Air auto-build tiap ada perubahan (pre_cmd `generate`); `make gen`
-  hanya untuk yang tidak pakai watcher.
-- Production assets: `go run ./scripts/dev assets` (dipakai `make build` +
-  Dockerfile) hash `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
-  template pakai `assets.Path()` sehingga otomatis plain (dev) atau hash
-  (prod). `web/static/*` hasil build — jangan commit.
+- `internal/handler/`: one file per domain (`auth.go`, `todos.go`,
+  `errors.go`). Split past ±300 lines.
+- `web/templates/`: one file per domain + `components.templ` for shared
+  pieces (Field/Button/Flash/EmptyState/Pagination). Full page vs partial:
+  distinct suffixes (`Todos` vs `TodoList`), never generic `List`.
+- CSS/JS: source lives only in `web/assets/`; `web/static/` is build
+  output — never edit by hand. air rebuilds automatically (pre_cmd
+  `generate`); `make gen` is only for non-watcher flows.
+- Production assets: `go run ./scripts/dev assets` (used by `make build` +
+  Dockerfile) hashes `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
+  templates use `assets.Path()` so output is plain (dev) or hashed (prod).
+  `web/static/*` is build output — don't commit it.
