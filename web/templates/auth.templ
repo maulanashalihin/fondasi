@@ -3,38 +3,38 @@ package templates
 import "fondasi/internal/auth"
 
 templ Register(err string, u *auth.User) {
-	@Layout("register", u) {
+	@Layout("register", "Daftar akun baru.", u, nil) {
 		<h1 class="text-xl font-bold">register</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			<input class="border p-2" name="email" type="email" placeholder="email" required/>
-			<input class="border p-2" name="password" type="password" placeholder="password min 8" required/>
-			<button class="bg-black text-white p-2">daftar</button>
+			@Field("email", "email", "email", "nama@contoh.id")
+			@Field("password", "password (min 8)", "password", "••••••••")
+			@Button("daftar")
 		</form>
 	}
 }
 
 templ Login(err string, u *auth.User) {
-	@Layout("login", u) {
+	@Layout("login", "Masuk ke akun.", u, nil) {
 		<h1 class="text-xl font-bold">login</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
 		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			<input class="border p-2" name="email" type="email" placeholder="email" required/>
-			<input class="border p-2" name="password" type="password" placeholder="password" required/>
-			<button class="bg-black text-white p-2">masuk</button>
+			@Field("email", "email", "email", "nama@contoh.id")
+			@Field("password", "password", "password", "••••••••")
+			@Button("masuk")
 		</form>
 		<p class="mt-2"><a class="underline" href="/forgot">lupa password?</a></p>
 	}
 }
 
 templ Forgot(err string, sent bool, u *auth.User) {
-	@Layout("forgot", u) {
+	@Layout("forgot", "Minta link reset password.", u, nil) {
 		<h1 class="text-xl font-bold">lupa password</h1>
 		if sent {
 			<p class="mt-2 text-green-700">kalau email terdaftar, link reset sudah dibuat. cek log server (dev).</p>
@@ -44,15 +44,15 @@ templ Forgot(err string, sent bool, u *auth.User) {
 			}
 			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
 				@CSRFField()
-				<input class="border p-2" name="email" type="email" placeholder="email" required/>
-				<button class="bg-black text-white p-2">kirim link</button>
+				@Field("email", "email", "email", "nama@contoh.id")
+				@Button("kirim link")
 			</form>
 		}
 	}
 }
 
 templ Reset(token string, err string, u *auth.User) {
-	@Layout("reset", u) {
+	@Layout("reset", "Buat password baru.", u, nil) {
 		<h1 class="text-xl font-bold">reset password</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
@@ -60,8 +60,8 @@ templ Reset(token string, err string, u *auth.User) {
 		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
 			<input type="hidden" name="token" value={ token }/>
-			<input class="border p-2" name="password" type="password" placeholder="password baru min 8" required/>
-			<button class="bg-black text-white p-2">simpan</button>
+			@Field("password", "password baru (min 8)", "password", "••••••••")
+			@Button("simpan")
 		</form>
 	}
 }

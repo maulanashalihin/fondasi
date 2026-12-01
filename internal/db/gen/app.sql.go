@@ -11,6 +11,17 @@ import (
 	"time"
 )
 
+const countTodos = `-- name: CountTodos :one
+SELECT COUNT(*) FROM todos WHERE user_id=?
+`
+
+func (q *Queries) CountTodos(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTodos, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createReset = `-- name: CreateReset :exec
 INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))
 `
@@ -179,6 +190,45 @@ func (q *Queries) ListTodos(ctx context.Context, userID int64) ([]ListTodosRow, 
 	var items []ListTodosRow
 	for rows.Next() {
 		var i ListTodosRow
+		if err := rows.Scan(&i.ID, &i.Title, &i.Done); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTodosPage = `-- name: ListTodosPage :many
+SELECT id, title, done FROM todos WHERE user_id=? ORDER BY id DESC LIMIT ? OFFSET ?
+`
+
+type ListTodosPageParams struct {
+	UserID int64 `json:"user_id"`
+	Limit  int64 `json:"limit"`
+	Offset int64 `json:"offset"`
+}
+
+type ListTodosPageRow struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Done  int64  `json:"done"`
+}
+
+func (q *Queries) ListTodosPage(ctx context.Context, arg ListTodosPageParams) ([]ListTodosPageRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTodosPage, arg.UserID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTodosPageRow
+	for rows.Next() {
+		var i ListTodosPageRow
 		if err := rows.Scan(&i.ID, &i.Title, &i.Done); err != nil {
 			return nil, err
 		}

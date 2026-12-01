@@ -9,6 +9,7 @@ import (
 	"fondasi/internal/auth"
 	"fondasi/internal/config"
 	"fondasi/internal/db/gen"
+	"fondasi/internal/flash"
 	"fondasi/internal/mail"
 	"fondasi/internal/middleware"
 	"fondasi/web/templates"
@@ -80,6 +81,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 	})
 	setSession(w, raw, a.Cfg)
+	flash.Set(w, "success", "Berhasil daftar, selamat datang!")
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
@@ -113,6 +115,7 @@ func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 		auth.DestroySession(a.DB, c.Value)
 	}
 	clearSession(w)
+	flash.Set(w, "info", "Sudah logout.")
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -163,5 +166,6 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 	_ = a.Q.UpdatePassword(r.Context(), gen.UpdatePasswordParams{PasswordHash: hash, ID: row.UserID})
 	_ = a.Q.MarkResetUsed(r.Context(), auth.HashToken(raw))
 	_ = a.Q.DeleteUserSessions(r.Context(), row.UserID)
+	flash.Set(w, "success", "Password diperbarui, silakan login.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }

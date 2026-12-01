@@ -9,6 +9,8 @@ import (
 	"fondasi/web/templates"
 )
 
+const todosPerPage = 10
+
 func toItems(rows []gen.ListTodosRow) []templates.TodoItem {
 	items := make([]templates.TodoItem, 0, len(rows))
 	for _, t := range rows {
@@ -17,10 +19,38 @@ func toItems(rows []gen.ListTodosRow) []templates.TodoItem {
 	return items
 }
 
+func toPageItems(rows []gen.ListTodosPageRow) []templates.TodoItem {
+	items := make([]templates.TodoItem, 0, len(rows))
+	for _, t := range rows {
+		items = append(items, templates.TodoItem{ID: t.ID, Title: t.Title, Done: t.Done == 1})
+	}
+	return items
+}
+
+func pageOf(r *http.Request) int {
+	p, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if p < 1 {
+		p = 1
+	}
+	return p
+}
+
+func totalPages(total int64) int {
+	n := int((total + todosPerPage - 1) / todosPerPage)
+	if n < 1 {
+		n = 1
+	}
+	return n
+}
+
 func (a *App) TodosPage(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
-	rows, _ := a.Q.ListTodos(r.Context(), u.ID)
-	templates.Todos(toItems(rows), u).Render(r.Context(), w)
+	page := pageOf(r)
+	rows, _ := a.Q.ListTodosPage(r.Context(), gen.ListTodosPageParams{
+		UserID: u.ID, Limit: todosPerPage, Offset: int64((page - 1) * todosPerPage),
+	})
+	total, _ := a.Q.CountTodos(r.Context(), u.ID)
+	templates.Todos(toPageItems(rows), page, totalPages(total), u).Render(r.Context(), w)
 }
 
 func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
@@ -32,8 +62,10 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = a.Q.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})
 	if r.Header.Get("HX-Request") == "true" {
-		rows, _ := a.Q.ListTodos(r.Context(), u.ID)
-		templates.TodoList(toItems(rows)).Render(r.Context(), w)
+		rows, _ := a.Q.ListTodosPage(r.Context(), gen.ListTodosPageParams{
+			UserID: u.ID, Limit: todosPerPage, Offset: 0,
+		})
+		templates.TodoList(toPageItems(rows)).Render(r.Context(), w)
 		return
 	}
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)

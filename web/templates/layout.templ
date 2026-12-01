@@ -1,15 +1,22 @@
 package templates
 
-import "fondasi/internal/auth"
+import (
+	"fondasi/internal/auth"
+	"fondasi/internal/flash"
+)
 
-templ Layout(title string, u *auth.User) {
+templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 	<!DOCTYPE html>
 	<html lang="id">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			if desc != "" {
+				<meta name="description" content={ desc }/>
+			}
 			<meta name="csrf-token" content={ auth.CSRFToken(ctx) }/>
 			<title>{ title } — fondasi</title>
+			<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
 			<script src="https://unpkg.com/htmx.org@2.0.4"></script>
 			<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 			<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -21,6 +28,9 @@ templ Layout(title string, u *auth.User) {
 				});
 			</script>
 			<link rel="stylesheet" href="/static/app.css"/>
+			if extraHead != nil {
+				@extraHead
+			}
 		</head>
 		<body class="min-h-screen bg-gray-50 text-gray-900">
 			<nav class="border-b bg-white">
@@ -41,19 +51,33 @@ templ Layout(title string, u *auth.User) {
 				</div>
 			</nav>
 			<main class="mx-auto max-w-3xl p-4">
+				@FlashBanner(flash.FromCtx(ctx))
 				{ children... }
 			</main>
 		</body>
 	</html>
 }
 
+templ FlashBanner(f *flash.Flash) {
+	if f != nil {
+		if f.Kind == "success" {
+			<p class="mb-4 border border-green-300 bg-green-50 text-green-800 p-3">{ f.Msg }</p>
+		} else if f.Kind == "error" {
+			<p class="mb-4 border border-red-300 bg-red-50 text-red-800 p-3">{ f.Msg }</p>
+		} else {
+			<p class="mb-4 border border-gray-300 bg-gray-50 text-gray-800 p-3">{ f.Msg }</p>
+		}
+	}
+}
+
 templ Home(u *auth.User) {
-	@Layout("home", u) {
+	@Layout("home", "Starter Go: chi, SQLite, templ, HTMX.", u, nil) {
 		<h1 class="text-2xl font-bold">fondasi starter</h1>
 		<p class="mt-2 text-gray-600">chi + SQLite + templ + HTMX + argon2id</p>
 		if u != nil {
 			<p class="mt-4">Login sebagai { u.Email } — <a class="underline" href="/todos">buka todos</a></p>
 			<form method="POST" action="/logout" class="mt-2">
+				@CSRFField()
 				<button class="border px-3 py-1">logout</button>
 			</form>
 		} else {

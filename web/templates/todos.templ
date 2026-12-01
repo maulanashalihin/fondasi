@@ -8,8 +8,8 @@ type TodoItem struct {
 	Done  bool
 }
 
-templ Todos(items []TodoItem, u *auth.User) {
-	@Layout("todos", u) {
+templ Todos(items []TodoItem, page, totalPages int, u *auth.User) {
+	@Layout("todos", "Daftar tugas.", u, nil) {
 		<h1 class="text-xl font-bold">todos</h1>
 		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
 			@CSRFField()
@@ -17,8 +17,13 @@ templ Todos(items []TodoItem, u *auth.User) {
 			<button class="bg-black text-white px-4">tambah</button>
 		</form>
 		<div id="list" class="mt-4">
-			@TodoList(items)
+			if len(items) == 0 {
+				@EmptyState("Belum ada tugas. Tambah di atas.")
+			} else {
+				@TodoList(items)
+			}
 		</div>
+		@Pagination(page, totalPages, "/todos")
 	}
 }
 

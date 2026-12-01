@@ -16,6 +16,7 @@ import (
 	"fondasi/internal/config"
 	"fondasi/internal/db"
 	"fondasi/internal/db/gen"
+	"fondasi/internal/flash"
 	"fondasi/internal/handler"
 	"fondasi/internal/mail"
 	"fondasi/internal/middleware"
@@ -33,11 +34,17 @@ func main() {
 
 	app := &handler.App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg)}
 	r := chi.NewRouter()
-	r.Use(chimw.Logger, chimw.Recoverer)
+	r.Use(middleware.Recoverer)
+	r.Use(chimw.Logger)
 	r.Use(middleware.LoadUser(sqldb))
+	r.Use(flash.Load)
 
 	// static
 	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
+	r.Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
+		http.ServeFile(w, req, "./web/static/favicon.svg")
+	})
+	r.NotFound(app.NotFound)
 
 	r.Get("/healthz", app.Health)
 	r.Get("/", app.Home)
