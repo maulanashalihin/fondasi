@@ -1,0 +1,47 @@
+package templates
+
+import "fondasi/internal/auth"
+
+templ Layout(title string) {
+	<!DOCTYPE html>
+	<html lang="id">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } — fondasi</title>
+			<script src="https://unpkg.com/htmx.org@2.0.4"></script>
+			<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+			<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+			<link rel="stylesheet" href="/static/app.css"/>
+		</head>
+		<body class="min-h-screen bg-gray-50 text-gray-900">
+			<nav class="border-b bg-white">
+				<div class="mx-auto max-w-3xl flex gap-4 p-4">
+					<a href="/" class="font-bold">fondasi</a>
+					<a href="/todos">todos</a>
+					<span class="flex-1"></span>
+					<a href="/login">login</a>
+					<a href="/register">register</a>
+				</div>
+			</nav>
+			<main class="mx-auto max-w-3xl p-4">
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
+
+templ Home(u *auth.User) {
+	@Layout("home") {
+		<h1 class="text-2xl font-bold">fondasi starter</h1>
+		<p class="mt-2 text-gray-600">chi + SQLite + templ + HTMX + argon2id</p>
+		if u != nil {
+			<p class="mt-4">Login sebagai { u.Email } — <a class="underline" href="/todos">buka todos</a></p>
+			<form method="POST" action="/logout" class="mt-2">
+				<button class="border px-3 py-1">logout</button>
+			</form>
+		} else {
+			<p class="mt-4"><a class="underline" href="/login">login</a> / <a class="underline" href="/register">register</a></p>
+		}
+	}
+}

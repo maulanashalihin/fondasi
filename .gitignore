@@ -1,0 +1,7 @@
+data/
+*.db
+*.db-wal
+*.db-shm
+web/templates/*_templ.go
+bin/
+.env

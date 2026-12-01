@@ -1,0 +1,38 @@
+package templates
+
+type TodoItem struct {
+	ID    int64
+	Title string
+	Done  bool
+}
+
+templ Todos(items []TodoItem) {
+	@Layout("todos") {
+		<h1 class="text-xl font-bold">todos</h1>
+		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" class="mt-4 flex gap-2">
+			<input class="border p-2 flex-1" name="title" placeholder="tugas baru..." required/>
+			<button class="bg-black text-white px-4">tambah</button>
+		</form>
+		<div id="list" class="mt-4">
+			@TodoList(items)
+		</div>
+	}
+}
+
+templ TodoList(items []TodoItem) {
+	<ul class="flex flex-col gap-2">
+		for _, t := range items {
+			<li class="flex gap-2 items-center border bg-white p-2">
+				if t.Done {
+					<s class="flex-1">{ t.Title }</s>
+				} else {
+					<span class="flex-1">{ t.Title }</span>
+				}
+				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
+					<button class="border px-2">✓</button>
+				</form>
+				<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" onclick="this.closest('li').remove()">x</button>
+			</li>
+		}
+	</ul>
+}

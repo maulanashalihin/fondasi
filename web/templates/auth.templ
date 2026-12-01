@@ -1,0 +1,61 @@
+package templates
+
+templ Register(err string) {
+	@Layout("register") {
+		<h1 class="text-xl font-bold">register</h1>
+		if err != "" {
+			<p class="mt-2 text-red-600">{ err }</p>
+		}
+		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
+			<input class="border p-2" name="email" type="email" placeholder="email" required/>
+			<input class="border p-2" name="password" type="password" placeholder="password min 8" required/>
+			<button class="bg-black text-white p-2">daftar</button>
+		</form>
+	}
+}
+
+templ Login(err string) {
+	@Layout("login") {
+		<h1 class="text-xl font-bold">login</h1>
+		if err != "" {
+			<p class="mt-2 text-red-600">{ err }</p>
+		}
+		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
+			<input class="border p-2" name="email" type="email" placeholder="email" required/>
+			<input class="border p-2" name="password" type="password" placeholder="password" required/>
+			<button class="bg-black text-white p-2">masuk</button>
+		</form>
+		<p class="mt-2"><a class="underline" href="/forgot">lupa password?</a></p>
+	}
+}
+
+templ Forgot(err string, sent bool) {
+	@Layout("forgot") {
+		<h1 class="text-xl font-bold">lupa password</h1>
+		if sent {
+			<p class="mt-2 text-green-700">kalau email terdaftar, link reset sudah dibuat. cek log server (dev).</p>
+		} else {
+			if err != "" {
+				<p class="mt-2 text-red-600">{ err }</p>
+			}
+			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
+				<input class="border p-2" name="email" type="email" placeholder="email" required/>
+				<button class="bg-black text-white p-2">kirim link</button>
+			</form>
+		}
+	}
+}
+
+templ Reset(token string, err string) {
+	@Layout("reset") {
+		<h1 class="text-xl font-bold">reset password</h1>
+		if err != "" {
+			<p class="mt-2 text-red-600">{ err }</p>
+		}
+		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
+			<input type="hidden" name="token" value={ token }/>
+			<input class="border p-2" name="password" type="password" placeholder="password baru min 8" required/>
+			<button class="bg-black text-white p-2">simpan</button>
+		</form>
+	}
+}

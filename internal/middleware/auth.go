@@ -1,0 +1,42 @@
+package middleware
+
+import (
+	"context"
+	"database/sql"
+	"net/http"
+
+	"fondasi/internal/auth"
+)
+
+type ctxKey string
+
+const userKey ctxKey = "user"
+
+func LoadUser(db *sql.DB) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			c, err := r.Cookie(auth.SessionCookie)
+			if err == nil && c.Value != "" {
+				if u, err := auth.GetUserByToken(db, c.Value); err == nil {
+					r = r.WithContext(context.WithValue(r.Context(), userKey, u))
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func UserFrom(r *http.Request) *auth.User {
+	u, _ := r.Context().Value(userKey).(*auth.User)
+	return u
+}
+
+func RequireAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if UserFrom(r) == nil {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

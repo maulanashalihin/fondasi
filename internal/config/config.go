@@ -1,0 +1,43 @@
+package config
+
+import "os"
+
+type Config struct {
+	Port    string
+	DBPath  string
+	BaseURL string
+	Env     string
+
+	// email
+	EmailDriver string // log | smtp | resend | cloudflare
+	From        string
+	SMTPURL     string // smtp://user:pass@host:port
+	ResendKey   string
+	CFToken     string
+	CFAccountID string
+}
+
+func get(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+func Load() Config {
+	return Config{
+		Port:    get("PORT", "8080"),
+		DBPath:  get("DB_PATH", "./data/app.db"),
+		BaseURL: get("BASE_URL", "http://localhost:8080"),
+		Env:     get("APP_ENV", "dev"),
+
+		EmailDriver: get("EMAIL_DRIVER", "log"),
+		From:        get("FROM_EMAIL", "noreply@example.com"),
+		SMTPURL:     get("SMTP_URL", ""),
+		ResendKey:   get("RESEND_API_KEY", ""),
+		CFToken:     get("CF_API_TOKEN", ""),
+		CFAccountID: get("CF_ACCOUNT_ID", ""),
+	}
+}
+
+func (c Config) IsDev() bool { return c.Env != "prod" }
