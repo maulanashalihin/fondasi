@@ -74,14 +74,7 @@ Notes: password-reset links print in the agent's logs in dev — ask the
 agent to fetch the link for you. Never run two dev servers at once; if
 the agent says the port is taken, tell it to stop the other one first.
 
-### 2. Ship it
-
-1. Pick a deploy prompt from the table below, fill its 5 placeholders
-   (server IP, repo, domain-or-`none`, path, port).
-2. Paste the whole file to your agent and answer its questions.
-3. Every time you push new code, paste the matching `update-*.txt` prompt.
-
-### 3. Bring your own design
+### 2. Bring your own design
 
 Don't like the default look? The whole app shares one shell —
 `Layout()` in `web/templates/layout.templ` — so swapping it re-skins
@@ -106,6 +99,13 @@ What the agent must preserve (remind it if needed):
 - React/Vue/Svelte samples **cannot** be pasted as-is — ask for the
   *look* to be rebuilt in templ instead. Check the sample's license
   first (avoid paid kits).
+
+### 3. Ship it
+
+1. Pick a deploy prompt from the table below, fill its 5 placeholders
+   (server IP, repo, domain-or-`none`, path, port).
+2. Paste the whole file to your agent and answer its questions.
+3. Every time you push new code, paste the matching `update-*.txt` prompt.
 
 Stay safe:
 
