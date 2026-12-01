@@ -30,6 +30,7 @@ make dev
 
 - Manusia: `make dev` (foreground, Ctrl+C untuk mati).
 - AI agent: `make dev-bg` (detached, lock `.fondasi/dev.json`), cek `make dev-status`, log `make dev-logs`, mati `make dev-stop`, restart `make dev-restart`.
+  Tanpa make/Windows: `go run ./scripts/dev background|status|logs|stop|restart` dari root repo.
 - Jangan dua-duanya nyala: `dev-bg` menolak kalau port sudah dipakai.
 
 ## sqlc

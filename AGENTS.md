@@ -29,8 +29,11 @@ scripts/dev.sh            # lifecycle manager dev server (di bawah)
 
 ## Dev server
 
-AI agents use the lifecycle manager (`scripts/dev.sh`), not raw `go run`.
-Human developers use `make dev` (foreground) — agents use `make dev-bg`.
+AI agents use the lifecycle manager (`scripts/dev`, Go murni — jalan di
+Mac/Linux/Windows tanpa bash/make: `go run ./scripts/dev background`),
+not raw `go run ./cmd/server`.
+Human developers use `make dev` (foreground) — agents use `make dev-bg`
+(atau `go run ./scripts/dev background` bila tanpa make).
 
 - **Start:** `make dev-bg` — build binary + jalan detached, lock file `.fondasi/dev.json` (pid, port, url). Tunggu output "Server ready" sebelum testing.
 - **Check status:** `make dev-status` — PID, port, URL + 3 log terakhir.
