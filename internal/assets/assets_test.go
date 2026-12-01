@@ -1,6 +1,10 @@
 package assets
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestPlainFallback(t *testing.T) {
 	manifest = map[string]string{} // no manifest (dev)
@@ -30,4 +34,28 @@ func TestHashed(t *testing.T) {
 	if !Immutable("/static/favicon.84b78b4c04.svg") {
 		t.Fatal("hashed svg must be immutable")
 	}
+}
+
+func TestLoad(t *testing.T) {
+	// missing manifest: dev fallback (map stays empty)
+	manifest = map[string]string{}
+	Load(t.TempDir())
+	if got := Path("app.css"); got != "/static/app.css" {
+		t.Fatalf("missing manifest must be plain, got %q", got)
+	}
+	// valid manifest
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(`{"app.css":"app.deadbeef.css"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	Load(dir)
+	defer func() { manifest = map[string]string{} }()
+	if got := Path("app.css"); got != "/static/app.deadbeef.css" {
+		t.Fatalf("got %q", got)
+	}
+	// corrupt manifest: ignored, keeps previous (no crash)
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(`{oops`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	Load(dir)
 }

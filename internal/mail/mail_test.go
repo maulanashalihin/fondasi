@@ -117,6 +117,13 @@ func TestSmtpTextFallback(t *testing.T) {
 		t.Fatalf("send: %v", err)
 	}
 	<-done
+	// both empty: body stays empty, still sends
+	addr2, _, done2 := fakeSMTP(t)
+	s2 := &smtpSender{cfg: config.Config{SMTPURL: "smtp://" + addr2, From: "f@x.id"}}
+	if err := s2.Send("to@y.id", "s", "", ""); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	<-done2
 }
 
 func apiOK(status int) *httptest.Server {

@@ -20,4 +20,10 @@ func TestHashVerify(t *testing.T) {
 	if Verify("bukan-phc", "password123") {
 		t.Fatal("format hash invalid harus gagal")
 	}
+	if Verify("$argon2id$v=19$m=1,t=1,p=1$saja", "password123") {
+		t.Fatal("segmen kurang harus gagal")
+	}
+	if Verify("$argon2id$v=19$m=1,t=1,p=1$!!!$???", "password123") {
+		t.Fatal("base64 rusak harus gagal")
+	}
 }

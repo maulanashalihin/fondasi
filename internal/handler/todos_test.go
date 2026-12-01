@@ -82,3 +82,33 @@ func TestTodosOps(t *testing.T) {
 		t.Fatal("unknown-email forgot must still say success")
 	}
 }
+
+func TestTodoBranches(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"branch@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app, srv.URL, c, "branch@t.id")
+
+	// judul kosong -> 400
+	if s, _, _ := postForm(t, c, srv.URL+"/todos", url.Values{"title": {""}}, nil); s != 400 {
+		t.Fatalf("empty title: got %d", s)
+	}
+	// hapus non-HTMX -> redirect
+	if s, _, _ := postForm(t, c, srv.URL+"/todos", url.Values{"title": {"bye"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var id int64
+	if err := app.DB.QueryRow(`SELECT id FROM todos WHERE title='bye'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, h := postForm(t, c, srv.URL+fmt.Sprintf("/todos/%d/delete", id), nil, nil); s != 303 || h.Get("Location") != "/todos" {
+		t.Fatalf("delete redirect: got %d loc=%q", s, h.Get("Location"))
+	}
+	// toggle id asing tetap 303
+	if s, _, _ := postForm(t, c, srv.URL+"/todos/999999/toggle", nil, nil); s != 303 {
+		t.Fatalf("toggle missing: got %d", s)
+	}
+}

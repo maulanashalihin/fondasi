@@ -32,6 +32,17 @@ func TestSecurityHeaders(t *testing.T) {
 	if cc := resp2.Header.Get("Cache-Control"); cc != "no-store" {
 		t.Fatalf("dev static must be no-store, got %q", cc)
 	}
+	resp3, err := http.Get(srv.URL + "/favicon.ico")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp3.Body.Close()
+	if resp3.StatusCode != 200 {
+		t.Fatalf("favicon must be 200, got %d", resp3.StatusCode)
+	}
+	if cc := resp3.Header.Get("Cache-Control"); !strings.Contains(cc, "immutable") {
+		t.Fatalf("favicon must be immutable, got %q", cc)
+	}
 }
 
 func TestHealth(t *testing.T) {

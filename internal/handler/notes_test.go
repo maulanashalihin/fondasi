@@ -85,3 +85,53 @@ func TestNotesOps(t *testing.T) {
 		t.Fatal("note must be gone")
 	}
 }
+
+func TestNoteBranches(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"nbr@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app, srv.URL, c, "nbr@t.id")
+
+	// judul kosong -> 400 (create + update)
+	if s, _, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {""}}, nil); s != 400 {
+		t.Fatalf("empty create: got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {"satu"}, "body": {"isi"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var id int64
+	if err := app.DB.QueryRow(`SELECT id FROM notes WHERE title='satu'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+fmt.Sprintf("/notes/%d", id), url.Values{"title": {""}}, nil); s != 400 {
+		t.Fatalf("empty update: got %d", s)
+	}
+	// edit milik orang lain / tidak ada -> 404
+	if s, _ := get(t, c, srv.URL+"/notes/999999/edit"); s != 404 {
+		t.Fatalf("edit missing: got %d", s)
+	}
+	// hapus non-HTMX dari hasil search -> balik ke query yang sama
+	if s, _, h := postForm(t, c, srv.URL+fmt.Sprintf("/notes/%d/delete?q=satu", id), nil, nil); s != 303 || h.Get("Location") != "/notes?q=satu" {
+		t.Fatalf("delete redirect: got %d loc=%q", s, h.Get("Location"))
+	}
+	// pagination search: 11 catatan -> halaman 2 ada pager q
+	for i := 0; i < 11; i++ {
+		if s, _, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {fmt.Sprintf("pageme-%02d", i)}}, nil); s != 303 {
+			t.Fatal("create")
+		}
+	}
+	if s, body := get(t, c, srv.URL+"/notes?q=pageme&page=2"); s != 200 || !strings.Contains(body, "q=pageme") {
+		t.Fatal("page 2 must keep the query")
+	}
+	// daftar polos tanpa q (halaman 1 = 10 terbaru)
+	if s, body := get(t, c, srv.URL+"/notes"); s != 200 || !strings.Contains(body, "pageme-10") {
+		t.Fatal("plain list must show notes")
+	}
+	// HTMX create mengembalikan partial list
+	if s, body, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {"hx-note"}}, map[string]string{"HX-Request": "true"}); s != 200 || !strings.Contains(body, "hx-note") {
+		t.Fatalf("htmx create: got %d", s)
+	}
+}

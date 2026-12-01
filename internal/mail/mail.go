@@ -30,9 +30,9 @@ func New(cfg config.Config) Sender {
 	case "smtp":
 		return &smtpSender{cfg: cfg}
 	case "resend":
-		return &resendSender{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}}
+		return &resendSender{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}, endpoint: "https://api.resend.com/emails"}
 	case "cloudflare":
-		return &cloudflareSender{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}}
+		return &cloudflareSender{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}, endpoint: fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/email/sending/send", cfg.CFAccountID)}
 	default:
 		return &logSender{}
 	}
@@ -89,14 +89,10 @@ type resendSender struct {
 }
 
 func (s *resendSender) Send(to, subject, html, text string) error {
-	endpoint := s.endpoint
-	if endpoint == "" {
-		endpoint = "https://api.resend.com/emails"
-	}
 	payload, _ := json.Marshal(map[string]any{
 		"from": s.cfg.From, "to": []string{to}, "subject": subject, "html": html, "text": text,
 	})
-	req, _ := http.NewRequest("POST", endpoint, bytes.NewReader(payload))
+	req, _ := http.NewRequest("POST", s.endpoint, bytes.NewReader(payload))
 	req.Header.Set("Authorization", "Bearer "+s.cfg.ResendKey)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := s.client.Do(req)
@@ -120,14 +116,10 @@ type cloudflareSender struct {
 }
 
 func (s *cloudflareSender) Send(to, subject, html, text string) error {
-	endpoint := s.endpoint
-	if endpoint == "" {
-		endpoint = fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/email/sending/send", s.cfg.CFAccountID)
-	}
 	payload, _ := json.Marshal(map[string]any{
 		"from": s.cfg.From, "to": to, "subject": subject, "html": html, "text": text,
 	})
-	req, _ := http.NewRequest("POST", endpoint, bytes.NewReader(payload))
+	req, _ := http.NewRequest("POST", s.endpoint, bytes.NewReader(payload))
 	req.Header.Set("Authorization", "Bearer "+s.cfg.CFToken)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := s.client.Do(req)

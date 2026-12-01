@@ -59,3 +59,12 @@ func TestRequireEmailVerificationDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestIsDev(t *testing.T) {
+	if got := (Config{Env: "dev"}).IsDev(); !got {
+		t.Fatal("dev must be dev")
+	}
+	if got := (Config{Env: "prod"}).IsDev(); got {
+		t.Fatal("prod must not be dev")
+	}
+}
