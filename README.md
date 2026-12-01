@@ -29,7 +29,9 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 
 ```sh
 go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
-cd my-app && cp .env.example .env && make dev   # → http://localhost:8080
+# or run it bare and answer the prompts (it also offers to boot the dev server):
+go run github.com/maulanashalihin/fondasi/scripts/new@latest
+cd my-app && make dev   # → http://localhost:8080
 ```
 
 Clones the template, strips git history, renames the module, runs
