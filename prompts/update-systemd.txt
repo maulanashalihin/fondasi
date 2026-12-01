@@ -5,14 +5,21 @@
 # Paste this to your AI agent each time you push new code.
 
 Read deploy.env, then update the app: SSH in, verify `git status --short`
-in DEPLOY_PATH is empty (stop and report if not) and record the active
-commit (`git rev-parse --short HEAD`) for rollback, then:
+in DEPLOY_PATH is empty (stop and report if not), record the active
+commit (`git rev-parse --short HEAD`) for rollback, and `git fetch`.
+Then check whether this deploy ships migrations and remember it for
+step 1: `git diff --name-only HEAD FETCH_HEAD -- migrations/`
+(non-empty = backup needed).
 
-1. Optional live backup (only if sqlite3 exists on the server; skip
-   otherwise — say so). Read the real path first:
+1. Backup — ONLY if the check above shows `migrations/*.sql` changes;
+   code-only deploys skip this entirely. If sqlite3 is missing on the
+   server, say so and skip (backups then depend on filesystem snapshots):
    `DB=$(grep ^DB_PATH= /etc/fondasi.env | cut -d= -f2)` (usually
    /var/lib/fondasi/app.db), then `mkdir -p /var/backups &&
    sqlite3 "$DB" ".backup /var/backups/fondasi-pre-$(date +%F-%H%M).db"`.
+   Rotate: keep max 3 dumps, delete the oldest in the same cycle:
+   `ls -1t /var/backups/fondasi-pre-* | tail -n +4 | while IFS= read -r f; do rm -f "$f"; done`
+   (newest 3 survive; names are date-stamped so no spaces to worry about).
    The app sets a 5s busy timeout, so a live backup is safe.
 2. `git pull`, then rebuild binary + assets:
    `go run ./scripts/dev assets && go build -o /opt/fondasi/server ./cmd/server`,

@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"fmt"
+	"os"
+)
 
 type Config struct {
 	Port    string
@@ -41,3 +44,15 @@ func Load() Config {
 }
 
 func (c Config) IsDev() bool { return c.Env != "prod" }
+
+// Validate refuses to boot in footgun configurations instead of
+// failing silently in production (e.g. password resets going nowhere).
+func (c Config) Validate() error {
+	if c.Env == "prod" && c.EmailDriver == "log" {
+		return fmt.Errorf("refusing to boot: APP_ENV=prod with EMAIL_DRIVER=log drops all outgoing mail (password resets go nowhere) — set EMAIL_DRIVER to smtp, resend, or cloudflare")
+	}
+	if c.Env == "prod" && (c.BaseURL == "" || c.BaseURL == "http://localhost:8080") {
+		return fmt.Errorf("refusing to boot: APP_ENV=prod needs a real BASE_URL (https://your-domain), got %q", c.BaseURL)
+	}
+	return nil
+}

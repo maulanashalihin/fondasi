@@ -1,5 +1,7 @@
 # fondasi
 
+[![Vibecoder Safe](#vibecoder-guide)](https://github.com/maulanashalihin/fondasi#vibecoder-guide)
+
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
 - Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use)
@@ -11,6 +13,28 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 - Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
 - Tested: `go test ./...` (auth E2E + prod CSRF + argon2id)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
+
+## vibecoder guide (no coding needed)
+
+You never need to touch code or servers. Your AI agent does everything:
+
+1. Pick a deploy prompt from the table below, fill its 5 placeholders
+   (server IP, repo, domain-or-`none`, path, port).
+2. Paste the whole file to your agent and answer its questions.
+3. Every time you push new code, paste the matching `update-*.txt` prompt.
+
+Stay safe:
+
+- Only ever paste API keys to **your own** agent — never into public
+  chats, issues, or demos. Keys live in `deploy.env` (gitignored) and
+  on the server, nowhere else.
+- Never ask the agent to disable login, auth, or CSRF "just to test" —
+  the app refuses prod without real email on purpose.
+- Never edit files directly on the server — always update via the
+  update prompts (they back up first).
+- If something breaks, send the agent the error text plus the logs
+  (`journalctl -u fondasi -e` or `docker logs fondasi-app`) — don't guess-fix.
+- Before inviting real users, complete [Before you go live](#before-you-go-live).
 
 ## email
 
@@ -92,3 +116,12 @@ The first deploy writes `deploy.env` in your project root (SSH address,
 paths, port — gitignored, never commit it). Update prompts read it back,
 so routine updates need no editing — just paste. No manual SSH or
 `docker`/`systemctl` commands needed from you; the agent does it all.
+
+### Before you go live
+
+- [ ] `EMAIL_DRIVER` is real (`smtp`/`resend`/`cloudflare`) — the app
+      refuses to boot in prod with `log`
+- [ ] `BASE_URL` is your `https://` domain (also required at boot)
+- [ ] Daily backup cron active (set up by the deploy prompts)
+- [ ] HTTPS in front (Caddy prompt) — required for Secure cookies + CSRF
+- [ ] `go test ./...` green on the commit you deploy

@@ -19,6 +19,9 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		log.Fatal(err)
+	}
 	sqldb, err := db.Open(cfg.DBPath)
 	if err != nil {
 		log.Fatal(err)

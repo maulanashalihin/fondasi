@@ -1,5 +1,8 @@
 # First deploy — Docker (single container, no compose file needed)
 #
+# You don't need to understand Docker. Just edit the five placeholders
+# below, paste this entire file to your AI agent, and answer its questions.
+# The agent does every step including verification.
 # Edit the five placeholders below, then paste this entire file
 # to your AI agent (opencode, Claude Code, Cursor, etc.)
 #
@@ -11,7 +14,9 @@
 #   APP_PORT             → pick a port (e.g. 8080, 8084, 9090)
 #
 # Layout: the repo is cloned to the install path; the SQLite file lives
-# in a named volume (fondasi-data) at /data/app.db inside the container.
+# on the host at /var/lib/fondasi/app.db, bind-mounted to /data/app.db
+# (same path as a systemd install — one mental model; the container runs
+# as non-root, so the host dir must be owned by UID 65532).
 # No .env file needed — config goes in as -e flags (see step 6).
 
 Deploy my fondasi app on my VPS using Docker. Here are the details:
@@ -27,7 +32,9 @@ Steps:
 2. Install Docker if not already installed (docker --version).
 3. Check if the app port is already in use (ss -tlnp | grep APP_PORT).
    If it is, pick the next available port and use that instead.
-4. Clone the repo to the install path.
+4. Clone the repo to the install path. Create the data dir and give
+   it to the container user (the image runs as non-root UID 65532):
+   `mkdir -p /var/lib/fondasi && chown -R 65532:65532 /var/lib/fondasi`.
 5. Build the image: `docker build -t fondasi:latest .`
    (single-stage asset build + binary happen inside; needs network).
 6. Run it (replace the email vars with yours; resend recommended):
@@ -38,14 +45,23 @@ Steps:
      -e EMAIL_DRIVER=resend -e RESEND_API_KEY=re_... \
      -e FROM_EMAIL=noreply@your-domain.com \
      -e DB_PATH=/data/app.db \
-     -v fondasi-data:/data \
+     -v /var/lib/fondasi:/data \
      fondasi:latest
    ```
    (If no domain yet: BASE_URL=http://SERVER_IP:<port>.)
 7. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
 8. Verify: curl http://localhost:<port>/healthz should return 200, and
    `docker logs fondasi-app` should show "fondasi listening" with no errors.
-9. Save these lines to a file called `deploy.env` in my local
+9. Set up the daily backup cron (SQLite has no replicas here — this is
+   the only safety net). The DB file is directly on the host, so back
+   it up live with the host's sqlite3 (`apt install -y sqlite3` if
+   missing — the container itself has no sqlite3):
+   ```
+   (crontab -l 2>/dev/null; echo '0 3 * * * sqlite3 /var/lib/fondasi/app.db ".backup /var/backups/fondasi-daily-$(date +\%F).db" && ls -1t /var/backups/fondasi-daily-* | tail -n +8 | xargs -r rm -f') | crontab -
+   ```
+   Keeps 7 daily dumps. Offsite copy (rclone/restic) is strongly
+   recommended on top — say so in your report if you didn't set one up.
+10. Save these lines to a file called `deploy.env` in my local
    project root (NOT on the server) and add it to .gitignore.
    Use the actual values from above (not the placeholders):
    ```
@@ -54,7 +70,7 @@ Steps:
    DEPLOY_CONTAINER=fondasi-app
    DEPLOY_PORT=<the port you chose in step 3>
    ```
-10. Tell me the status, the port used, and any issues.
+11. Tell me the status, the port used, and any issues.
 
 # After the agent finishes, your app is live on the chosen port inside a
 # container. For HTTPS, paste the setup-caddy.txt prompt.
