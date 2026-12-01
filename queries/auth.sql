@@ -2,7 +2,7 @@
 INSERT INTO users(email, password_hash) VALUES(?,?) RETURNING id, email;
 
 -- name: GetUserByEmail :one
-SELECT id, email, password_hash FROM users WHERE email=?;
+SELECT id, email, password_hash, email_verified_at FROM users WHERE email=?;
 
 -- name: CreateSession :exec
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?,?,?);
@@ -27,3 +27,15 @@ UPDATE password_resets SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?;
 
 -- name: UpdatePassword :exec
 UPDATE users SET password_hash=? WHERE id=?;
+
+-- name: CreateEmailVerification :exec
+INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'));
+
+-- name: GetEmailVerification :one
+SELECT user_id, expires_at, used_at FROM email_verifications WHERE token_hash=?;
+
+-- name: MarkEmailVerificationUsed :exec
+UPDATE email_verifications SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?;
+
+-- name: MarkUserVerified :exec
+UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=?;

@@ -48,7 +48,7 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	if err := os.WriteFile(filepath.Join(staticDir, "app.js"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cfg := config.Config{Env: "dev", DBPath: dbPath, BaseURL: "http://test", EmailDriver: "log", From: "test@ex.id"}
+	cfg := config.Config{Env: "dev", DBPath: dbPath, BaseURL: "http://test", EmailDriver: "log", From: "test@ex.id", RequireEmailVerification: true}
 	app := &App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir}
 	return app, httptest.NewServer(newTestRouter(app))
 }

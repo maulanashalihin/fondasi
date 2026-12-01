@@ -15,14 +15,14 @@
 
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use)
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggle via env)
 - Example CRUD: per-user todos (HTMX partial + pagination)
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
 - Type-safe `templ` templates + shared components (Field/Button/Flash/EmptyState/Pagination), 404/500 pages
 - Tailwind CSS via CLI, hashed `manifest.json` assets + immutable cache for prod, plain names in dev
 - Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
-- Tested: `go test ./...` (auth E2E + prod CSRF + argon2id)
+- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
 ## start a new app
@@ -156,6 +156,7 @@ Forgot-password always replies success (prevents user enumeration).
 | `DB_PATH` | `./data/app.db` | SQLite file (WAL) |
 | `BASE_URL` | `http://localhost:8080` | used in email links |
 | `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` |
 | `FROM_EMAIL` | `noreply@example.com` | sender address |
 | `SMTP_URL` | — | `smtp://user:pass@host:587` |

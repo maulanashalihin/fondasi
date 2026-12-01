@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/maulanashalihin/fondasi/internal/auth"
 )
 
 func TestTodosOps(t *testing.T) {
@@ -14,6 +16,21 @@ func TestTodosOps(t *testing.T) {
 	c := newClient(true)
 	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"ops@t.id"}, "password": {"password123"}}, nil); s != 303 {
 		t.Fatal("register")
+	}
+	// verify + login (register alone grants no session)
+	vtok, vhash, _ := auth.NewToken(32)
+	var vuid int64
+	if err := app.DB.QueryRow(`SELECT id FROM users WHERE email='ops@t.id'`).Scan(&vuid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.Exec(`INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'))`, vhash, vuid); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := get(t, c, srv.URL+"/verify?token="+vtok); s != 303 {
+		t.Fatalf("verify: got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"ops@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatalf("login: got %d", s)
 	}
 
 	// toggle flips done in DB

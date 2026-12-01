@@ -33,3 +33,45 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Fatalf("dev static must be no-store, got %q", cc)
 	}
 }
+
+func TestHealth(t *testing.T) {
+	_, srv := newTestApp(t)
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/healthz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("healthz must be 200, got %d", resp.StatusCode)
+	}
+	if resp.Header.Get("X-Request-ID") == "" {
+		t.Fatal("responses must carry X-Request-ID")
+	}
+	req, _ := http.NewRequest("GET", srv.URL+"/healthz", nil)
+	req.Header.Set("X-Request-ID", "trace-123")
+	resp2, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp2.Body.Close()
+	if resp2.Header.Get("X-Request-ID") != "trace-123" {
+		t.Fatal("incoming X-Request-ID must be echoed back")
+	}
+}
+
+func TestSecurityTxt(t *testing.T) {
+	_, srv := newTestApp(t)
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/.well-known/security.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("security.txt must be 200, got %d", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+		t.Fatalf("unexpected content type %q", ct)
+	}
+}

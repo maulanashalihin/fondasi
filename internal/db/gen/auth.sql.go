@@ -11,6 +11,20 @@ import (
 	"time"
 )
 
+const createEmailVerification = `-- name: CreateEmailVerification :exec
+INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'))
+`
+
+type CreateEmailVerificationParams struct {
+	TokenHash string `json:"token_hash"`
+	UserID    int64  `json:"user_id"`
+}
+
+func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error {
+	_, err := q.db.ExecContext(ctx, createEmailVerification, arg.TokenHash, arg.UserID)
+	return err
+}
+
 const createReset = `-- name: CreateReset :exec
 INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))
 `
@@ -79,6 +93,23 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID int64) error {
 	return err
 }
 
+const getEmailVerification = `-- name: GetEmailVerification :one
+SELECT user_id, expires_at, used_at FROM email_verifications WHERE token_hash=?
+`
+
+type GetEmailVerificationRow struct {
+	UserID    int64        `json:"user_id"`
+	ExpiresAt time.Time    `json:"expires_at"`
+	UsedAt    sql.NullTime `json:"used_at"`
+}
+
+func (q *Queries) GetEmailVerification(ctx context.Context, tokenHash string) (GetEmailVerificationRow, error) {
+	row := q.db.QueryRowContext(ctx, getEmailVerification, tokenHash)
+	var i GetEmailVerificationRow
+	err := row.Scan(&i.UserID, &i.ExpiresAt, &i.UsedAt)
+	return i, err
+}
+
 const getReset = `-- name: GetReset :one
 SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash=?
 `
@@ -114,20 +145,35 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash FROM users WHERE email=?
+SELECT id, email, password_hash, email_verified_at FROM users WHERE email=?
 `
 
 type GetUserByEmailRow struct {
-	ID           int64  `json:"id"`
-	Email        string `json:"email"`
-	PasswordHash string `json:"password_hash"`
+	ID              int64        `json:"id"`
+	Email           string       `json:"email"`
+	PasswordHash    string       `json:"password_hash"`
+	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
 	var i GetUserByEmailRow
-	err := row.Scan(&i.ID, &i.Email, &i.PasswordHash)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.EmailVerifiedAt,
+	)
 	return i, err
+}
+
+const markEmailVerificationUsed = `-- name: MarkEmailVerificationUsed :exec
+UPDATE email_verifications SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?
+`
+
+func (q *Queries) MarkEmailVerificationUsed(ctx context.Context, tokenHash string) error {
+	_, err := q.db.ExecContext(ctx, markEmailVerificationUsed, tokenHash)
+	return err
 }
 
 const markResetUsed = `-- name: MarkResetUsed :exec
@@ -136,6 +182,15 @@ UPDATE password_resets SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?
 
 func (q *Queries) MarkResetUsed(ctx context.Context, tokenHash string) error {
 	_, err := q.db.ExecContext(ctx, markResetUsed, tokenHash)
+	return err
+}
+
+const markUserVerified = `-- name: MarkUserVerified :exec
+UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=?
+`
+
+func (q *Queries) MarkUserVerified(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, markUserVerified, id)
 	return err
 }
 

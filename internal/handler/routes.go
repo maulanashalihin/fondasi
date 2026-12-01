@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/maulanashalihin/fondasi/internal/assets"
 	"github.com/maulanashalihin/fondasi/internal/flash"
@@ -16,7 +15,8 @@ import (
 func Router(app *App) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
-	r.Use(chimw.Logger)
+	r.Use(middleware.RequestID)
+	r.Use(middleware.AccessLog)
 	r.Use(middleware.Security)
 	r.Use(middleware.LoadUser(app.Q))
 	r.Use(flash.Load)
@@ -42,6 +42,10 @@ func Router(app *App) http.Handler {
 	r.With(middleware.RateLimit(20)).Post("/forgot", app.ForgotPost)
 	r.Get("/reset", app.ResetPage)
 	r.With(middleware.RateLimit(20)).Post("/reset", app.ResetPost)
+	r.Get("/verify", app.Verify)
+	r.Get("/verify-resend", app.VerifyResendPage)
+	r.With(middleware.RateLimit(20)).Post("/verify-resend", app.VerifyResendPost)
+	r.Get("/.well-known/security.txt", app.SecurityTxt)
 
 	r.Group(func(gr chi.Router) {
 		gr.Use(middleware.RequireAuth)

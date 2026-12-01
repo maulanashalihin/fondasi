@@ -19,7 +19,7 @@ internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf 
 internal/flash/           # read-once flash cookie across redirects
 internal/mail/            # drivers: log | smtp | resend | cloudflare
 internal/assets/          # prod hash manifest (Path/File/Immutable), plain fallback in dev
-internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic
+internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic, RequestID, AccessLog
 internal/handler/         # one file per domain: auth, todos, errors
 migrations/               # goose, format: -- +goose Up / -- +goose Down
 queries/                  # sqlc queries
@@ -48,6 +48,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 ## Auth flows (do not break)
 
 - Register/login/logout: `fondasi_session` cookie, renewed on every login.
+- Email verification (on by default, `REQUIRE_EMAIL_VERIFICATION=false` to skip): register creates an unverified user + emailed token link (`/verify?token=`, 24h, single-use); login is blocked until verified. Resend via `/verify-resend` (always succeeds — anti-enumeration).
 - Forgot: always replies success (anti-enumeration), SHA256 token in DB, 1h expiry, single-use. Sent via `internal/mail` per `EMAIL_DRIVER`.
 - Nav (`Layout`) renders differently for logged-in users — `Home` MUST use `middleware.UserFrom`, never raw `r.Context().Value("user")` (had a bug once: always anon).
 

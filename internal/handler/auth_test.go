@@ -17,20 +17,52 @@ func TestAuthFlow(t *testing.T) {
 	defer srv.Close()
 	c := newClient(true)
 
-	// register -> 303 /todos + flash on todos page
+	// register -> 303 /login + flash, NO auto-login before verification
 	s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil)
-	if s != 303 || h.Get("Location") != "/todos" {
+	if s != 303 || h.Get("Location") != "/login" {
 		t.Fatalf("register: got %d loc=%q", s, h.Get("Location"))
 	}
-	s, body := get(t, c, srv.URL+"/todos")
+	if s, body := get(t, c, srv.URL+"/login"); s != 200 || !strings.Contains(body, "Account created") {
+		t.Fatal("register flash must show on login page")
+	}
+	// login before verification is rejected
+	if s, body, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil); s != 200 || !strings.Contains(body, "verify your email") {
+		t.Fatal("unverified login must be rejected with message")
+	}
+
+	// verify via a self-made token (raw tokens are never stored in DB)
+	vtok, vhash, _ := auth.NewToken(32)
+	var vuid int64
+	if err := app.DB.QueryRow(`SELECT id FROM users WHERE email='e2e@t.id'`).Scan(&vuid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.Exec(`INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'))`, vhash, vuid); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := get(t, c, srv.URL+"/verify?token="+vtok); s != 303 {
+		t.Fatalf("verify: got %d", s)
+	}
+	if s, body := get(t, c, srv.URL+"/login"); s != 200 || !strings.Contains(body, "Email verified") {
+		t.Fatal("verify flash must show on login page")
+	}
+	// bad token -> 200 + error, stays unverified path
+	if s, body := get(t, c, srv.URL+"/verify?token=nope"); s != 200 || !strings.Contains(body, "expired or already used") {
+		t.Fatal("invalid verify token must be rejected with message")
+	}
+
+	// wrong password -> 200 + error (works pre-login too)
+	s, body, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"wrongpass"}}, nil)
+	if s != 200 || !strings.Contains(body, "wrong email or password") {
+		t.Fatal("wrong login returns 200 + message")
+	}
+	// correct login, now that the email is verified
+	if s, _, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatalf("login: got %d", s)
+	}
+
+	s, body = get(t, c, srv.URL+"/todos")
 	if s != 200 || !strings.Contains(body, "e2e@t.id") {
 		t.Fatal("todos page must show + nav email")
-	}
-	if !strings.Contains(body, "Welcome, you are registered!") {
-		t.Fatal("register flash must show once")
-	}
-	if _, body2 := get(t, c, srv.URL+"/todos"); strings.Contains(body2, "Welcome, you are registered!") {
-		t.Fatal("flash must disappear on second request")
 	}
 
 	// todos CRUD
@@ -45,16 +77,6 @@ func TestAuthFlow(t *testing.T) {
 	}
 	if s, _ := get(t, c, srv.URL+"/todos"); s != 303 {
 		t.Fatalf("anon todos must be 303, got %d", s)
-	}
-
-	// wrong login -> 200 + error
-	s, body, _ = postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"wrongpass"}}, nil)
-	if s != 200 || !strings.Contains(body, "wrong email or password") {
-		t.Fatal("wrong login returns 200 + message")
-	}
-	// correct login
-	if s, _, _ := postForm(t, c, srv.URL+"/login", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil); s != 303 {
-		t.Fatalf("login: got %d", s)
 	}
 
 	// forgot + reset
@@ -120,7 +142,79 @@ func TestProdCSRF(t *testing.T) {
 	}
 	tok = tok[start+len(`name="csrf_token" value="`):]
 	tok = tok[:strings.Index(tok, `"`)]
-	if s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"x@t.id"}, "password": {"password123"}, "csrf_token": {tok}}, map[string]string{"Origin": srv.URL}); s != 303 || h.Get("Location") != "/todos" {
+	if s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"x@t.id"}, "password": {"password123"}, "csrf_token": {tok}}, map[string]string{"Origin": srv.URL}); s != 303 || h.Get("Location") != "/login" {
 		t.Fatalf("valid token must be 303, got %d", s)
+	}
+}
+
+func TestVerifyResend(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+
+	countTokens := func() int {
+		var n int
+		if err := app.DB.QueryRow(`SELECT COUNT(*) FROM email_verifications`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	// unknown email: still success, no token created (no enumeration)
+	if s, body, _ := postForm(t, c, srv.URL+"/verify-resend", url.Values{"email": {"ghost@t.id"}}, nil); s != 200 || !strings.Contains(body, "new link has been created") {
+		t.Fatal("unknown-email resend must still say success")
+	}
+	if n := countTokens(); n != 0 {
+		t.Fatal("no token may be created for unknown emails")
+	}
+
+	// unverified user gets a token
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"fresh@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/verify-resend", url.Values{"email": {"fresh@t.id"}}, nil); s != 200 {
+		t.Fatalf("resend: got %d", s)
+	}
+	if n := countTokens(); n != 2 {
+		t.Fatalf("expected register token + resend token, got %d", n)
+	}
+
+	// verified user: success message but no new token
+	var uid int64
+	if err := app.DB.QueryRow(`SELECT id FROM users WHERE email='fresh@t.id'`).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.Exec(`UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=?`, uid); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/verify-resend", url.Values{"email": {"fresh@t.id"}}, nil); s != 200 {
+		t.Fatalf("resend: got %d", s)
+	}
+	if n := countTokens(); n != 2 {
+		t.Fatalf("verified users must not get new tokens, got %d", n)
+	}
+}
+
+func TestVerifyDisabled(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	app.Cfg.RequireEmailVerification = false
+	c := newClient(true)
+
+	// register auto-logs-in, no verification email involved
+	if s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"plain@t.id"}, "password": {"password123"}}, nil); s != 303 || h.Get("Location") != "/todos" {
+		t.Fatalf("register: got %d loc=%q", s, h.Get("Location"))
+	}
+	if s, _ := get(t, c, srv.URL+"/todos"); s != 200 {
+		t.Fatalf("todos: got %d", s)
+	}
+	// verify endpoints are inert when disabled
+	if s, _ := get(t, c, srv.URL+"/verify?token=x"); s != 302 && s != 303 {
+		t.Fatalf("verify must redirect when disabled, got %d", s)
+	}
+	// fresh login works without verification
+	c2 := newClient(true)
+	if s, _, _ := postForm(t, c2, srv.URL+"/login", url.Values{"email": {"plain@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatalf("login: got %d", s)
 	}
 }

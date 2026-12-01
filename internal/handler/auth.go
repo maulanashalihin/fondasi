@@ -57,6 +57,10 @@ func (a *App) Home(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) Health(w http.ResponseWriter, r *http.Request) {
+	if err := a.DB.PingContext(r.Context()); err != nil {
+		http.Error(w, "unhealthy", http.StatusServiceUnavailable)
+		return
+	}
 	w.Write([]byte("ok"))
 }
 
@@ -87,13 +91,26 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		templates.Register("email already taken", u).Render(r.Context(), w)
 		return
 	}
-	raw, hashTok, _ := auth.NewToken(32)
-	_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
-		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
+	if !a.Cfg.RequireEmailVerification {
+		// verification off: classic instant access
+		raw, hashTok, _ := auth.NewToken(32)
+		_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+			TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
+		})
+		setSession(w, raw, a.Cfg)
+		flash.Set(w, "success", "Welcome, you are registered!")
+		http.Redirect(w, r, "/todos", http.StatusSeeOther)
+		return
+	}
+	raw, _, _ := auth.NewToken(32)
+	_ = a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+		TokenHash: auth.HashToken(raw), UserID: row.ID,
 	})
-	setSession(w, raw, a.Cfg)
-	flash.Set(w, "success", "Welcome, you are registered!")
-	http.Redirect(w, r, "/todos", http.StatusSeeOther)
+	link := a.Cfg.BaseURL + "/verify?token=" + raw
+	html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
+	_ = a.Mail.Send(email, "Verify your fondasi account", html, link)
+	flash.Set(w, "info", "Account created — check your email to verify it.")
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
 // --- login ---
@@ -111,6 +128,10 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	row, err := a.Q.GetUserByEmail(r.Context(), email)
 	if err != nil || !auth.Verify(row.PasswordHash, pass) {
 		templates.Login("wrong email or password", middleware.UserFrom(r)).Render(r.Context(), w)
+		return
+	}
+	if a.Cfg.RequireEmailVerification && !row.EmailVerifiedAt.Valid {
+		templates.Login("please verify your email first — check your inbox (dev: see server log)", middleware.UserFrom(r)).Render(r.Context(), w)
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
@@ -179,4 +200,60 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 	_ = a.Q.DeleteUserSessions(r.Context(), row.UserID)
 	flash.Set(w, "success", "Password updated, please log in.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+// --- email verification (skipped entirely when disabled) ---
+func (a *App) Verify(w http.ResponseWriter, r *http.Request) {
+	if !a.Cfg.RequireEmailVerification {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	raw := r.URL.Query().Get("token")
+	u := middleware.UserFrom(r)
+	if raw == "" {
+		templates.Verify("missing token", u).Render(r.Context(), w)
+		return
+	}
+	row, err := a.Q.GetEmailVerification(r.Context(), auth.HashToken(raw))
+	if err != nil || row.UsedAt.Valid || time.Now().After(row.ExpiresAt) {
+		templates.Verify("link expired or already used — request a new one below", u).Render(r.Context(), w)
+		return
+	}
+	_ = a.Q.MarkUserVerified(r.Context(), row.UserID)
+	_ = a.Q.MarkEmailVerificationUsed(r.Context(), auth.HashToken(raw))
+	flash.Set(w, "success", "Email verified, please log in.")
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
+func (a *App) VerifyResendPage(w http.ResponseWriter, r *http.Request) {
+	if !a.Cfg.RequireEmailVerification {
+		http.Redirect(w, r, "/register", http.StatusSeeOther)
+		return
+	}
+	u := middleware.UserFrom(r)
+	if u != nil {
+		http.Redirect(w, r, "/todos", http.StatusSeeOther)
+		return
+	}
+	templates.VerifyResend("", false, nil).Render(r.Context(), w)
+}
+
+func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
+	if !a.Cfg.RequireEmailVerification {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	u := middleware.UserFrom(r)
+	email := r.FormValue("email")
+	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil && !row.EmailVerifiedAt.Valid {
+		raw, _, _ := auth.NewToken(32)
+		_ = a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+			TokenHash: auth.HashToken(raw), UserID: row.ID,
+		})
+		link := a.Cfg.BaseURL + "/verify?token=" + raw
+		html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
+		_ = a.Mail.Send(email, "Verify your fondasi account", html, link)
+	}
+	// always succeed to prevent enumeration
+	templates.VerifyResend("", true, u).Render(r.Context(), w)
 }

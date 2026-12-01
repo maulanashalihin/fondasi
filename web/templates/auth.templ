@@ -65,3 +65,31 @@ templ Reset(token string, err string, u *auth.User) {
 		</form>
 	}
 }
+
+templ Verify(err string, u *auth.User) {
+	@Layout("verify", "Verify your email address.", u, nil) {
+		<h1 class="text-xl font-bold">verify email</h1>
+		if err != "" {
+			<p class="mt-2 text-red-600">{ err }</p>
+			<p class="mt-2"><a class="underline" href="/verify-resend">send a new link</a></p>
+		}
+	}
+}
+
+templ VerifyResend(err string, sent bool, u *auth.User) {
+	@Layout("resend verification", "Get a new verification link.", u, nil) {
+		<h1 class="text-xl font-bold">resend verification link</h1>
+		if sent {
+			<p class="mt-2 text-green-700">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
+		} else {
+			if err != "" {
+				<p class="mt-2 text-red-600">{ err }</p>
+			}
+			<form method="POST" action="/verify-resend" class="mt-4 flex flex-col gap-2 max-w-sm">
+				@CSRFField()
+				@Field("email", "email", "email", "you@example.com")
+				@Button("send link")
+			</form>
+		}
+	}
+}

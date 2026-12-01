@@ -3,13 +3,31 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 )
+
+func getBool(k string, def bool) bool {
+	v, ok := os.LookupEnv(k)
+	if !ok || v == "" {
+		return def
+	}
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
 
 type Config struct {
 	Port    string
 	DBPath  string
 	BaseURL string
 	Env     string
+
+	// RequireEmailVerification gates login on verified email.
+	// Off = register auto-logs-in (handy for local throwaway apps).
+	RequireEmailVerification bool
 
 	// email
 	EmailDriver string // log | smtp | resend | cloudflare
@@ -40,6 +58,8 @@ func Load() Config {
 		ResendKey:   get("RESEND_API_KEY", ""),
 		CFToken:     get("CF_API_TOKEN", ""),
 		CFAccountID: get("CF_ACCOUNT_ID", ""),
+
+		RequireEmailVerification: getBool("REQUIRE_EMAIL_VERIFICATION", true),
 	}
 }
 

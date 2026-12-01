@@ -40,3 +40,22 @@ func TestValidate(t *testing.T) {
 		t.Fatal("prod+localhost BASE_URL must refuse to boot")
 	}
 }
+
+func TestRequireEmailVerificationDefault(t *testing.T) {
+	os.Unsetenv("REQUIRE_EMAIL_VERIFICATION")
+	if got := Load().RequireEmailVerification; !got {
+		t.Fatal("verification must be ON by default")
+	}
+	for _, v := range []string{"0", "false", "no", "off"} {
+		withEnv(t, "REQUIRE_EMAIL_VERIFICATION", v)
+		if got := Load().RequireEmailVerification; got {
+			t.Fatalf("value %q must disable verification", v)
+		}
+	}
+	for _, v := range []string{"1", "true", "yes", "on", "TRUE"} {
+		withEnv(t, "REQUIRE_EMAIL_VERIFICATION", v)
+		if got := Load().RequireEmailVerification; !got {
+			t.Fatalf("value %q must enable verification", v)
+		}
+	}
+}
