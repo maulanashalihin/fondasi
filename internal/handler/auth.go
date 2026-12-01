@@ -123,7 +123,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(auth.SessionCookie); err == nil {
-		auth.DestroySession(a.DB, c.Value)
+		_ = a.Q.DeleteSession(r.Context(), auth.HashToken(c.Value))
 	}
 	clearSession(w)
 	flash.Set(w, "info", "Logged out.")

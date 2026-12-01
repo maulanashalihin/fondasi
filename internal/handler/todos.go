@@ -11,14 +11,6 @@ import (
 
 const todosPerPage = 10
 
-func toItems(rows []gen.ListTodosRow) []templates.TodoItem {
-	items := make([]templates.TodoItem, 0, len(rows))
-	for _, t := range rows {
-		items = append(items, templates.TodoItem{ID: t.ID, Title: t.Title, Done: t.Done == 1})
-	}
-	return items
-}
-
 func toPageItems(rows []gen.ListTodosPageRow) []templates.TodoItem {
 	items := make([]templates.TodoItem, 0, len(rows))
 	for _, t := range rows {

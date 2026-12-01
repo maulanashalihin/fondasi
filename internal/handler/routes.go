@@ -18,7 +18,7 @@ func Router(app *App) http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(chimw.Logger)
 	r.Use(middleware.Security)
-	r.Use(middleware.LoadUser(app.DB))
+	r.Use(middleware.LoadUser(app.Q))
 	r.Use(flash.Load)
 
 	r.With(middleware.CacheStatic()).Handle("/static/*",

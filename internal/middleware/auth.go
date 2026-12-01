@@ -2,10 +2,10 @@ package middleware
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
+	"github.com/maulanashalihin/fondasi/internal/db/gen"
 	"github.com/justinas/nosurf"
 )
 
@@ -13,7 +13,7 @@ type ctxKey string
 
 const userKey ctxKey = "user"
 
-func LoadUser(db *sql.DB) func(http.Handler) http.Handler {
+func LoadUser(q *gen.Queries) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// token is "" when nosurf is off (dev) — forms still render, not required.
@@ -21,7 +21,7 @@ func LoadUser(db *sql.DB) func(http.Handler) http.Handler {
 			r = r.WithContext(ctx)
 			c, err := r.Cookie(auth.SessionCookie)
 			if err == nil && c.Value != "" {
-				if u, err := auth.GetUserByToken(db, c.Value); err == nil {
+				if u, err := auth.GetUserByToken(r.Context(), q, c.Value); err == nil {
 					r = r.WithContext(context.WithValue(r.Context(), userKey, u))
 				}
 			}

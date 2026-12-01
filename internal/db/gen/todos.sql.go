@@ -50,39 +50,6 @@ func (q *Queries) DeleteTodo(ctx context.Context, arg DeleteTodoParams) error {
 	return err
 }
 
-const listTodos = `-- name: ListTodos :many
-SELECT id, title, done FROM todos WHERE user_id=? ORDER BY id DESC LIMIT 100
-`
-
-type ListTodosRow struct {
-	ID    int64  `json:"id"`
-	Title string `json:"title"`
-	Done  int64  `json:"done"`
-}
-
-func (q *Queries) ListTodos(ctx context.Context, userID int64) ([]ListTodosRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTodos, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTodosRow
-	for rows.Next() {
-		var i ListTodosRow
-		if err := rows.Scan(&i.ID, &i.Title, &i.Done); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listTodosPage = `-- name: ListTodosPage :many
 SELECT id, title, done FROM todos WHERE user_id=? ORDER BY id DESC LIMIT ? OFFSET ?
 `

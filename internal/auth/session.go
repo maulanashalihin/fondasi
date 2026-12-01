@@ -1,8 +1,11 @@
 package auth
 
 import (
+	"context"
 	"database/sql"
 	"time"
+
+	"github.com/maulanashalihin/fondasi/internal/db/gen"
 )
 
 const SessionCookie = "fondasi_session"
@@ -13,35 +16,17 @@ type User struct {
 	Email string
 }
 
-func CreateSession(db *sql.DB, userID int64) (raw string, err error) {
-	raw, hash, err := NewToken(32)
-	if err != nil {
-		return "", err
-	}
-	_, err = db.Exec(`INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?,?,?)`,
-		hash, userID, time.Now().Add(SessionTTL).UTC())
-	return raw, err
-}
-
-func GetUserByToken(db *sql.DB, raw string) (*User, error) {
+// GetUserByToken resolves a session cookie to its user. Expired sessions
+// are deleted on sight and reported as sql.ErrNoRows (logged out).
+func GetUserByToken(ctx context.Context, q *gen.Queries, raw string) (*User, error) {
 	hash := HashToken(raw)
-	var u User
-	var exp time.Time
-	err := db.QueryRow(`SELECT u.id, u.email, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`, hash).Scan(&u.ID, &u.Email, &exp)
+	row, err := q.GetSessionUser(ctx, hash)
 	if err != nil {
 		return nil, err
 	}
-	if time.Now().After(exp) {
-		db.Exec(`DELETE FROM sessions WHERE token_hash=?`, hash)
+	if time.Now().After(row.ExpiresAt) {
+		q.DeleteSession(ctx, hash)
 		return nil, sql.ErrNoRows
 	}
-	return &u, nil
-}
-
-func DestroySession(db *sql.DB, raw string) {
-	db.Exec(`DELETE FROM sessions WHERE token_hash=?`, HashToken(raw))
-}
-
-func DestroyAllUserSessions(db *sql.DB, userID int64) {
-	db.Exec(`DELETE FROM sessions WHERE user_id=?`, userID)
+	return &User{ID: row.ID, Email: row.Email}, nil
 }

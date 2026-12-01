@@ -1,6 +1,3 @@
--- name: ListTodos :many
-SELECT id, title, done FROM todos WHERE user_id=? ORDER BY id DESC LIMIT 100;
-
 -- name: ListTodosPage :many
 SELECT id, title, done FROM todos WHERE user_id=? ORDER BY id DESC LIMIT ? OFFSET ?;
 
