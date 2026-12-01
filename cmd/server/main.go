@@ -14,6 +14,7 @@ import (
 	"github.com/justinas/nosurf"
 
 	"fondasi/internal/config"
+	"fondasi/internal/assets"
 	"fondasi/internal/db"
 	"fondasi/internal/db/gen"
 	"fondasi/internal/flash"
@@ -40,11 +41,14 @@ func main() {
 	r.Use(middleware.LoadUser(sqldb))
 	r.Use(flash.Load)
 
-	// static + favicon (dengan Cache-Control)
-	r.With(middleware.CacheStatic(3600)).Handle("/static/*",
+	// static + favicon (dengan Cache-Control; hashed -> immutable)
+	r.With(middleware.CacheStatic()).Handle("/static/*",
 		http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
-	r.With(middleware.CacheStatic(86400)).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
-		http.ServeFile(w, req, "./web/static/favicon.svg")
+	assets.Load("./web/static")
+	r.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
+		// Isi file selalu versi hash (immutable), walau URL-nya tetap.
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		http.ServeFile(w, req, "./web/static/"+assets.File("favicon.svg"))
 	})
 	r.NotFound(app.NotFound)
 

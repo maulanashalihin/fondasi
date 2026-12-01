@@ -69,3 +69,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - CSS: source cuma `web/assets/input.css`; `web/static/app.css` hasil
   `make css` — jangan edit manual. Tiap ubah class di markup, jalankan
   `make css` (atau `make gen`).
+- Production assets: `go run ./scripts/dev assets` (dipakai `make build` +
+  Dockerfile) hash `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
+  template pakai `assets.Path()` sehingga otomatis plain (dev) atau hash
+  (prod). `web/static/*` hasil build — jangan commit.

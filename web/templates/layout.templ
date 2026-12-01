@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"fondasi/internal/assets"
 	"fondasi/internal/auth"
 	"fondasi/internal/flash"
 )
@@ -16,11 +17,11 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 			}
 			<meta name="csrf-token" content={ auth.CSRFToken(ctx) }/>
 			<title>{ title } — fondasi</title>
-			<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+			<link rel="icon" type="image/svg+xml" href={ assets.Path("favicon.svg") }/>
 			<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
 			<script defer src="https://unpkg.com/alpinejs@3.17.5/dist/cdn.min.js" integrity="sha384-FYLKjwG3aohNhNZoVG8sY5ntunm+MqylL90Q+rT3OM7AwV9/BKFjk/RjoIpIgsI" crossorigin="anonymous"></script>
-			<script defer src="/static/app.js"></script>
-			<link rel="stylesheet" href="/static/app.css"/>
+			<script defer src={ assets.Path("app.js") }></script>
+			<link rel="stylesheet" href={ assets.Path("app.css") }/>
 			if extraHead != nil {
 				@extraHead
 			}

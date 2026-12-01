@@ -17,6 +17,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -196,7 +198,7 @@ func ensureTailwind() (string, error) {
 	return bin, nil
 }
 
-// cmdGenerate: tailwind build + templ generate + sqlc generate.
+// cmdGenerate: tailwind build + copy js/favicon + templ + sqlc generate.
 // Dipakai air pre_cmd tiap rebuild dan manual via `go run ./scripts/dev generate`.
 func cmdGenerate() int {
 	tw, err := ensureTailwind()
@@ -212,10 +214,56 @@ func cmdGenerate() int {
 		fmt.Println("tailwind:", err)
 		return 1
 	}
+	for _, f := range []string{"app.js", "favicon.svg"} {
+		b, err := os.ReadFile(filepath.Join(rootDir, "web", "assets", f))
+		if err != nil {
+			fmt.Println("assets:", err)
+			return 1
+		}
+		if err := os.WriteFile(filepath.Join(rootDir, "web", "static", f), b, 0o644); err != nil {
+			fmt.Println("assets:", err)
+			return 1
+		}
+	}
+	// Dev = nama plain: pastikan tidak ada manifest prod nyangkut.
+	_ = os.Remove(filepath.Join(rootDir, "web", "static", "manifest.json"))
 	if err := runGo("run", "github.com/a-h/templ/cmd/templ@latest", "generate"); err != nil {
 		return 1
 	}
 	if err := runGo("run", "github.com/sqlc-dev/sqlc/cmd/sqlc@latest", "generate"); err != nil {
+		return 1
+	}
+	return 0
+}
+
+// cmdAssets: generate + hash app.css/app.js/favicon.svg -> manifest.json.
+// HANYA untuk production build (make build / Dockerfile). Dev pakai nama plain.
+func cmdAssets() int {
+	if code := cmdGenerate(); code != 0 {
+		return code
+	}
+	staticDir := filepath.Join(rootDir, "web", "static")
+	manifest := map[string]string{}
+	for _, f := range []string{"app.css", "app.js", "favicon.svg"} {
+		b, err := os.ReadFile(filepath.Join(staticDir, f))
+		if err != nil {
+			fmt.Println("assets:", err)
+			return 1
+		}
+		sum := sha256.Sum256(b)
+		hash := hex.EncodeToString(sum[:])[:10]
+		ext := filepath.Ext(f)
+		hashed := strings.TrimSuffix(f, ext) + "." + hash + ext
+		if err := os.WriteFile(filepath.Join(staticDir, hashed), b, 0o644); err != nil {
+			fmt.Println("assets:", err)
+			return 1
+		}
+		manifest[f] = hashed
+		fmt.Printf("assets: %s -> %s\n", f, hashed)
+	}
+	out, _ := json.MarshalIndent(manifest, "", "  ")
+	if err := os.WriteFile(filepath.Join(staticDir, "manifest.json"), append(out, '\n'), 0o644); err != nil {
+		fmt.Println("assets:", err)
 		return 1
 	}
 	return 0
@@ -443,7 +491,7 @@ func cmdTest() int {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets}")
 		os.Exit(1)
 	}
 	var code int
@@ -465,8 +513,10 @@ func main() {
 		code = cmdTest()
 	case "generate":
 		code = cmdGenerate()
+	case "assets":
+		code = cmdAssets()
 	default:
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets}")
 		code = 1
 	}
 	os.Exit(code)

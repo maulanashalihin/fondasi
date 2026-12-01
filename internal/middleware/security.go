@@ -1,9 +1,10 @@
 package middleware
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
+
+	"fondasi/internal/assets"
 )
 
 // Security headers standar. Catatan CSP:
@@ -35,12 +36,16 @@ func Security(next http.Handler) http.Handler {
 	})
 }
 
-// CacheStatic untuk /static/* dan favicon (file ganti tiap deploy;
-// max-age pendek agar aman tanpa hash filename).
-func CacheStatic(maxAge int) func(http.Handler) http.Handler {
+// CacheStatic: file hasil hash (app.<hash>.css) -> immutable 1 tahun;
+// file plain (dev) -> max-age pendek agar aman tanpa hash.
+func CacheStatic() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Cache-Control", fmt.Sprintf("public, max-age=%d", maxAge))
+			if assets.Immutable(r.URL.Path) {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "public, max-age=3600")
+			}
 			next.ServeHTTP(w, r)
 		})
 	}

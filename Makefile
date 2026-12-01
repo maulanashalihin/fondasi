@@ -26,9 +26,14 @@ dev-restart:
 dev-test:
 	go run ./scripts/dev test
 
-# Tanpa make/Windows: go run ./scripts/dev generate
+# Tanpa make/Windows: go run ./scripts/dev generate (dev, nama plain)
 gen:
 	go run ./scripts/dev generate
+
+# Production: generate + hash app.css/app.js/favicon.svg -> manifest.json.
+# Server otomatis pakai nama hash + header immutable. Dev tetap plain.
+assets:
+	go run ./scripts/dev assets
 
 # --- Tailwind CLI standalone (tanpa node). Dipakai manual; generate pakai Go. ---
 TAILWIND_VER := v4.3.5
@@ -67,5 +72,5 @@ css: $(TAILWIND_BIN)
 migrate:
 	go run ./cmd/server # migrasi jalan saat start (goose)
 
-build: gen
+build: assets
 	go build -o bin/server ./cmd/server
