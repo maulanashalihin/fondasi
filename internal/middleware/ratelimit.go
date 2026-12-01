@@ -12,14 +12,24 @@ import (
 // In-memory, cukup untuk single-instance SQLite app. Di balik proxy,
 // set X-Forwarded-For? Tidak — pakai RemoteAddr apa adanya agar tidak
 // bisa di-spoof via header.
-func RateLimit(maxPerMinute int) func(http.Handler) http.Handler {
-	type bucket struct {
-		count int
-		reset time.Time
+type rateBucket struct {
+	count int
+	reset time.Time
+}
+
+// sweepExpired membuang bucket kedaluwarsa agar map tidak tumbuh selamanya.
+func sweepExpired(m map[string]*rateBucket, now time.Time) {
+	for k, v := range m {
+		if now.After(v.reset) {
+			delete(m, k)
+		}
 	}
+}
+
+func RateLimit(maxPerMinute int) func(http.Handler) http.Handler {
 	var (
 		mu sync.Mutex
-		m  = map[string]*bucket{}
+		m  = map[string]*rateBucket{}
 	)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,14 +41,10 @@ func RateLimit(maxPerMinute int) func(http.Handler) http.Handler {
 			mu.Lock()
 			b, ok := m[ip]
 			if !ok || now.After(b.reset) {
-				b = &bucket{reset: now.Add(time.Minute)}
+				b = &rateBucket{reset: now.Add(time.Minute)}
 				m[ip] = b
-				if len(m) > 10000 { // sweep malas biar map tidak tumbuh selamanya
-					for k, v := range m {
-						if now.After(v.reset) {
-							delete(m, k)
-						}
-					}
+				if len(m) > 10000 { // malas: sapu hanya saat map membesar
+					sweepExpired(m, now)
 				}
 			}
 			b.count++

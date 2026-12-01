@@ -1,9 +1,11 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestRateLimit(t *testing.T) {
@@ -53,5 +55,35 @@ func TestRateLimitEnglish(t *testing.T) {
 	h.ServeHTTP(w2, r2)
 	if w2.Code != 429 {
 		t.Fatal("expected 429")
+	}
+}
+
+func TestSweepExpired(t *testing.T) {
+	now := time.Now()
+	m := map[string]*rateBucket{
+		"old": {count: 9, reset: now.Add(-time.Second)},
+		"new": {count: 1, reset: now.Add(time.Minute)},
+	}
+	sweepExpired(m, now)
+	if _, ok := m["old"]; ok {
+		t.Fatal("expired bucket must go")
+	}
+	if _, ok := m["new"]; !ok {
+		t.Fatal("live bucket must stay")
+	}
+}
+
+func TestSweepTriggered(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := RateLimit(100000)(next)
+	// 10001 IP berbeda: bucket ke-10001 memicu sweep, semua lolos
+	for i := 0; i < 10001; i++ {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = fmt.Sprintf("10.9.%d.%d:1234", i/256, i%256)
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("ip %d: got %d", i, w.Code)
+		}
 	}
 }

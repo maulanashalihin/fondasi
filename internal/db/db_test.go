@@ -37,3 +37,25 @@ func TestOpenCorrupt(t *testing.T) {
 		t.Fatal("PRAGMA on corrupt db must fail")
 	}
 }
+
+func TestMigrateClosedDB(t *testing.T) {
+	sqldb, err := Open(filepath.Join(t.TempDir(), "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqldb.Close()
+	if err := Migrate(sqldb, "../../migrations"); err == nil {
+		t.Fatal("migrate on closed db must fail")
+	}
+}
+
+func TestMigrateOK(t *testing.T) {
+	sqldb, err := Open(filepath.Join(t.TempDir(), "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqldb.Close()
+	if err := Migrate(sqldb, "../../migrations"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+}
