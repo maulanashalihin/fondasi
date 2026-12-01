@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 
-	"fondasi/internal/auth"
+	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/justinas/nosurf"
 )
 

@@ -1,4 +1,4 @@
-module fondasi
+module github.com/maulanashalihin/fondasi
 
 go 1.26.1
 

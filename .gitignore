@@ -2,6 +2,11 @@ data/
 *.db
 *.db-wal
 *.db-shm
+*.log
+*.test
+coverage.out
+coverage.html
+.idea/
 web/templates/*_templ.go
 bin/
 .env

@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"fondasi/internal/db/gen"
-	"fondasi/internal/middleware"
-	"fondasi/web/templates"
+	"github.com/maulanashalihin/fondasi/internal/db/gen"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
+	"github.com/maulanashalihin/fondasi/web/templates"
 )
 
 const todosPerPage = 10

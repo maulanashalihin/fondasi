@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"fondasi/internal/config"
+	"github.com/maulanashalihin/fondasi/internal/config"
 )
 
 type Message struct {

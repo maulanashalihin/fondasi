@@ -3,8 +3,8 @@ package handler
 import (
 	"net/http"
 
-	"fondasi/internal/middleware"
-	"fondasi/web/templates"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
+	"github.com/maulanashalihin/fondasi/web/templates"
 )
 
 func (a *App) NotFound(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,6 @@
 package templates
 
-import "fondasi/internal/auth"
+import "github.com/maulanashalihin/fondasi/internal/auth"
 
 templ Register(err string, u *auth.User) {
 	@Layout("register", "Create a new account.", u, nil) {

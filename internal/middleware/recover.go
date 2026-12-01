@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"runtime/debug"
 
-	"fondasi/web/templates"
+	"github.com/maulanashalihin/fondasi/web/templates"
 )
 
 // Recoverer replacing chi Recoverer: renders a 500 page, not plaintext.

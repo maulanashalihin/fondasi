@@ -12,14 +12,14 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/justinas/nosurf"
 
-	"fondasi/internal/config"
-	"fondasi/internal/assets"
-	"fondasi/internal/db"
-	"fondasi/internal/db/gen"
-	"fondasi/internal/flash"
-	"fondasi/internal/handler"
-	"fondasi/internal/mail"
-	"fondasi/internal/middleware"
+	"github.com/maulanashalihin/fondasi/internal/config"
+	"github.com/maulanashalihin/fondasi/internal/assets"
+	"github.com/maulanashalihin/fondasi/internal/db"
+	"github.com/maulanashalihin/fondasi/internal/db/gen"
+	"github.com/maulanashalihin/fondasi/internal/flash"
+	"github.com/maulanashalihin/fondasi/internal/handler"
+	"github.com/maulanashalihin/fondasi/internal/mail"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
 )
 
 func main() {
@@ -55,14 +55,14 @@ func main() {
 	r.Get("/", app.Home)
 
 	r.Get("/register", app.RegisterPage)
-	r.Post("/register", app.RegisterPost)
+	r.With(middleware.RateLimit(20)).Post("/register", app.RegisterPost)
 	r.Get("/login", app.LoginPage)
-	r.Post("/login", app.LoginPost)
+	r.With(middleware.RateLimit(20)).Post("/login", app.LoginPost)
 	r.Post("/logout", app.Logout)
 	r.Get("/forgot", app.ForgotPage)
-	r.Post("/forgot", app.ForgotPost)
+	r.With(middleware.RateLimit(20)).Post("/forgot", app.ForgotPost)
 	r.Get("/reset", app.ResetPage)
-	r.Post("/reset", app.ResetPost)
+	r.With(middleware.RateLimit(20)).Post("/reset", app.ResetPost)
 
 	r.Group(func(gr chi.Router) {
 		gr.Use(middleware.RequireAuth)

@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: generate (templ + sqlc + tailwind)
+        run: go run ./scripts/dev generate
+      - name: sqlc output must be committed and fresh
+        run: git diff --exit-code -- internal/db/gen
+      - run: go vet ./...
+      - run: go test ./... -count=1
+      - run: go build -o /tmp/fondasi-ci ./cmd/server

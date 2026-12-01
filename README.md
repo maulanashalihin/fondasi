@@ -23,6 +23,35 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 
 Forgot-password always replies success (prevents user enumeration).
 
+## configuration
+
+| var | default | notes |
+|---|---|---|
+| `PORT` | `8080` | listen port |
+| `DB_PATH` | `./data/app.db` | SQLite file (WAL) |
+| `BASE_URL` | `http://localhost:8080` | used in email links |
+| `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
+| `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` |
+| `FROM_EMAIL` | `noreply@example.com` | sender address |
+| `SMTP_URL` | — | `smtp://user:pass@host:587` |
+| `RESEND_API_KEY` | — | `re_...` |
+| `CF_API_TOKEN` / `CF_ACCOUNT_ID` | — | Cloudflare Email Service |
+
+## structure
+
+```
+cmd/server        # entry: chi routes + middleware order
+internal/config   # validated env config
+internal/db       # open + migrate; gen/ = sqlc output (never edit)
+internal/auth|flash|mail|assets
+internal/middleware|handler
+migrations|queries|schema.sql
+web/templates     # *.templ pages + components
+web/assets        # source: input.css, app.js, favicon.svg
+web/static        # build output (gitignored)
+scripts/dev       # Go dev lifecycle manager (air wrapper)
+```
+
 ## run
 
 ```sh

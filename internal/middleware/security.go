@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"fondasi/internal/assets"
+	"github.com/maulanashalihin/fondasi/internal/assets"
 )
 
 // Security headers standar. Catatan CSP:

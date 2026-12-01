@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"time"
 
-	"fondasi/internal/auth"
-	"fondasi/internal/config"
-	"fondasi/internal/db/gen"
-	"fondasi/internal/flash"
-	"fondasi/internal/mail"
-	"fondasi/internal/middleware"
-	"fondasi/web/templates"
+	"github.com/maulanashalihin/fondasi/internal/auth"
+	"github.com/maulanashalihin/fondasi/internal/config"
+	"github.com/maulanashalihin/fondasi/internal/db/gen"
+	"github.com/maulanashalihin/fondasi/internal/flash"
+	"github.com/maulanashalihin/fondasi/internal/mail"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
+	"github.com/maulanashalihin/fondasi/web/templates"
 )
 
 type App struct {
