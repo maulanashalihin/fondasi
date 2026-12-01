@@ -1,6 +1,13 @@
 # fondasi
 
-[![Vibecoder Safe](#vibecoder-guide)](https://github.com/maulanashalihin/fondasi#vibecoder-guide)
+[![CI](https://github.com/maulanashalihin/fondasi/actions/workflows/ci.yml/badge.svg)](https://github.com/maulanashalihin/fondasi/actions)
+[![Go](https://img.shields.io/github/go-mod/go-version/maulanashalihin/fondasi)](https://go.dev)
+[![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite)](https://www.sqlite.org/wal.html)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+> **Safe for non-coders:** you never touch code — describe features in
+> words and your AI agent builds, tests, and deploys them. Start here:
+> [vibecoder guide](#vibecoder-guide-no-coding-needed).
 
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
