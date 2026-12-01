@@ -82,10 +82,10 @@ func main() {
 		fail("git clone failed: %v", err)
 	}
 	rmAll := func(p string) { os.RemoveAll(filepath.Join(name, p)) }
-	rmAll(".git")      // fresh history, no upstream remote
-	rmAll(".fondasi")  // agent dev state never ships
-	rmAll("data")      // local sqlite files never ship
-	rmAll("bin")       // local build cache never ships
+	rmAll(".git")     // fresh history, no upstream remote
+	rmAll(".fondasi") // agent dev state never ships
+	rmAll("data")     // local sqlite files never ship
+	rmAll("bin")      // local build cache never ships
 	if err := os.RemoveAll(filepath.Join(name, "web", "static", "manifest.json")); err != nil {
 		fail("%v", err)
 	}
