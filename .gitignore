@@ -10,6 +10,7 @@ coverage.html
 web/templates/*_templ.go
 bin/
 .env
+deploy.env
 .fondasi/
 
 .DS_Store

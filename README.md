@@ -86,6 +86,21 @@ docker run -p 8080:8080 \
   fondasi
 ```
 
+## deploy with an AI agent
+
+`prompts/` holds ready-to-paste prompts — fill the placeholders, paste
+the whole file to any coding agent, and it performs the deploy over SSH:
+
+- `deploy-systemd.txt` — first deploy to a bare VPS (Go toolchain,
+  systemd unit, UFW, `deploy.env`)
+- `update-systemd.txt` — routine update: pull, rebuild, restart, verify
+- `deploy-docker.txt` / `update-docker.txt` — same, single container
+- `setup-caddy.txt` — Caddy reverse proxy + automatic TLS
+- `setup-cloudflare.txt` — Cloudflare DNS + TLS + edge cache for `/static/*`
+
+The first deploy writes `deploy.env` (SSH, path, service, port, gitignored);
+the update prompts read it back — no re-typing.
+
 `make build` / Dockerfile run `scripts/dev assets`: `app.css`/`app.js`/
 `favicon.svg` get hashed → `manifest.json`; templates reference hashed names
 automatically + `immutable` headers. Dev (`make dev`) always uses plain names.

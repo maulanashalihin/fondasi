@@ -1,0 +1,26 @@
+# Routine update — systemd
+#
+# No editing needed. The first deploy created deploy.env in your
+# project root with the SSH address, server path, service, and port.
+# Paste this to your AI agent each time you push new code.
+
+Read deploy.env, then update the app: SSH in, verify `git status --short`
+in DEPLOY_PATH is empty (stop and report if not) and record the active
+commit (`git rev-parse --short HEAD`) for rollback, then:
+
+1. Optional live backup (only if sqlite3 exists on the server; skip
+   otherwise — say so). Read the real path first:
+   `DB=$(grep ^DB_PATH= /etc/fondasi.env | cut -d= -f2)` (usually
+   /var/lib/fondasi/app.db), then `mkdir -p /var/backups &&
+   sqlite3 "$DB" ".backup /var/backups/fondasi-pre-$(date +%F-%H%M).db"`.
+   The app sets a 5s busy timeout, so a live backup is safe.
+2. `git pull`, then rebuild binary + assets:
+   `go run ./scripts/dev assets && go build -o /opt/fondasi/server ./cmd/server`,
+   then `cp -r web/static/. /opt/fondasi/web/static/` and
+   `chown -R fondasi:fondasi /opt/fondasi`.
+3. Restart the DEPLOY_SERVICE systemd service.
+4. Poll http://localhost:$DEPLOY_PORT/healthz until 200 (not a single
+   shot), then spot-check `/` (200) and one logged-in page if you have
+   credentials — at minimum confirm the login page renders.
+5. Rollback (if 4 fails): `git checkout <commit from pre-flight>`,
+   rebuild + copy + restart as in steps 2–3, re-verify. Report.

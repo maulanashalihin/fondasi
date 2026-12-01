@@ -1,0 +1,95 @@
+# First deploy — systemd (bare VPS)
+#
+# Edit the five placeholders below, then paste this entire file
+# to your AI agent (opencode, Claude Code, Cursor, etc.)
+#
+# Placeholders to replace:
+#   USER@SERVER_IP       → your SSH login (e.g. root@203.0.113.5)
+#   YOUR_USER/YOUR_REPO  → your GitHub repo (e.g. maulanashalihin/fondasi)
+#   your-domain.com      → your domain (or "none" if no domain yet)
+#   /opt/fondasi         → where to install on the server (or keep as-is)
+#   APP_PORT             → pick a port (e.g. 8080, 8084, 9090)
+
+Deploy my fondasi app on my VPS using systemd (no Docker). Here are
+the details:
+
+- SSH: ssh USER@SERVER_IP
+- GitHub repo: https://github.com/YOUR_USER/YOUR_REPO.git
+- Domain: your-domain.com (or "none" if no domain yet)
+- Install path: /opt/fondasi
+- App port: APP_PORT
+
+Steps:
+1. SSH into the server.
+2. Install the Go toolchain from the official tarball (match the `go`
+   directive in the repo's go.mod; pick linux-amd64 or linux-arm64 per
+   `uname -m`). Distro packages (`apt install golang-go`) usually lag —
+   prefer the tarball in /usr/local/go.
+3. Create a system user + directories (SQLite needs a writable dir):
+   `useradd -r -s /usr/sbin/nologin fondasi`,
+   `mkdir -p /opt/fondasi/web /var/lib/fondasi`,
+   `chown -R fondasi:fondasi /opt/fondasi /var/lib/fondasi`.
+4. Check if the app port is already in use (ss -tlnp | grep APP_PORT).
+   If it is, pick the next available port and use that instead.
+5. Clone the repo to the install path, then build the binary AND the
+   hashed frontend assets (one command does templ + sqlc + tailwind +
+   hashed manifest; needs network on first run for tool downloads):
+   `go run ./scripts/dev assets && go build -o /opt/fondasi/server ./cmd/server`
+   (run the build as your own user or root — NOT as the fondasi user).
+6. Copy runtime files into place:
+   `cp -r migrations /opt/fondasi/` and
+   `cp -r web/static /opt/fondasi/web/`, then
+   `chown -R fondasi:fondasi /opt/fondasi`.
+7. Write /etc/fondasi.env (owner fondasi:fondasi, mode 600) with:
+   - PORT=<the port you chose>
+   - DB_PATH=/var/lib/fondasi/app.db
+   - BASE_URL=https://your-domain.com (or http://SERVER_IP:<port> if no domain)
+   - APP_ENV=prod
+   - EMAIL_DRIVER + credentials (resend recommended to start; see README).
+   The app reads env from the environment (no .env autoload), so the
+   systemd unit below passes this file in.
+8. Create /etc/systemd/system/fondasi.service (service name is always
+   `fondasi` regardless of install path):
+   ```
+   [Unit]
+   Description=fondasi web app
+   After=network.target
+   
+   [Service]
+   Type=simple
+   User=fondasi
+   WorkingDirectory=/opt/fondasi
+   EnvironmentFile=/etc/fondasi.env
+   ExecStart=/opt/fondasi/server
+   Restart=on-failure
+   RestartSec=5
+   NoNewPrivileges=true
+   ProtectSystem=strict
+   ProtectHome=true
+   PrivateTmp=true
+   ReadWritePaths=/var/lib/fondasi
+   
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   (WorkingDirectory MUST be /opt/fondasi — the app reads ./migrations
+   and ./web/static relative to it. DB writes go to /var/lib/fondasi,
+   hence ReadWritePaths.)
+9. Enable and start: `systemctl daemon-reload && systemctl enable --now fondasi`.
+10. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
+11. Verify: curl http://localhost:<port>/healthz should return 200, and
+    the journal should show "fondasi listening" with no errors
+    (`journalctl -u fondasi -e`).
+12. Save these four lines to a file called `deploy.env` in my local
+    project root (NOT on the server) and add it to .gitignore.
+    Use the actual values from above (not the placeholders):
+    ```
+    DEPLOY_SSH=<the USER@SERVER_IP from above>
+    DEPLOY_PATH=<the install path from above>
+    DEPLOY_SERVICE=fondasi
+    DEPLOY_PORT=<the port you chose in step 4>
+    ```
+13. Tell me the status, the port used, and any issues.
+
+# After the agent finishes, your app is live on the chosen port.
+# For HTTPS, paste the setup-caddy.txt prompt.
