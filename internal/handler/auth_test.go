@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	"github.com/justinas/nosurf"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
+	"github.com/maulanashalihin/fondasi/internal/config"
 )
 
 func TestAuthFlow(t *testing.T) {
@@ -216,5 +218,40 @@ func TestVerifyDisabled(t *testing.T) {
 	c2 := newClient(true)
 	if s, _, _ := postForm(t, c2, srv.URL+"/login", url.Values{"email": {"plain@t.id"}, "password": {"password123"}}, nil); s != 303 {
 		t.Fatalf("login: got %d", s)
+	}
+}
+
+func TestSecureCookieFollowsScheme(t *testing.T) {
+	cases := []struct {
+		name       string
+		tls        bool
+		xfp        string
+		env        string
+		wantSecure bool
+	}{
+		{"dev http", false, "", "dev", false},
+		{"prod plain http", false, "", "prod", false},
+		{"prod direct tls", true, "", "prod", true},
+		{"prod behind tls proxy", false, "https", "prod", true},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest("POST", "/login", nil)
+		if tc.tls {
+			req.TLS = &tls.ConnectionState{}
+		}
+		if tc.xfp != "" {
+			req.Header.Set("X-Forwarded-Proto", tc.xfp)
+		}
+		w := httptest.NewRecorder()
+		setSession(w, req, "raw-token", config.Config{Env: tc.env})
+		got := false
+		for _, c := range w.Result().Cookies() {
+			if c.Name == auth.SessionCookie {
+				got = c.Secure
+			}
+		}
+		if got != tc.wantSecure {
+			t.Fatalf("%s: secure=%v, want %v", tc.name, got, tc.wantSecure)
+		}
 	}
 }

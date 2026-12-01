@@ -2,9 +2,9 @@
 #
 # You don't need to understand servers. Just edit the five placeholders
 # below, paste this entire file to your AI agent, and answer its questions.
-# The agent does every step including verification.
-# Edit the five placeholders below, then paste this entire file
-# to your AI agent (opencode, Claude Code, Cursor, etc.)
+# The agent does every step including verification. Edit the five
+# placeholders below, then paste this entire file to your AI agent
+# (opencode, Claude Code, Cursor, etc.)
 #
 # Placeholders to replace:
 #   USER@SERVER_IP       → your SSH login (e.g. root@203.0.113.5)

@@ -15,7 +15,9 @@
 
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable) + email verification (toggle via env)
+**Live demo: [http://43.134.9.37:8084](http://43.134.9.37:8084)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
+
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
 - Example CRUD: per-user todos (HTMX partial + pagination)
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
@@ -156,7 +158,6 @@ Forgot-password always replies success (prevents user enumeration).
 | `DB_PATH` | `./data/app.db` | SQLite file (WAL) |
 | `BASE_URL` | `http://localhost:8080` | used in email links |
 | `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
-| `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `FROM_EMAIL` | `noreply@example.com` | sender address |

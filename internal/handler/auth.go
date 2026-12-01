@@ -33,17 +33,19 @@ func staticDir(app *App) string {
 	return "./web/static"
 }
 
-func setSession(w http.ResponseWriter, raw string, cfg config.Config) {
+func setSession(w http.ResponseWriter, r *http.Request, raw string, cfg config.Config) {
+	// Secure only when actually served over TLS (direct or behind a
+	// proxy that sets X-Forwarded-Proto) — same rule as the CSRF check.
+	// A Secure cookie on plain HTTP would never be sent back.
+	secure := cfg.Env == "prod" && (r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https")
 	c := &http.Cookie{
 		Name:     auth.SessionCookie,
 		Value:    raw,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(auth.SessionTTL),
-	}
-	if cfg.Env == "prod" {
-		c.Secure = true
 	}
 	http.SetCookie(w, c)
 }
@@ -97,7 +99,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
 			TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 		})
-		setSession(w, raw, a.Cfg)
+		setSession(w, r, raw, a.Cfg)
 		flash.Set(w, "success", "Welcome, you are registered!")
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
@@ -138,7 +140,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	_ = a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
 		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 	})
-	setSession(w, raw, a.Cfg)
+	setSession(w, r, raw, a.Cfg)
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
