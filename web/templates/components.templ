@@ -31,11 +31,11 @@ templ Pagination(page, totalPages int, basePath string) {
 	if totalPages > 1 {
 		<nav class="mt-4 flex gap-2 items-center">
 			if page > 1 {
-				<a class="border px-3 py-1 bg-white" href={ basePath + "?page=" + itoa(int64(page-1)) }>‹ prev</a>
+				<a class="border px-3 py-1 bg-white" href={ pageURL(basePath, page-1) }>‹ prev</a>
 			}
 			<span class="text-sm text-gray-600">page { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
 			if page < totalPages {
-				<a class="border px-3 py-1 bg-white" href={ basePath + "?page=" + itoa(int64(page+1)) }>next ›</a>
+				<a class="border px-3 py-1 bg-white" href={ pageURL(basePath, page+1) }>next ›</a>
 			}
 		</nav>
 	}

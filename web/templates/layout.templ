@@ -31,6 +31,7 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 				<div class="mx-auto max-w-3xl flex gap-4 p-4 items-center">
 					<a href="/" class="font-bold">fondasi</a>
 					<a href="/todos">todos</a>
+					<a href="/notes">notes</a>
 					<span class="flex-1"></span>
 					if u != nil {
 						<span class="text-sm text-gray-600">{ u.Email }</span>

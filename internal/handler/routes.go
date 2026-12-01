@@ -53,6 +53,11 @@ func Router(app *App) http.Handler {
 		gr.Post("/todos", app.TodosCreate)
 		gr.Post("/todos/{id}/toggle", app.TodosToggle)
 		gr.Post("/todos/{id}/delete", app.TodosDelete)
+		gr.Get("/notes", app.NotesPage)
+		gr.Post("/notes", app.NotesCreate)
+		gr.Get("/notes/{id}/edit", app.NotesEditPage)
+		gr.Post("/notes/{id}", app.NotesUpdate)
+		gr.Post("/notes/{id}/delete", app.NotesDelete)
 	})
 	return r
 }

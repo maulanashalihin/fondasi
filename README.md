@@ -5,6 +5,7 @@
 # fondasi
 
 [![CI](https://github.com/maulanashalihin/fondasi/actions/workflows/ci.yml/badge.svg)](https://github.com/maulanashalihin/fondasi/actions)
+[![Coverage](https://codecov.io/gh/maulanashalihin/fondasi/graph/badge.svg)](https://codecov.io/gh/maulanashalihin/fondasi)
 [![Go](https://img.shields.io/github/go-mod/go-version/maulanashalihin/fondasi)](https://go.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite)](https://www.sqlite.org/wal.html)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -18,7 +19,7 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 **Live demo: [https://fondasi.drip.id](https://fondasi.drip.id)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
 
 - Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
-- Example CRUD: per-user todos (HTMX partial + pagination)
+- Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (`instr`-based search, edit page)
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
 - Type-safe `templ` templates + shared components (Field/Button/Flash/EmptyState/Pagination), 404/500 pages

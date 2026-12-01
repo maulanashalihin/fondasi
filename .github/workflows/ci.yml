@@ -18,5 +18,13 @@ jobs:
       - name: sqlc output must be committed and fresh
         run: git diff --exit-code -- internal/db/gen
       - run: go vet ./...
-      - run: go test ./... -count=1
+      - name: test (race + coverage)
+        run: go test -race -coverprofile=coverage.out -covermode=atomic ./... -count=1
+      - name: coverage summary
+        run: go tool cover -func=coverage.out | tail -3
+      - name: upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          fail_ci_if_error: false
       - run: go build -o /tmp/fondasi-ci ./cmd/server

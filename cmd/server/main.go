@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -21,6 +23,11 @@ func main() {
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
 		log.Fatal(err)
+	}
+	// Structured JSON logs in prod (request log carries request_id);
+	// human-readable text in dev.
+	if cfg.Env == "prod" {
+		slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	}
 	sqldb, err := db.Open(cfg.DBPath)
 	if err != nil {
