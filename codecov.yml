@@ -4,3 +4,4 @@ ignore:
   - "internal/db/gen/**"
   - "web/templates/*_templ.go"
   - "scripts/**"
+  - "cmd/**"
