@@ -90,9 +90,5 @@ the app will run on `http://SERVER_IP:PORT`).
 
 The first deploy writes `deploy.env` in your project root (SSH address,
 paths, port — gitignored, never commit it). Update prompts read it back,
-so routine updates need no editing — just paste.
-
-Manual alternative (no agent): `make build` produces `bin/server` with
-hashed assets; ship `server` + `migrations/` + `web/static/` to the
-server, set the env vars from `.env.example`, and run it behind TLS
-(`APP_ENV=prod` requires HTTPS for Secure cookies + CSRF).
+so routine updates need no editing — just paste. No manual SSH or
+`docker`/`systemctl` commands needed from you; the agent does it all.
