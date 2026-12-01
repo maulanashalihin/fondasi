@@ -73,7 +73,6 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
   is progressive enhancement only).
 
 ## Testing
-
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
 - Auth E2E: `internal/handler/handler_test.go` (register→todos CRUD→toggle/
   delete→pagination→logout→login→forgot→reset + session revoke + 404),
@@ -123,3 +122,6 @@ Same 6 steps every time. Example: CRUD posts.
   templates use `assets.Path()` so output is plain (dev) or hashed (prod).
   `web/static/*` is build output — don't commit it. Cache: hashed files
   immutable 1yr; everything else `no-store` (dev never caches).
+- Scaffolder `scripts/new` mirrors this layout: if you add a new
+  gitignored build-output dir or repo-only file (docs site, local data),
+  add it to the strip list in `scripts/new/main.go` so scaffolds stay clean.

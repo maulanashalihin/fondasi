@@ -25,6 +25,17 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 - Tested: `go test ./...` (auth E2E + prod CSRF + argon2id)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
+## start a new app
+
+```sh
+go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
+cd my-app && cp .env.example .env && make dev   # → http://localhost:8080
+```
+
+Clones the template, strips git history, renames the module, runs
+codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
+`--module example.com/my-app` overrides the default module path.
+
 ## why fondasi?
 
 Most starters optimize for *demo day*. Fondasi optimizes for *year two*:
