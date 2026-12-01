@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -93,9 +92,6 @@ func main() {
 
 	addr := ":" + cfg.Port
 	log.Printf("fondasi listening %s env=%s db=%s", addr, cfg.Env, cfg.DBPath)
-	if _, ok := os.LookupEnv("ADMIN_ENABLED"); ok {
-		log.Println("admin inertia: TODO (disabled v1)")
-	}
 
 	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

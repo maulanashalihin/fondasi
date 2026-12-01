@@ -11,7 +11,6 @@ Starter Go: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 - Security headers (CSP, nosurf, frame, referrer) + graceful shutdown
 - Test: `go test ./...` (auth E2E + CSRF prod + argon2id)
 - Dev manager ala dulak: auto-reload air, lock `.fondasi/dev.json`
-- Admin Inertia: opsional, gate `ADMIN_ENABLED` (TODO v2 via gonertia)
 
 ## email
 
