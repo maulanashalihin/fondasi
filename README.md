@@ -15,7 +15,7 @@
 
 Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggle via env)
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable) + email verification (toggle via env)
 - Example CRUD: per-user todos (HTMX partial + pagination)
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
@@ -158,6 +158,7 @@ Forgot-password always replies success (prevents user enumeration).
 | `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `FROM_EMAIL` | `noreply@example.com` | sender address |
 | `SMTP_URL` | — | `smtp://user:pass@host:587` |
 | `RESEND_API_KEY` | — | `re_...` |
@@ -184,7 +185,7 @@ scripts/dev       # Go dev lifecycle manager (air wrapper)
 cp .env.example .env
 make gen
 make dev
-# open http://localhost:8080 — reset links appear in the log (log driver)
+# open http://localhost:8080 — verification + reset links print in the log (log driver)
 ```
 
 ## dev server: human vs agent (auto-reload via air)

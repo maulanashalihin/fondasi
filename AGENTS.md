@@ -75,10 +75,13 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 
 ## Testing
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
-- Auth E2E: `internal/handler/handler_test.go` (register→todos CRUD→toggle/
-  delete→pagination→logout→login→forgot→reset + session revoke + 404),
-  prod CSRF `TestProdCSRF`, security headers `TestSecurityHeaders`,
-  flash roundtrip, asset manifest, rate limit, argon2id.
+- Auth E2E `TestAuthFlow` (register→unverified-block→verify→login→
+  todos CRUD→logout→wrong-password→forgot→reset + session revoke +
+  validation errors + 404), prod CSRF `TestProdCSRF`, verify resend
+  `TestVerifyResend` (incl. disabled mode), security headers +
+  request-ID echo + `security.txt` in `routes_test.go`,
+  flash roundtrip, asset manifest, rate limit, config validation,
+  argon2id.
 - Tests use a temp-file DB (`t.TempDir()`), not `:memory:` (each connection
   gets its own memory; file + WAL behaves like prod). Static dir is also
   temp via `App.StaticDir` (Go's FileServer 404 strips Cache-Control, so

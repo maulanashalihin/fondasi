@@ -29,6 +29,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/maulanashalihin/fondasi/internal/assets"
 )
 
 const (
@@ -239,6 +241,15 @@ func cmdGenerate() int {
 // cmdAssets: generate + hash app.css/app.js/favicon.svg -> manifest.json.
 // ONLY for production builds (make build / Dockerfile). Dev uses plain names.
 func cmdAssets() int {
+	// drop stale hashed outputs from previous builds (unreferenced files
+	// would otherwise pile up; plain names are regenerated below anyway)
+	if entries, err := os.ReadDir(filepath.Join(rootDir, "web", "static")); err == nil {
+		for _, e := range entries {
+			if !e.IsDir() && assets.Immutable("/"+e.Name()) {
+				_ = os.Remove(filepath.Join(rootDir, "web", "static", e.Name()))
+			}
+		}
+	}
 	if code := cmdGenerate(); code != 0 {
 		return code
 	}
