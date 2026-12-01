@@ -8,10 +8,10 @@ import (
 )
 
 // Security headers standar. Catatan CSP:
-// - 'unsafe-eval' is REQUIRED for hx-on:* (HTMX compiles expressions via Function)
-//   and Alpine expressions. Without it form reset + delete break.
-// - No 'unsafe-inline': all our JS is external (/static/app.js, CDN).
-//   Never add inline onclick="..." — use hx-on:click.
+//   - 'unsafe-eval' is REQUIRED for hx-on:* (HTMX compiles expressions via Function)
+//     and Alpine expressions. Without it form reset + delete break.
+//   - No 'unsafe-inline': all our JS is external (/static/app.js, CDN).
+//     Never add inline onclick="..." — use hx-on:click.
 func Security(next http.Handler) http.Handler {
 	csp := strings.Join([]string{
 		"default-src 'self'",

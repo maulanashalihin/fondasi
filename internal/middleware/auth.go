@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/justinas/nosurf"
 	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
-	"github.com/justinas/nosurf"
 )
 
 type ctxKey string
