@@ -40,7 +40,7 @@ templ TodoList(items []TodoItem) {
 					@CSRFField()
 					<button class="border px-2">✓</button>
 				</form>
-				<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" onclick="this.closest('li').remove()">x</button>
+				<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
 			</li>
 		}
 	</ul>

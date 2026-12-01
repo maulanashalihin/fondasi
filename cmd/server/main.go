@@ -36,12 +36,14 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(chimw.Logger)
+	r.Use(middleware.Security)
 	r.Use(middleware.LoadUser(sqldb))
 	r.Use(flash.Load)
 
-	// static
-	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
-	r.Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
+	// static + favicon (dengan Cache-Control)
+	r.With(middleware.CacheStatic(3600)).Handle("/static/*",
+		http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
+	r.With(middleware.CacheStatic(86400)).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
 		http.ServeFile(w, req, "./web/static/favicon.svg")
 	})
 	r.NotFound(app.NotFound)

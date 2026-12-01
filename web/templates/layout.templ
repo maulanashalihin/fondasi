@@ -17,16 +17,9 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 			<meta name="csrf-token" content={ auth.CSRFToken(ctx) }/>
 			<title>{ title } — fondasi</title>
 			<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
-			<script src="https://unpkg.com/htmx.org@2.0.4"></script>
-			<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-			<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-			<script>
-				// HTMX tanpa <form> (tombol delete) tetap kirim token via header.
-				document.addEventListener("htmx:configRequest", function(e) {
-					var t = document.querySelector('meta[name="csrf-token"]');
-					if (t && t.content) e.detail.headers["X-CSRF-Token"] = t.content;
-				});
-			</script>
+			<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+			<script defer src="https://unpkg.com/alpinejs@3.17.5/dist/cdn.min.js" integrity="sha384-FYLKjwG3aohNhNZoVG8sY5ntunm+MqylL90Q+rT3OM7AwV9/BKFjk/RjoIpIgsI" crossorigin="anonymous"></script>
+			<script defer src="/static/app.js"></script>
 			<link rel="stylesheet" href="/static/app.css"/>
 			if extraHead != nil {
 				@extraHead
