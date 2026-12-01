@@ -60,11 +60,38 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 ## Testing
 
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
-- Auth E2E: `internal/handler/handler_test.go` (register→todos→logout→
-  login→forgot→reset + session revoke + 404), prod CSRF `TestProdCSRF`,
-  argon2id `internal/auth/password_test.go`.
+- Auth E2E: `internal/handler/handler_test.go` (register→todos CRUD→toggle/
+  delete→pagination→logout→login→forgot→reset + session revoke + 404),
+  prod CSRF `TestProdCSRF`, security headers `TestSecurityHeaders`,
+  flash roundtrip, asset manifest, rate limit, argon2id.
 - Tests use a temp-file DB (`t.TempDir()`), not `:memory:` (each connection
-  gets its own memory; file + WAL behaves like prod).
+  gets its own memory; file + WAL behaves like prod). Static dir is also
+  temp via `App.StaticDir` (Go's FileServer 404 strips Cache-Control, so
+  header tests need a real file).
+- `Router()` in `internal/handler/routes.go` is shared by main and tests —
+  new routes/middleware are automatically covered, no drift possible.
+- New features MUST add tests following the `newTestApp` pattern (see
+  `TestTodosOps`): register → act → assert DB/response.
+
+## Adding a feature (example: Posts)
+
+Same 6 steps every time. Example: CRUD posts.
+
+1. **DB**: `migrations/NNNNN_posts.sql` (Up + Down), add table to
+   `schema.sql`, queries in `queries/posts.sql`, then `make gen`.
+2. **Handlers**: `internal/handler/posts.go` — handler funcs ONLY,
+   no route registration.
+3. **Routes**: add ~5 lines inline in `internal/handler/routes.go`
+   (the single registry — never create per-file Register funcs, never
+   register elsewhere). One URL namespace per file.
+4. **Templates**: `web/templates/posts.templ`. New pages use
+   `Layout(title, desc, middleware.UserFrom(r), nil)`; every POST form
+   gets `@CSRFField()`.
+5. **Tests**: `internal/handler/posts_test.go` using the harness in
+   `handler_test.go` (`newTestApp` + `postForm`/`get`), pattern:
+   register → act → assert DB + response (see `TestTodosOps`).
+6. **Verify**: `go vet ./...`, `go test ./...`, manual check on dev
+   server (air auto-reloads — just wait 2-3s and refresh).
 
 ## File splitting rules
 

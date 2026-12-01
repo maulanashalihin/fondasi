@@ -20,6 +20,17 @@ type App struct {
 	Q    *gen.Queries
 	Cfg  config.Config
 	Mail mail.Sender
+	// StaticDir root file statis (default "./web/static").
+	// Di test diisi dir temp agar FileServer tidak 404 (404 FileServer
+	// Go 1.26 menghapus header Cache-Control via serveError).
+	StaticDir string
+}
+
+func staticDir(app *App) string {
+	if app.StaticDir != "" {
+		return app.StaticDir
+	}
+	return "./web/static"
 }
 
 func setSession(w http.ResponseWriter, raw string, cfg config.Config) {
