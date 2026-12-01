@@ -20,7 +20,7 @@ func toItems(rows []gen.ListTodosRow) []templates.TodoItem {
 func (a *App) TodosPage(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	rows, _ := a.Q.ListTodos(r.Context(), u.ID)
-	templates.Todos(toItems(rows)).Render(r.Context(), w)
+	templates.Todos(toItems(rows), u).Render(r.Context(), w)
 }
 
 func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {

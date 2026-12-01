@@ -1,13 +1,15 @@
 package templates
 
+import "fondasi/internal/auth"
+
 type TodoItem struct {
 	ID    int64
 	Title string
 	Done  bool
 }
 
-templ Todos(items []TodoItem) {
-	@Layout("todos") {
+templ Todos(items []TodoItem, u *auth.User) {
+	@Layout("todos", u) {
 		<h1 class="text-xl font-bold">todos</h1>
 		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" class="mt-4 flex gap-2">
 			<input class="border p-2 flex-1" name="title" placeholder="tugas baru..." required/>

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"time"
@@ -9,9 +10,8 @@ import (
 	"fondasi/internal/config"
 	"fondasi/internal/db/gen"
 	"fondasi/internal/mail"
+	"fondasi/internal/middleware"
 	"fondasi/web/templates"
-
-	"database/sql"
 )
 
 type App struct {
@@ -41,8 +41,7 @@ func clearSession(w http.ResponseWriter) {
 }
 
 func (a *App) Home(w http.ResponseWriter, r *http.Request) {
-	u, _ := r.Context().Value("user").(*auth.User)
-	templates.Home(u).Render(r.Context(), w)
+	templates.Home(middleware.UserFrom(r)).Render(r.Context(), w)
 }
 
 func (a *App) Health(w http.ResponseWriter, r *http.Request) {
@@ -51,14 +50,19 @@ func (a *App) Health(w http.ResponseWriter, r *http.Request) {
 
 // --- register ---
 func (a *App) RegisterPage(w http.ResponseWriter, r *http.Request) {
-	templates.Register("").Render(r.Context(), w)
+	if middleware.UserFrom(r) != nil {
+		http.Redirect(w, r, "/todos", http.StatusSeeOther)
+		return
+	}
+	templates.Register("", nil).Render(r.Context(), w)
 }
 
 func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
+	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
 	pass := r.FormValue("password")
 	if email == "" || len(pass) < 8 {
-		templates.Register("email wajib + password min 8").Render(r.Context(), w)
+		templates.Register("email wajib + password min 8", u).Render(r.Context(), w)
 		return
 	}
 	hash, err := auth.Hash(pass)
@@ -68,7 +72,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, PasswordHash: hash})
 	if err != nil {
-		templates.Register("email sudah dipakai").Render(r.Context(), w)
+		templates.Register("email sudah dipakai", u).Render(r.Context(), w)
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
@@ -81,7 +85,11 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 
 // --- login ---
 func (a *App) LoginPage(w http.ResponseWriter, r *http.Request) {
-	templates.Login("").Render(r.Context(), w)
+	if middleware.UserFrom(r) != nil {
+		http.Redirect(w, r, "/todos", http.StatusSeeOther)
+		return
+	}
+	templates.Login("", nil).Render(r.Context(), w)
 }
 
 func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +97,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	pass := r.FormValue("password")
 	row, err := a.Q.GetUserByEmail(r.Context(), email)
 	if err != nil || !auth.Verify(row.PasswordHash, pass) {
-		templates.Login("email atau password salah").Render(r.Context(), w)
+		templates.Login("email atau password salah", middleware.UserFrom(r)).Render(r.Context(), w)
 		return
 	}
 	raw, hashTok, _ := auth.NewToken(32)
@@ -110,10 +118,16 @@ func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 
 // --- forgot / reset ---
 func (a *App) ForgotPage(w http.ResponseWriter, r *http.Request) {
-	templates.Forgot("", false).Render(r.Context(), w)
+	u := middleware.UserFrom(r)
+	if u != nil {
+		http.Redirect(w, r, "/todos", http.StatusSeeOther)
+		return
+	}
+	templates.Forgot("", false, nil).Render(r.Context(), w)
 }
 
 func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
+	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil {
 		raw, _, _ := auth.NewToken(32)
@@ -125,23 +139,24 @@ func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 		_ = a.Mail.Send(email, "Reset password fondasi", html, link)
 	}
 	// selalu sukses untuk cegah enumerasi
-	templates.Forgot("", true).Render(r.Context(), w)
+	templates.Forgot("", true, u).Render(r.Context(), w)
 }
 
 func (a *App) ResetPage(w http.ResponseWriter, r *http.Request) {
-	templates.Reset(r.URL.Query().Get("token"), "").Render(r.Context(), w)
+	templates.Reset(r.URL.Query().Get("token"), "", middleware.UserFrom(r)).Render(r.Context(), w)
 }
 
 func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
+	u := middleware.UserFrom(r)
 	raw := r.FormValue("token")
 	pass := r.FormValue("password")
 	if len(pass) < 8 || raw == "" {
-		templates.Reset(raw, "token/password tidak valid").Render(r.Context(), w)
+		templates.Reset(raw, "token/password tidak valid", u).Render(r.Context(), w)
 		return
 	}
 	row, err := a.Q.GetReset(r.Context(), auth.HashToken(raw))
 	if err != nil || row.UsedAt.Valid || time.Now().After(row.ExpiresAt) {
-		templates.Reset(raw, "token expired / sudah dipakai").Render(r.Context(), w)
+		templates.Reset(raw, "token expired / sudah dipakai", u).Render(r.Context(), w)
 		return
 	}
 	hash, _ := auth.Hash(pass)

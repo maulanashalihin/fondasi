@@ -1,7 +1,9 @@
 package templates
 
-templ Register(err string) {
-	@Layout("register") {
+import "fondasi/internal/auth"
+
+templ Register(err string, u *auth.User) {
+	@Layout("register", u) {
 		<h1 class="text-xl font-bold">register</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
@@ -14,8 +16,8 @@ templ Register(err string) {
 	}
 }
 
-templ Login(err string) {
-	@Layout("login") {
+templ Login(err string, u *auth.User) {
+	@Layout("login", u) {
 		<h1 class="text-xl font-bold">login</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
@@ -29,8 +31,8 @@ templ Login(err string) {
 	}
 }
 
-templ Forgot(err string, sent bool) {
-	@Layout("forgot") {
+templ Forgot(err string, sent bool, u *auth.User) {
+	@Layout("forgot", u) {
 		<h1 class="text-xl font-bold">lupa password</h1>
 		if sent {
 			<p class="mt-2 text-green-700">kalau email terdaftar, link reset sudah dibuat. cek log server (dev).</p>
@@ -46,8 +48,8 @@ templ Forgot(err string, sent bool) {
 	}
 }
 
-templ Reset(token string, err string) {
-	@Layout("reset") {
+templ Reset(token string, err string, u *auth.User) {
+	@Layout("reset", u) {
 		<h1 class="text-xl font-bold">reset password</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
