@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="web/assets/favicon.svg" width="128" alt="fondasi logo">
+</p>
+
 # fondasi
 
 [![CI](https://github.com/maulanashalihin/fondasi/actions/workflows/ci.yml/badge.svg)](https://github.com/maulanashalihin/fondasi/actions)
