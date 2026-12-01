@@ -48,6 +48,10 @@ func TestTodosOps(t *testing.T) {
 	if err := app.DB.QueryRow(`SELECT done FROM todos WHERE id=?`, id).Scan(&done); err != nil || done != 1 {
 		t.Fatal("toggle must set done=1")
 	}
+	// done rows show an undo button, not a check
+	if s, body := get(t, c, srv.URL+"/todos"); s != 200 || !strings.Contains(body, "↩") {
+		t.Fatal("done todo must show undo button")
+	}
 
 	// HTMX delete removes the row
 	if s, _, _ := postForm(t, c, srv.URL+fmt.Sprintf("/todos/%d/delete", id), nil, map[string]string{"HX-Request": "true"}); s != 200 {

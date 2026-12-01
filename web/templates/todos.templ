@@ -38,7 +38,11 @@ templ TodoList(items []TodoItem) {
 				}
 				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
 					@CSRFField()
-					<button class="border px-2">✓</button>
+					if t.Done {
+						<button class="border px-2" title="mark as not done">↩</button>
+					} else {
+						<button class="border px-2" title="mark as done">✓</button>
+					}
 				</form>
 				<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
 			</li>
