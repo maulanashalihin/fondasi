@@ -14,6 +14,28 @@ Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + s
 - Tested: `go test ./...` (auth E2E + prod CSRF + argon2id)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
+## why fondasi?
+
+Most starters optimize for *demo day*. Fondasi optimizes for *year two*:
+still boring, still cheap, still secure.
+
+- **One binary, one file.** No Node, no bundler config, no managed-database
+  bill. The app is a single Go binary; the database is a single SQLite
+  file. A $6 VPS runs it comfortably, and backup is copying one file.
+- **Safe out of the box.** argon2id passwords, CSRF on every form,
+  rate-limited auth, security headers, HttpOnly sessions — the checklist
+  items most starters leave as TODO are done *and covered by tests*.
+- **Refactor without fear.** Templates (`templ`) and SQL (`sqlc`) are
+  compile-checked: rename a column or a field and the build breaks
+  *before* deploy, not in front of your users.
+- **Built for AI agents — and the humans prompting them.** `AGENTS.md`
+  encodes every convention (routes, tests, CSRF, flash), the dev server
+  auto-reloads with health checks, and `prompts/` ships your VPS while
+  you watch. Describe features in words; guardrails are code, not wishes.
+- **Boring operations.** `go test ./...` green means shippable. One
+  process, one file, `journalctl` or `docker logs` — nothing to learn
+  when it breaks at 2 AM.
+
 ## vibecoder guide (no coding needed)
 
 You never need to touch code or servers. Your AI agent does everything.
