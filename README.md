@@ -83,23 +83,29 @@ the agent says the port is taken, tell it to stop the other one first.
 
 ### 3. Bring your own design
 
-Don't like the default look? Grab any free Tailwind snippet (HyperUI,
-Flowbite markup, Tailwind examples — check its license first, avoid
-paid kits like Tailwind UI) and tell your agent:
+Don't like the default look? The whole app shares one shell —
+`Layout()` in `web/templates/layout.templ` — so swapping it re-skins
+every page at once. Bring any sample (your own `index.html` works),
+paste it to your agent, and say:
 
-> *"Replace the [page/component] with this design: [paste HTML].
-> Keep all form fields, names, and hx-post attributes working."*
+> *"Apply this file as the new global layout. Keep every page working
+> exactly as before — only the look changes."*
 
-Rules for the agent (it knows these from `AGENTS.md`, but say it anyway):
+What the agent must preserve (remind it if needed):
 
-- Keep every `name="..."`, `hx-post`/`hx-target`, and `@CSRFField()` —
-  only the look changes, never the wiring.
-- Custom CSS goes to `web/assets/`, interactive bits follow the
-  HTMX-vs-Alpine rule (server stuff = HTMX, local toggles = Alpine).
-  No `onclick="..."` attributes (blocked by our Content-Security-Policy) —
-  use `hx-on:*` handlers instead.
-- React/Vue/Svelte components **cannot** be pasted — this app renders
-  HTML on the server. Ask for the *look* to be rebuilt in templ instead.
+- `{ children... }` stays where page content goes.
+- The `<meta name="csrf-token">`, `/static/app.js` include, and
+  `@FlashBanner(...)` line must survive the swap.
+- The nav must stay auth-aware (show login/register when logged out,
+  email + logout when logged in) — never a static nav.
+- Sample CSS goes to `web/assets/`, sample JS to `web/assets/app.js`
+  (or a new file under `web/static/` via `assets.Path`), images/fonts
+  under `web/static/`. No `onclick="..."` attributes and no inline
+  `<script>` blocks (both blocked by our Content-Security-Policy) —
+  use external files + `hx-on:` handlers instead.
+- React/Vue/Svelte samples **cannot** be pasted as-is — ask for the
+  *look* to be rebuilt in templ instead. Check the sample's license
+  first (avoid paid kits).
 
 Stay safe:
 
