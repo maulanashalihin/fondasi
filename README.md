@@ -26,6 +26,12 @@ make gen
 make dev
 # buka http://localhost:8080 — reset link via driver email (log → stdout)
 
+## dev server: manusia vs agent (pola dulak)
+
+- Manusia: `make dev` (foreground, Ctrl+C untuk mati).
+- AI agent: `make dev-bg` (detached, lock `.fondasi/dev.json`), cek `make dev-status`, log `make dev-logs`, mati `make dev-stop`, restart `make dev-restart`.
+- Jangan dua-duanya nyala: `dev-bg` menolak kalau port sudah dipakai.
+
 ## sqlc
 
 - schema: `schema.sql`, query: `queries/*.sql` → `internal/db/gen`

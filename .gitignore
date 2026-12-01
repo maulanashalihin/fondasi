@@ -5,3 +5,4 @@ data/
 web/templates/*_templ.go
 bin/
 .env
+.fondasi/
