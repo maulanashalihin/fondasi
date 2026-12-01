@@ -23,7 +23,7 @@ Forgot-password selalu balas sukses (cegah enumerasi user).
 
 cp .env.example .env
 make gen
-go run ./cmd/server
+make dev
 # buka http://localhost:8080 — reset link via driver email (log → stdout)
 
 ## sqlc

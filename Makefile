@@ -1,6 +1,6 @@
 dev:
 	go run github.com/a-h/templ/cmd/templ@latest generate
-	go run ./cmd/server
+	PORT=8080 DB_PATH=./data/app.db go run ./cmd/server
 
 gen:
 	go run github.com/a-h/templ/cmd/templ@latest generate
