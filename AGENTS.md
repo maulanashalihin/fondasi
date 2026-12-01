@@ -43,7 +43,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - **Stop:** `make dev-stop` — graceful SIGTERM, fallback kill, lock removed. **Restart:** `make dev-restart`. **Fresh DB:** `make dev-reset` (stop, delete local SQLite files, start — migrations re-run).
 - **DO NOT restart manually after editing `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg`** — air auto-rebuilds + restarts. Wait 2-3 seconds, then `make dev-status` to confirm.
 - **Manual restart ONLY when:** (1) server crash/hang, (2) `.env`/env changed (env is read at startup), (3) files outside watch scope changed (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
-- **DO NOT run both at once** — `dev-bg` refuses when the port is taken by a human server. If the user already started a server: don't stop/restart/start a second one. Detect via `make dev-status` or ask the user for the port.
+- **DO NOT run both at once** — `dev-bg` refuses when the port is taken by a human server, and `make dev` refuses when the agent server is up (same guard, reversed). If the user already started a server: don't stop/restart/start a second one. Detect via `make dev-status` or ask the user for the port.
 
 ## Auth flows (do not break)
 

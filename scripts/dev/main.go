@@ -346,6 +346,23 @@ func hasReadyLine() bool {
 	return bytes.Contains(b, []byte("fondasi listening"))
 }
 
+// cmdGuard is the mirror of background's refusal: it fails when starting
+// another server would collide — an agent-managed server is up, or the
+// port is otherwise busy. Used by `make dev`. Silent on success.
+func cmdGuard() int {
+	if l := readLock(); l != nil && alive(l.PID) {
+		fmt.Printf("Agent dev server is already running at %s (pid %d).\n", l.URL, l.PID)
+		fmt.Println("Use that one, or stop it first: make dev-stop.")
+		return 1
+	}
+	if portBusy() {
+		fmt.Printf("Port %s is already in use (another server?).\n", port)
+		fmt.Println("Stop it first, or use the running one.")
+		return 1
+	}
+	return 0
+}
+
 func cmdStatus() int {
 	l := readLock()
 	if l == nil {
@@ -491,7 +508,7 @@ func cmdTest() int {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets|guard}")
 		os.Exit(1)
 	}
 	var code int
@@ -515,8 +532,10 @@ func main() {
 		code = cmdGenerate()
 	case "assets":
 		code = cmdAssets()
+	case "guard":
+		code = cmdGuard()
 	default:
-		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets}")
+		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets|guard}")
 		code = 1
 	}
 	os.Exit(code)

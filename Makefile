@@ -3,8 +3,9 @@ AIR := .fondasi/bin/air
 .fondasi/bin/air:
 	GOBIN=$(PWD)/.fondasi/bin go install github.com/air-verse/air@v1.67.4
 
-# Manusia: foreground + auto-reload (setara bun --watch).
+# Human: foreground + auto-reload (like bun --watch).
 dev: $(AIR)
+	go run ./scripts/dev guard
 	PORT=8080 DB_PATH=./data/app.db $(AIR) -c .air.toml
 
 # Agent: background + lock file. See AGENTS.md.
