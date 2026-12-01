@@ -15,16 +15,18 @@ Guidelines for AI coding agents working on this repository.
 cmd/server/main.go        # entry: chi, middleware order, routes
 internal/config/          # env config (PORT, DB_PATH, BASE_URL, EMAIL_*)
 internal/db/              # open + migrate; gen/ = output sqlc (jangan edit manual)
-internal/auth/            # argon2id hash/verify, session + reset tokens
+internal/auth/            # argon2id hash/verify, session + reset tokens, csrf ctx
+internal/flash/           # flash cookie sekali-baca antar redirect
 internal/mail/            # drivers: log | smtp | resend | cloudflare
-internal/middleware/      # LoadUser, RequireAuth
-internal/handler/         # Home, auth (register/login/logout/forgot/reset), todos
+internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic
+internal/handler/         # satu file per domain: auth, todos, errors
 migrations/               # goose, format: -- +goose Up / -- +goose Down
 queries/                  # sqlc queries
 schema.sql                # sumber schema untuk sqlc
-web/templates/            # *.templ (Layout, auth, todos)
-web/static/               # css/js statis
-scripts/dev.sh            # lifecycle manager dev server (di bawah)
+web/templates/            # *.templ: layout, components, auth, todos, errors
+web/assets/input.css      # source Tailwind -> build ke web/static/app.css
+web/static/               # hasil build + js/favicon (jangan edit app.css manual)
+scripts/dev/              # lifecycle manager dev server Go (di bawah)
 ```
 
 ## Dev server
@@ -50,5 +52,20 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 
 ## Testing
 
-- `go vet ./...` harus bersih sebelum selesai.
-- Flow E2E minimal (curl + cookie jar): register → nav tampil email → `/login` saat auth 303 ke `/todos` → `/todos` 200. Lihat `scripts/dev.sh test` di dulak sebagai referensi pola bila perlu.
+- `go test ./...` harus hijau + `go vet ./...` bersih sebelum selesai.
+- Auth E2E: `internal/handler/handler_test.go` (register→todos→logout→
+  login→forgot→reset + revoke sesi + 404), CSRF prod `TestProdCSRF`,
+  argon2id `internal/auth/password_test.go`.
+- Test pakai DB file temp (`t.TempDir()`), bukan `:memory:` (tiap koneksi
+  punya memory sendiri; file + WAL berperilaku seperti prod).
+
+## Aturan split file
+
+- `internal/handler/`: satu file per domain (`auth.go`, `todos.go`,
+  `errors.go`). Pecah bila >±300 baris.
+- `web/templates/`: satu file per domain + `components.templ` untuk shared
+  (Field/Button/Flash/EmptyState/Pagination). Full page vs partial: suffix
+  jelas (`Todos` vs `TodoList`), jangan nama generik.
+- CSS: source cuma `web/assets/input.css`; `web/static/app.css` hasil
+  `make css` — jangan edit manual. Tiap ubah class di markup, jalankan
+  `make css` (atau `make gen`).
