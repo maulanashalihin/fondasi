@@ -11,7 +11,7 @@ type TodoItem struct {
 templ Todos(items []TodoItem, u *auth.User) {
 	@Layout("todos", u) {
 		<h1 class="text-xl font-bold">todos</h1>
-		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" class="mt-4 flex gap-2">
+		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
 			<input class="border p-2 flex-1" name="title" placeholder="tugas baru..." required/>
 			<button class="bg-black text-white px-4">tambah</button>
 		</form>
