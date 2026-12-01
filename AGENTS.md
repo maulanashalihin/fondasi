@@ -18,14 +18,15 @@ internal/db/              # open + migrate; gen/ = output sqlc (jangan edit manu
 internal/auth/            # argon2id hash/verify, session + reset tokens, csrf ctx
 internal/flash/           # flash cookie sekali-baca antar redirect
 internal/mail/            # drivers: log | smtp | resend | cloudflare
+internal/assets/          # manifest hash prod (Path/File/Immutable), fallback plain di dev
 internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic
 internal/handler/         # satu file per domain: auth, todos, errors
 migrations/               # goose, format: -- +goose Up / -- +goose Down
 queries/                  # sqlc queries
 schema.sql                # sumber schema untuk sqlc
 web/templates/            # *.templ: layout, components, auth, todos, errors
-web/assets/input.css      # source Tailwind -> build ke web/static/app.css
-web/static/               # hasil build + js/favicon (jangan edit app.css manual)
+web/assets/               # SOURCE: input.css, app.js, favicon.svg (yang di-commit)
+web/static/               # OUTPUT build, jangan edit/commit (di-gitignore kecuali .gitkeep)
 scripts/dev/              # lifecycle manager dev server Go (di bawah)
 ```
 
@@ -40,7 +41,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - **Start:** `make dev-bg` — air jalan detached, lock `.fondasi/dev.json` (pid, port, url). Tunggu "Server ready" sebelum testing.
 - **Check status:** `make dev-status`. **Logs:** `make dev-logs` (`LOGS_FOLLOW=1` = tail -f).
 - **Stop:** `make dev-stop` — SIGTERM graceful, fallback kill, hapus lock. **Restart:** `make dev-restart`.
-- **DO NOT restart manual setelah edit `*.go`/`*.templ`/`*.sql`/`web/assets/*.css`** — air auto-rebuild + restart. Tunggu 2-3 detik, cek `make dev-status` untuk konfirmasi.
+- **DO NOT restart manual setelah edit `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg` di `web/assets`** — air auto-rebuild + restart. Tunggu 2-3 detik, cek `make dev-status` untuk konfirmasi.
 - **Manual restart HANYA saat:** (1) server crash/hang, (2) `.env`/env diubah (env dibaca saat start), (3) file di luar watch diubah (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
 - **DO NOT start dua-duanya** — `dev-bg` menolak kalau port sudah dipakai server manual. Kalau user sudah nyalakan server sendiri: jangan stop/restart/start yang kedua. Deteksi via `make dev-status` atau tanya port ke user.
 
@@ -49,6 +50,12 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - Register/login/logout: session cookie `fondasi_session`, renew tiap login.
 - Forgot: selalu balas sukses (anti enumerasi), token SHA256 di DB, expiry 1 jam, single-use. Kirim via `internal/mail` sesuai `EMAIL_DRIVER`.
 - Nav (`Layout`) render beda untuk login/belum — `Home` WAJIB pakai `middleware.UserFrom`, jangan `r.Context().Value("user")` mentah (pernah bug: selalu anon).
+
+## Form, CSRF, flash (wajib diikuti tiap page baru)
+
+- Setiap `<form method=POST>` WAJIB `@CSRFField()` (nosurf aktif di prod; tanpa ini 400). Tombol `hx-post` tanpa form dicover header `X-CSRF-Token` otomatis dari meta tag — jangan tambah manual.
+- `Layout(title, desc, user, extraHead)`: page baru isi `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` = `nil` bila tak perlu.
+- Pesan sekali-baca: `flash.Set(w, "success"|"error"|"info", msg)` SEBELUM redirect; render otomatis via `FlashBanner` di Layout. Jangan oper pesan via query param.
 
 ## Testing
 
@@ -66,9 +73,9 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - `web/templates/`: satu file per domain + `components.templ` untuk shared
   (Field/Button/Flash/EmptyState/Pagination). Full page vs partial: suffix
   jelas (`Todos` vs `TodoList`), jangan nama generik.
-- CSS: source cuma `web/assets/input.css`; `web/static/app.css` hasil
-  `make css` — jangan edit manual. Tiap ubah class di markup, jalankan
-  `make css` (atau `make gen`).
+- CSS/JS: source cuma di `web/assets/`; JANGAN edit `web/static/` (output).
+  Air auto-build tiap ada perubahan (pre_cmd `generate`); `make gen`
+  hanya untuk yang tidak pakai watcher.
 - Production assets: `go run ./scripts/dev assets` (dipakai `make build` +
   Dockerfile) hash `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
   template pakai `assets.Path()` sehingga otomatis plain (dev) atau hash
