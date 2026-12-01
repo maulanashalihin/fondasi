@@ -36,15 +36,16 @@ func Security(next http.Handler) http.Handler {
 	})
 }
 
-// CacheStatic: file hasil hash (app.<hash>.css) -> immutable 1 tahun;
-// plain files (dev) -> short max-age to stay safe without hashes.
+// CacheStatic: hashed files (app.<hash>.css) -> immutable 1 year.
+// No manifest (dev, or forgot to run assets) -> no-store, so devs never
+// need a hard refresh and stale prod assets are impossible.
 func CacheStatic() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if assets.Immutable(r.URL.Path) {
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 			} else {
-				w.Header().Set("Cache-Control", "public, max-age=3600")
+				w.Header().Set("Cache-Control", "no-store")
 			}
 			next.ServeHTTP(w, r)
 		})

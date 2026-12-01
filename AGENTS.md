@@ -79,4 +79,5 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - Production assets: `go run ./scripts/dev assets` (used by `make build` +
   Dockerfile) hashes `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
   templates use `assets.Path()` so output is plain (dev) or hashed (prod).
-  `web/static/*` is build output — don't commit it.
+  `web/static/*` is build output — don't commit it. Cache: hashed files
+  immutable 1yr; everything else `no-store` (dev never caches).
