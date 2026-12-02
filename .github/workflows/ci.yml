@@ -32,6 +32,10 @@ jobs:
           use_oidc: true
           fail_ci_if_error: false
       - run: go build -o /tmp/fondasi-ci ./cmd/server
+      - name: vulnerability scan (govulncheck)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
 
   build-windows:
     runs-on: windows-latest
