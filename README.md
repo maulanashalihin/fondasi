@@ -81,13 +81,24 @@ make dev
 # open http://localhost:8080 — verification + reset links print in the log (log driver)
 ```
 
+### what to install (one-time)
+
+- Go >= 1.23 ([go.dev/dl](https://go.dev/dl)) (`go version`)
+- git (`git --version`)
+- make (optional — without make / on Windows run
+  `go run ./scripts/dev <command>` from the repo root instead)
+
+air (auto-reload) and templ/sqlc codegen need no manual install:
+`make dev` fetches air into `.fondasi/bin`, `make gen` regenerates.
+
 ## vibecoder guide (no coding needed)
 
 You never need to touch code or servers. Your AI agent does everything.
 
 ### 1. Develop locally
 
-One-time setup: install Go (go.dev/dl), then open this folder in your
+One-time setup: install the tools in
+[what to install](#what-to-install-one-time), then open this folder in your
 AI agent and say **"run the dev server"**. The agent starts it and gives
 you the URL (usually http://localhost:8080) — keep that tab open.
 
@@ -187,17 +198,10 @@ Everything below works out of the box and is covered by tests:
 
 ## Go vs Rust: which to pick?
 
-Same features, same `.env` names. Different tradeoffs
-(measured in [best-framework](https://github.com/maulanashalihin/best-framework)):
-
-| | Go (`fondasi`, this repo) | Rust ([fondasi-rust](https://github.com/maulanashalihin/fondasi-rust)) |
-|---|---|---|
-| raw SELECT / INSERT | faster (121k vs 110k SELECT, ~30k vs 26k INSERT) | slower |
-| SSR page (DB + 100 todos) | 30–38k rps | **83k rps (~2.5x)** |
-| binary | 15–34MB | 3.7MB |
-| clean build | 6–9s | ~19s |
-
-Stay here for max raw DB throughput and faster builds. Pick Rust for the tiny binary and fast SSR list pages.
+Same features, same `.env` names. Verdict from the full-app numbers
+below: Rust serves the real app faster and ships a smaller release
+binary; Go builds much faster and iterates quicker — this repo stays
+the faster loop to develop in.
 
 ### Full-app benchmark (Dec 2026)
 
@@ -227,6 +231,9 @@ concurrent writes favor Rust ~2.7× in successful inserts/s. An earlier run also
 caught Go silently dropping ~95% of concurrent writes (SQLite pragmas landed on
 random pool connections only) — fixed via `_pragma` in the DSN, alongside a
 static-path traversal guard and write-error propagation in both apps.
+
+Older micro-benchmarks ([best-framework](https://github.com/maulanashalihin/best-framework))
+point the same way: trivial endpoints tie, SSR render favors askama ~2.5x.
 
 ## configuration
 
