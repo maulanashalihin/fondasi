@@ -23,6 +23,9 @@ func TestSecurityHeaders(t *testing.T) {
 	if csp := resp.Header.Get("Content-Security-Policy"); csp == "" || !strings.Contains(csp, "script-src") {
 		t.Fatal("CSP header must be present")
 	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "private, no-store" {
+		t.Fatalf("HTML pages must be private,no-store, got %q", cc)
+	}
 	for _, h := range []string{"X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"} {
 		if resp.Header.Get(h) == "" {
 			t.Fatalf("missing %s", h)
@@ -52,7 +55,7 @@ func TestSecurityHeaders(t *testing.T) {
 func TestMachineEndpointsMinimalHeaders(t *testing.T) {
 	_, srv := newTestApp(t)
 	defer srv.Close()
-	for _, path := range []string{"/healthz", "/static/app.js", "/.well-known/security.txt"} {
+	for _, path := range []string{"/healthz", "/static/app.js", "/.well-known/security.txt", "/favicon.ico"} {
 		resp, err := http.Get(srv.URL + path)
 		if err != nil {
 			t.Fatal(err)
@@ -114,6 +117,9 @@ func TestSecurityTxt(t *testing.T) {
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "text/plain; charset=utf-8" {
 		t.Fatalf("unexpected content type %q", ct)
+	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "public, max-age=3600" {
+		t.Fatalf("security.txt must be publicly cacheable, got %q", cc)
 	}
 }
 

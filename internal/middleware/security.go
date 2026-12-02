@@ -12,6 +12,9 @@ import (
 //     and Alpine expressions. Without it form reset + delete break.
 //   - No 'unsafe-inline': all our JS is external (/static/app.js, CDN).
 //     Never add inline onclick="..." — use hx-on:click.
+// Halaman HTML group merender konten per-user + form CSRF: Cache-Control
+// private,no-store agar shared cache tidak menyimpan dan browser tidak
+// menyajikan salinan basi (form basi = token CSRF mati).
 func Security(next http.Handler) http.Handler {
 	csp := strings.Join([]string{
 		"default-src 'self'",
@@ -27,6 +30,7 @@ func Security(next http.Handler) http.Handler {
 	}, "; ")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
+		h.Set("Cache-Control", "private, no-store")
 		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "SAMEORIGIN")
