@@ -2,3 +2,5 @@
 # Prevents Windows checkouts from committing CRLF that would break
 # Dockerfile RUN lines and prompt files built/consumed on Linux/Mac.
 * text=auto eol=lf
+# Generated code: collapse in PR diffs, still reviewed via the source files.
+web/templates/*_templ.go linguist-generated=true

@@ -5,7 +5,7 @@ Guidelines for AI coding agents working on this repository.
 ## Stack
 
 - **Go >= 1.23** — `chi` router (stdlib-compatible), `modernc.org/sqlite` (pure Go, no CGO).
-- **templ + HTMX + Alpine.js** — type-safe server templates, hypermedia partials, tiny client interactivity.
+- **templ + HTMX + Alpine.js** — type-safe server templates, hypermedia partials, tiny client interactivity. Generated `*_templ.go` is committed (CI fails if stale — always regenerate via `make gen` after editing `.templ`); tool versions pinned in `scripts/dev` (templ v0.3.1118, sqlc v1.31.1).
 - **sqlc + goose** — schema in `schema.sql`, queries in `queries/*.sql` → `internal/db/gen` (generated; CI fails if it's stale or hand-edited — always regenerate via `make gen`); migrations in `migrations/`.
 - **argon2id** (`x/crypto/argon2`) for passwords; DB sessions + HttpOnly cookies.
 

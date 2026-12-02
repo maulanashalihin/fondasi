@@ -229,10 +229,10 @@ func cmdGenerate() int {
 	}
 	// Dev = plain names: make sure no stale prod manifest is lying around.
 	_ = os.Remove(filepath.Join(rootDir, "web", "static", "manifest.json"))
-	if err := runGo("run", "github.com/a-h/templ/cmd/templ@latest", "generate"); err != nil {
+	if err := runGo("run", "github.com/a-h/templ/cmd/templ@v0.3.1118", "generate"); err != nil {
 		return 1
 	}
-	if err := runGo("run", "github.com/sqlc-dev/sqlc/cmd/sqlc@latest", "generate"); err != nil {
+	if err := runGo("run", "github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1", "generate"); err != nil {
 		return 1
 	}
 	return 0

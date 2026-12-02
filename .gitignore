@@ -7,7 +7,6 @@ data/
 coverage.out
 coverage.html
 .idea/
-web/templates/*_templ.go
 bin/
 .env
 deploy.env
