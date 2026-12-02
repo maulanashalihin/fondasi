@@ -116,7 +116,7 @@ Magic sentences when stuck (the agent knows these):
 - *"check server status"* — is exactly one server running?
 - *"show me the logs"* — the agent reads the error for you.
 - *"restart the dev server"* — fixes 90% of weird states.
-- *"reset the database"* — wipes local data and starts fresh.
+- *"reset the database"* — wipes local data and starts fresh (the agent runs `make dev-reset`).
 - *"run the tests"* — proves nothing broke before you continue.
 
 Notes: password-reset links print in the agent's logs in dev — ask the
