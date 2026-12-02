@@ -36,6 +36,19 @@ func Security(next http.Handler) http.Handler {
 	})
 }
 
+// SecurityMinimal: transport-level headers for machine endpoints
+// (/healthz, /static/*, /favicon.ico, /.well-known/*). No HTML is rendered
+// there, so the document-oriented headers (CSP, referrer, permissions)
+// would be dead bytes.
+func SecurityMinimal(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // CacheStatic: hashed files (app.<hash>.css) -> immutable 1 year.
 // No manifest (dev, or forgot to run assets) -> no-store, so devs never
 // need a hard refresh and stale prod assets are impossible.

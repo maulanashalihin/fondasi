@@ -9,8 +9,9 @@ import (
 	"testing"
 )
 
-// Guards the shared Router() composition: every response, including
-// static files, must carry the security headers.
+// Guards the shared Router() composition: HTML pages must carry the full
+// security headers; machine endpoints (/healthz, /static, well-known) carry
+// only the transport-level ones (no CSP/referrer/permissions).
 func TestSecurityHeaders(t *testing.T) {
 	_, srv := newTestApp(t)
 	defer srv.Close()
@@ -45,6 +46,32 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 	if cc := resp3.Header.Get("Cache-Control"); !strings.Contains(cc, "immutable") {
 		t.Fatalf("favicon must be immutable, got %q", cc)
+	}
+}
+
+func TestMachineEndpointsMinimalHeaders(t *testing.T) {
+	_, srv := newTestApp(t)
+	defer srv.Close()
+	for _, path := range []string{"/healthz", "/static/app.js", "/.well-known/security.txt"} {
+		resp, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatalf("%s must be 200, got %d", path, resp.StatusCode)
+		}
+		if csp := resp.Header.Get("Content-Security-Policy"); csp != "" {
+			t.Fatalf("%s must not carry CSP, got %q", path, csp)
+		}
+		for _, h := range []string{"X-Content-Type-Options", "X-Frame-Options"} {
+			if resp.Header.Get(h) == "" {
+				t.Fatalf("%s missing %s", path, h)
+			}
+		}
+		if len(resp.Cookies()) != 0 {
+			t.Fatalf("%s must not set cookies, got %v", path, resp.Cookies())
+		}
 	}
 }
 

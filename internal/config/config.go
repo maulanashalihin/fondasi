@@ -29,6 +29,10 @@ type Config struct {
 	// Off = register auto-logs-in (handy for local throwaway apps).
 	RequireEmailVerification bool
 
+	// AccessLog writes one line per request (method/path/status/latency).
+	// Default on (Rails/Laravel behavior); ACCESS_LOG=false silences it.
+	AccessLog bool
+
 	// email
 	EmailDriver string // log | smtp | resend | cloudflare
 	From        string
@@ -60,6 +64,8 @@ func Load() Config {
 		CFAccountID: get("CF_ACCOUNT_ID", ""),
 
 		RequireEmailVerification: getBool("REQUIRE_EMAIL_VERIFICATION", true),
+
+		AccessLog: getBool("ACCESS_LOG", true),
 	}
 }
 

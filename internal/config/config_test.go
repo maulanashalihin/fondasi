@@ -68,3 +68,16 @@ func TestIsDev(t *testing.T) {
 		t.Fatal("prod must not be dev")
 	}
 }
+
+func TestAccessLogDefault(t *testing.T) {
+	os.Unsetenv("ACCESS_LOG")
+	if got := Load().AccessLog; !got {
+		t.Fatal("access log must be ON by default")
+	}
+	for _, v := range []string{"0", "false", "no", "off"} {
+		withEnv(t, "ACCESS_LOG", v)
+		if got := Load().AccessLog; got {
+			t.Fatalf("value %q must disable access log", v)
+		}
+	}
+}

@@ -16,48 +16,64 @@ func Router(app *App) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
-	r.Use(middleware.AccessLog)
-	r.Use(middleware.Security)
-	r.Use(middleware.LoadUser(app.Q))
-	r.Use(flash.Load)
+	if app.Cfg.AccessLog {
+		r.Use(middleware.AccessLog)
+	}
 
-	r.With(middleware.CacheStatic()).Handle("/static/*",
-		http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir(app)))))
+	// Machine endpoints: health checks, static assets, well-known files.
+	// No HTML rendered, no forms, no session — skip LoadUser/flash and the
+	// document-oriented security headers (dead bytes here).
+	r.Group(func(m chi.Router) {
+		m.Use(middleware.SecurityMinimal)
+		m.With(middleware.CacheStatic()).Handle("/static/*",
+			http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir(app)))))
+		m.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			http.ServeFile(w, req, staticDir(app)+"/"+assets.File("favicon.svg"))
+		})
+		m.Get("/healthz", app.Health)
+		m.Get("/.well-known/security.txt", app.SecurityTxt)
+	})
 	assets.Load(staticDir(app))
-	r.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		http.ServeFile(w, req, staticDir(app)+"/"+assets.File("favicon.svg"))
+
+	// HTML pages + APIs with forms: full stack.
+	r.Group(func(h chi.Router) {
+		h.Use(middleware.Security)
+		h.Use(middleware.LoadUser(app.Q))
+		h.Use(flash.Load)
+		h.Get("/", app.Home)
+
+		h.Get("/register", app.RegisterPage)
+		h.With(middleware.RateLimit(20)).Post("/register", app.RegisterPost)
+		h.Get("/login", app.LoginPage)
+		h.With(middleware.RateLimit(20)).Post("/login", app.LoginPost)
+		h.Post("/logout", app.Logout)
+		h.Get("/forgot", app.ForgotPage)
+		h.With(middleware.RateLimit(20)).Post("/forgot", app.ForgotPost)
+		h.Get("/reset", app.ResetPage)
+		h.With(middleware.RateLimit(20)).Post("/reset", app.ResetPost)
+		h.Get("/verify", app.Verify)
+		h.Get("/verify-resend", app.VerifyResendPage)
+		h.With(middleware.RateLimit(20)).Post("/verify-resend", app.VerifyResendPost)
+
+		h.Group(func(gr chi.Router) {
+			gr.Use(middleware.RequireAuth)
+			gr.Get("/todos", app.TodosPage)
+			gr.Post("/todos", app.TodosCreate)
+			gr.Post("/todos/{id}/toggle", app.TodosToggle)
+			gr.Post("/todos/{id}/delete", app.TodosDelete)
+			gr.Get("/notes", app.NotesPage)
+			gr.Post("/notes", app.NotesCreate)
+			gr.Get("/notes/{id}/edit", app.NotesEditPage)
+			gr.Post("/notes/{id}", app.NotesUpdate)
+			gr.Post("/notes/{id}/delete", app.NotesDelete)
+		})
 	})
-	r.NotFound(app.NotFound)
 
-	r.Get("/healthz", app.Health)
-	r.Get("/", app.Home)
-
-	r.Get("/register", app.RegisterPage)
-	r.With(middleware.RateLimit(20)).Post("/register", app.RegisterPost)
-	r.Get("/login", app.LoginPage)
-	r.With(middleware.RateLimit(20)).Post("/login", app.LoginPost)
-	r.Post("/logout", app.Logout)
-	r.Get("/forgot", app.ForgotPage)
-	r.With(middleware.RateLimit(20)).Post("/forgot", app.ForgotPost)
-	r.Get("/reset", app.ResetPage)
-	r.With(middleware.RateLimit(20)).Post("/reset", app.ResetPost)
-	r.Get("/verify", app.Verify)
-	r.Get("/verify-resend", app.VerifyResendPage)
-	r.With(middleware.RateLimit(20)).Post("/verify-resend", app.VerifyResendPost)
-	r.Get("/.well-known/security.txt", app.SecurityTxt)
-
-	r.Group(func(gr chi.Router) {
-		gr.Use(middleware.RequireAuth)
-		gr.Get("/todos", app.TodosPage)
-		gr.Post("/todos", app.TodosCreate)
-		gr.Post("/todos/{id}/toggle", app.TodosToggle)
-		gr.Post("/todos/{id}/delete", app.TodosDelete)
-		gr.Get("/notes", app.NotesPage)
-		gr.Post("/notes", app.NotesCreate)
-		gr.Get("/notes/{id}/edit", app.NotesEditPage)
-		gr.Post("/notes/{id}", app.NotesUpdate)
-		gr.Post("/notes/{id}/delete", app.NotesDelete)
-	})
+	// 404 page is HTML: keep the full page stack so it renders exactly as
+	// before the split (chi runs NotFound through the global middlewares
+	// only, so the group layers are wrapped explicitly here).
+	notFound := middleware.Security(middleware.LoadUser(app.Q)(flash.Load(http.HandlerFunc(app.NotFound))))
+	r.NotFound(func(w http.ResponseWriter, req *http.Request) { notFound.ServeHTTP(w, req) })
 	return r
 }

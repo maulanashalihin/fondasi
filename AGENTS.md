@@ -93,6 +93,11 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
   header tests need a real file).
 - `Router()` in `internal/handler/routes.go` is shared by main and tests —
   new routes/middleware are automatically covered, no drift possible.
+  Router has two groups: `machine` (`/healthz`, `/static`, `/favicon.ico`,
+  `/.well-known/*` — no HTML, minimal security headers, NO LoadUser/flash)
+  vs `html` (everything else, full stack). New HTML pages go in `html` (and
+  the 404 fallback keeps the full stack via explicit wrapping); only add to
+  `machine` what renders no HTML and needs no session.
 - New features MUST add tests following the `newTestApp` pattern (see
   `TestTodosOps`): register → act → assert DB/response.
 
