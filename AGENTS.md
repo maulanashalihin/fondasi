@@ -38,10 +38,11 @@ not raw `go run ./cmd/server`.
 Human developers use `make dev` (foreground) — agents use `make dev-bg`
 (or `go run ./scripts/dev background` without make).
 
-- **Start:** `make dev-bg` — air runs detached, lock `.fondasi/dev.json` (pid, port, url). Wait for "Server ready" before testing.
+- **Start:** `make dev-bg` — air runs detached, lock `.fondasi/dev.json` (pid, port, url). Wait for "Server ready" before testing. First start may take a while (one-time air install) — do not interrupt.
 - **Status:** `make dev-status`. **Logs:** `make dev-logs` (`LOGS_FOLLOW=1` = tail).
 - **Stop:** `make dev-stop` — graceful SIGTERM, fallback kill, lock removed. **Restart:** `make dev-restart`. **Fresh DB:** `make dev-reset` (stop, delete local SQLite files, start — migrations re-run).
 - **DO NOT restart manually after editing `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg`** — air auto-rebuilds + restarts. Wait 2-3 seconds, then `make dev-status` to confirm.
+- **Smoke test:** `make dev-test` — 5-step live check (anon home → register → nav → login → todos) against the running server.
 - **Manual restart ONLY when:** (1) server crash/hang, (2) `.env`/env changed (env is read at startup), (3) files outside watch scope changed (`sqlc.yaml`, `.air.toml`, `Dockerfile`).
 - **DO NOT run both at once** — `dev-bg` refuses when the port is taken by a human server, and `make dev` refuses when the agent server is up (same guard, reversed). If the user already started a server: don't stop/restart/start a second one. Detect via `make dev-status` or ask the user for the port.
 
