@@ -10,41 +10,35 @@
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?logo=sqlite)](https://www.sqlite.org/wal.html)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+Production starter for small-team web apps: auth + CRUD + SQLite in
+one binary, one file. Go + `chi + SQLite (modernc, no CGO) + templ +
+HTMX/Alpine + argon2id + sqlc`.
+
+Also available in Rust: [fondasi-rust](https://github.com/maulanashalihin/fondasi-rust)
+— same features, same `.env` names. See [Go vs Rust](#go-vs-rust-which-to-pick).
+
 > **Safe for non-coders:** you never touch code — describe features in
 > words and your AI agent builds, tests, and deploys them. Start here:
 > [vibecoder guide](#vibecoder-guide-no-coding-needed).
 
-Go starter: `chi + SQLite (modernc, no CGO) + templ + HTMX/Alpine + argon2id + sqlc`.
-
 **Live demo: [https://fondasi.drip.id](https://fondasi.drip.id)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
-- Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (`instr`-based search, edit page)
-- Session: DB + HttpOnly SameSite cookie; read-once flash messages
-- Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
-- Type-safe `templ` templates + shared components (Field/Button/Flash/EmptyState/Pagination), 404/500 pages
-- Tailwind CSS via CLI, hashed `manifest.json` assets + immutable cache for prod, plain names in dev
-- Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
-- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id)
-- Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
+## first time here? read this first
 
-## start a new app
-
-```sh
-go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
-# or run it bare and answer the prompts (it also offers to boot the dev server):
-go run github.com/maulanashalihin/fondasi/scripts/new@latest
-cd my-app && make dev   # → http://localhost:8080
-```
-
-Clones the template, strips git history, renames the module, runs
-codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
-`--module example.com/my-app` overrides the default module path.
+- **Want an app without coding?** Skip to the
+  [vibecoder guide](#vibecoder-guide-no-coding-needed). You only talk,
+  the agent does the rest.
+- **Want to code / evaluate?** Read [why fondasi?](#why-fondasi) (2 min),
+  then [quickstart](#quickstart) to run it locally.
+- **Prefer Rust?** Jump to [Go vs Rust](#go-vs-rust-which-to-pick).
+- **Ready to ship?** Jump to [deploy](#deploy).
 
 ## why fondasi?
 
-Most starters optimize for *demo day*. Fondasi optimizes for *year two*:
-still boring, still cheap, still secure.
+Most templates get you a pretty homepage fast, then leave auth,
+security, tests, and maintenance to you. Fondasi does those boring
+parts up front, so the app is still cheap, secure, and easy to run
+in year two.
 
 - **One binary, one file.** No Node, no bundler config, no managed-database
   bill. The app is a single Go binary; the database is a single SQLite
@@ -62,6 +56,30 @@ still boring, still cheap, still secure.
 - **Boring operations.** `go test ./...` green means shippable. One
   process, one file, `journalctl` or `docker logs` — nothing to learn
   when it breaks at 2 AM.
+
+## quickstart
+
+Create a new app from this template:
+
+```sh
+go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
+# or run it bare and answer the prompts (it also offers to boot the dev server):
+go run github.com/maulanashalihin/fondasi/scripts/new@latest
+cd my-app && make dev   # → http://localhost:8080
+```
+
+Clones the template, strips git history, renames the module, runs
+codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
+`--module example.com/my-app` overrides the default module path.
+
+Running the template repo itself directly:
+
+```sh
+cp .env.example .env
+make gen
+make dev
+# open http://localhost:8080 — verification + reset links print in the log (log driver)
+```
 
 ## vibecoder guide (no coding needed)
 
@@ -140,16 +158,46 @@ Stay safe:
   (`journalctl -u fondasi -e` or `docker logs fondasi-app`) — don't guess-fix.
 - Before inviting real users, complete [Before you go live](#before-you-go-live).
 
-## email
+## what you get
 
-`EMAIL_DRIVER=log|smtp|resend|cloudflare` in `.env`:
+Everything below works out of the box and is covered by tests:
 
-- `log`: print to stdout (dev default)
-- `smtp`: `SMTP_URL=smtp://user:pass@host:587`, `FROM_EMAIL=...`
-- `resend`: `RESEND_API_KEY=re_...` → POST `https://api.resend.com/emails`
-- `cloudflare`: `CF_API_TOKEN` + `CF_ACCOUNT_ID` → POST `https://api.cloudflare.com/client/v4/accounts/{id}/email/sending/send`
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
+- Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (`instr`-based search, edit page)
+- Session: DB + HttpOnly SameSite cookie; read-once flash messages
+- Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
+- Type-safe `templ` templates + shared components (Field/Button/Flash/EmptyState/Pagination), 404/500 pages
+- Tailwind CSS via CLI, hashed `manifest.json` assets + immutable cache for prod, plain names in dev
+- Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
+- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id)
+- Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
-Forgot-password always replies success (prevents user enumeration).
+## stack
+
+| layer | Go version |
+|---|---|
+| router | chi (stdlib-compatible) |
+| DB | modernc.org/sqlite (pure Go, no CGO) + sqlc + goose |
+| templates | templ (type-safe, compiled) |
+| passwords | argon2id (`x/crypto/argon2`) |
+| CSRF | nosurf (prod only) |
+| session | DB + `fondasi_session` HttpOnly SameSite cookie |
+| mail | log / smtp / resend / cloudflare |
+| CSS / JS | Tailwind CLI + HTMX / Alpine |
+
+## Go vs Rust: which to pick?
+
+Same features, same `.env` names. Different tradeoffs
+(measured in [best-framework](https://github.com/maulanashalihin/best-framework)):
+
+| | Go (`fondasi`, this repo) | Rust ([fondasi-rust](https://github.com/maulanashalihin/fondasi-rust)) |
+|---|---|---|
+| raw SELECT / INSERT | faster (121k vs 110k SELECT, ~30k vs 26k INSERT) | slower |
+| SSR page (DB + 100 todos) | 30–38k rps | **83k rps (~2.5x)** |
+| binary | 15–34MB | 3.7MB |
+| clean build | 6–9s | ~19s |
+
+Stay here for max raw DB throughput and faster builds. Pick Rust for the tiny binary and fast SSR list pages.
 
 ## configuration
 
@@ -166,7 +214,18 @@ Forgot-password always replies success (prevents user enumeration).
 | `RESEND_API_KEY` | — | `re_...` |
 | `CF_API_TOKEN` / `CF_ACCOUNT_ID` | — | Cloudflare Email Service |
 
-## structure
+Email drivers (`EMAIL_DRIVER=log|smtp|resend|cloudflare` in `.env`):
+
+- `log`: print to stdout (dev default)
+- `smtp`: `SMTP_URL=smtp://user:pass@host:587`, `FROM_EMAIL=...`
+- `resend`: `RESEND_API_KEY=re_...` → POST `https://api.resend.com/emails`
+- `cloudflare`: `CF_API_TOKEN` + `CF_ACCOUNT_ID` → POST `https://api.cloudflare.com/client/v4/accounts/{id}/email/sending/send`
+
+Forgot-password always replies success (prevents user enumeration).
+
+## development
+
+### structure
 
 ```
 cmd/server        # entry: chi routes + middleware order
@@ -181,26 +240,27 @@ web/static        # build output (gitignored)
 scripts/dev       # Go dev lifecycle manager (air wrapper)
 ```
 
-## run
-
-```sh
-cp .env.example .env
-make gen
-make dev
-# open http://localhost:8080 — verification + reset links print in the log (log driver)
-```
-
-## dev server: human vs agent (auto-reload via air)
+### dev server: human vs agent (auto-reload via air)
 
 - Human: `make dev` (foreground + auto-reload, Ctrl+C to stop).
 - AI agent: `make dev-bg` (detached, lock `.fondasi/dev.json`), check `make dev-status`, logs `make dev-logs`, stop `make dev-stop`, restart `make dev-restart`.
   Without make/Windows: `go run ./scripts/dev background|status|logs|stop|restart|test|generate|assets` from the repo root.
 - Editing `*.go`/`*.templ`/`*.sql`/`*.css`/`*.js`/`*.svg` in `web/assets` rebuilds automatically, no manual restart. Never run both at once: `dev-bg` refuses when the port is taken.
 
-## sqlc
+### sqlc
 
 - schema: `schema.sql`, queries: `queries/*.sql` → `internal/db/gen`
 - edit queries then `make gen`, use via `app.Q.CreateUser(ctx, ...)` etc.
+
+### testing
+
+```sh
+go test ./...
+go vet ./...
+```
+
+Tests use a temp-file DB (`t.TempDir()`), not `:memory:` (each connection
+gets its own memory; file + WAL behaves like prod).
 
 ## deploy
 
