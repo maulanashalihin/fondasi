@@ -32,3 +32,18 @@ jobs:
           use_oidc: true
           fail_ci_if_error: false
       - run: go build -o /tmp/fondasi-ci ./cmd/server
+
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # Catches Unix-only code/paths that ubuntu CI cannot see.
+      # No -race here: the race detector needs cgo, unavailable without gcc.
+      - run: go vet ./...
+      - run: go test ./... -count=1
+      - run: go build ./cmd/server
