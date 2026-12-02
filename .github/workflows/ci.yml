@@ -43,7 +43,10 @@ jobs:
         with:
           go-version-file: go.mod
       # Catches Unix-only code/paths that ubuntu CI cannot see.
+      # *_templ.go is gitignored, so generate must run here too (ubuntu job does the same).
       # No -race here: the race detector needs cgo, unavailable without gcc.
+      - name: generate (templ + sqlc + tailwind)
+        run: go run ./scripts/dev generate
       - run: go vet ./...
       - run: go test ./... -count=1
       - run: go build ./cmd/server
