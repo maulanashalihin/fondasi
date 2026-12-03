@@ -78,5 +78,10 @@ css: $(TAILWIND_BIN)
 migrate:
 	go run ./cmd/server # migrations run at startup (goose)
 
+# One-shot SQLite snapshot: VACUUM INTO + gzip + prune (BACKUP_DIR/BACKUP_KEEP).
+# S3/R2 upload hint printed when S3_ENDPOINT/S3_BUCKET are set.
+backup:
+	go run ./scripts/backup
+
 build: assets
 	go build -o bin/server ./cmd/server

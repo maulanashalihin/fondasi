@@ -17,12 +17,26 @@ type EmailVerification struct {
 	CreatedAt time.Time    `json:"created_at"`
 }
 
+type Job struct {
+	ID        int64     `json:"id"`
+	Kind      string    `json:"kind"`
+	Payload   string    `json:"payload"`
+	Attempts  int64     `json:"attempts"`
+	RunAt     time.Time `json:"run_at"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Note struct {
 	ID        int64     `json:"id"`
 	UserID    int64     `json:"user_id"`
 	Title     string    `json:"title"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type NotesFt struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
 }
 
 type PasswordReset struct {
@@ -53,5 +67,6 @@ type User struct {
 	Email           string       `json:"email"`
 	PasswordHash    string       `json:"password_hash"`
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
+	Role            string       `json:"role"`
 	CreatedAt       time.Time    `json:"created_at"`
 }

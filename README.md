@@ -173,14 +173,20 @@ Stay safe:
 
 Everything below works out of the box and is covered by tests:
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`)
-- Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (`instr`-based search, edit page)
-- Session: DB + HttpOnly SameSite cookie; read-once flash messages
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`) + remember-me (24h vs 90d) + roles (`user`/`admin`, `RequireRole`, `/admin` example)
+- Validation: `internal/validate` + per-field `@FieldVal`/`@TopError` (values preserved), HTMX errors as `200 + @ErrorFragment`
+- Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (FTS5 porter + instr fallback, edit page)
+- Jobs: async mail queue (SQLite `jobs` table, `jobs.Start` poller, poison-drop after 5 tries) — no Redis
+- Session: DB + HttpOnly SameSite cookie; read-once flash messages (dismissible)
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
-- Type-safe `templ` templates + shared components (Field/Button/Flash/EmptyState/Pagination), 404/500 pages
-- Tailwind CSS via CLI, hashed `manifest.json` assets + immutable cache for prod, plain names in dev
-- Security headers (CSP, nosniff, framing, referrer) + graceful shutdown
-- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id)
+- Type-safe `templ` templates + shared components (Field/FieldVal/TopError/ErrorFragment/Button/Flash/EmptyState/Pagination), 404/500 pages
+- Tailwind CSS via CLI (system dark-mode via `dark:`), hashed `manifest.json` assets + immutable cache for prod, plain names in dev
+- Security headers (CSP, nosniff, framing, referrer) + graceful shutdown + `X-Request-ID` echo
+- Observability: `/healthz` (+ `?format=json` / `Accept: application/json` with `queue_depth`), `SLOW_QUERY_MS` slow-query log, JSON access log in prod
+- JSON API opt-in (`ENABLE_JSON_API`, same handlers: list + mutations return JSON on `Accept: application/json`)
+- Realtime: `/events` SSE (`event: health` with `uptime` + `queue_depth` every 5s)
+- Backup: `make backup` (`VACUUM INTO` + gzip + prune + S3/R2 hint) + `litestream.example.yml` replication
+- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id, FTS, jobs, health JSON, JSON API, remember, roles, SSE)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
 ## stack
@@ -188,13 +194,13 @@ Everything below works out of the box and is covered by tests:
 | layer | Go version |
 |---|---|
 | router | chi (stdlib-compatible) |
-| DB | modernc.org/sqlite (pure Go, no CGO) + sqlc + goose |
+| DB | modernc.org/sqlite (pure Go, no CGO) + sqlc + goose (+ FTS5, jobs table) |
 | templates | templ (type-safe, compiled) |
 | passwords | argon2id (`x/crypto/argon2`) |
 | CSRF | nosurf (prod only) |
-| session | DB + `fondasi_session` HttpOnly SameSite cookie |
-| mail | log / smtp / resend / cloudflare |
-| CSS / JS | Tailwind CLI + HTMX / Alpine |
+| session | DB + `fondasi_session` HttpOnly SameSite cookie (remember-me TTL) |
+| mail | log / smtp / resend / cloudflare (via async jobs queue) |
+| CSS / JS | Tailwind CLI + esbuild-Go (no Node/npm) + HTMX / Alpine (+ SSE `/events`) |
 
 ## Go vs Rust: which to pick?
 
@@ -253,13 +259,17 @@ point the same way: trivial endpoints tie, SSR render favors askama ~2.5x.
 | `DB_PATH` | `./data/app.db` | SQLite file (WAL) |
 | `BASE_URL` | `http://localhost:8080` | used in email links |
 | `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
-| `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` |
+| `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` (sent via async jobs queue) |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
 | `ACCESS_LOG` | `true` | `false` = silence per-request access log |
+| `SLOW_QUERY_MS` | `0` | `100` = warn on DB queries slower than 100ms |
+| `ENABLE_JSON_API` | `false` | `true` = JSON on `Accept: application/json` (same handlers) |
 | `FROM_EMAIL` | `noreply@example.com` | sender address |
 | `SMTP_URL` | — | `smtp://user:pass@host:587` |
 | `RESEND_API_KEY` | — | `re_...` |
 | `CF_API_TOKEN` / `CF_ACCOUNT_ID` | — | Cloudflare Email Service |
+| `BACKUP_DIR` / `BACKUP_KEEP` | `./backups` / `7` | `make backup` snapshot dir + retention |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_PREFIX` | — | offsite hint (e.g. R2) + `litestream.example.yml` |
 
 Email drivers (`EMAIL_DRIVER=log|smtp|resend|cloudflare` in `.env`):
 
@@ -282,7 +292,7 @@ internal/auth|flash|mail|assets
 internal/middleware|handler
 migrations|queries|schema.sql
 web/templates     # *.templ pages + components
-web/assets        # source: input.css, app.js, favicon.svg
+web/assets        # source: input.css, app.js (esbuild-Go entry), favicon.svg
 web/static        # build output (gitignored)
 scripts/dev       # Go dev lifecycle manager (air wrapper)
 ```

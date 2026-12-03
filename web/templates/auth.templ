@@ -2,65 +2,61 @@ package templates
 
 import "github.com/maulanashalihin/fondasi/internal/auth"
 
-templ Register(err string, u *auth.User) {
+templ Register(values map[string]string, errs map[string]string, top string, u *auth.User) {
 	@Layout("register", "Create a new account.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">register</h1>
-		if err != "" {
-			<p class="mt-2 text-red-600">{ err }</p>
-		}
+		@TopError(top)
 		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			@Field("email", "email", "email", "you@example.com")
-			@Field("password", "password (min 8)", "password", "••••••••")
+			@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
+			@FieldVal("password", "password (min 8)", "password", "••••••••", "", val(errs, "password"))
 			@Button("sign up")
 		</form>
 	}
 }
 
-templ Login(err string, u *auth.User) {
+templ Login(values map[string]string, errs map[string]string, top string, u *auth.User) {
 	@Layout("login", "Log in to your account.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">login</h1>
-		if err != "" {
-			<p class="mt-2 text-red-600">{ err }</p>
-		}
+		@TopError(top)
 		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
-			@Field("email", "email", "email", "you@example.com")
-			@Field("password", "password", "password", "••••••••")
+			@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
+			@FieldVal("password", "password", "password", "••••••••", "", val(errs, "password"))
+			<label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+				<input type="checkbox" name="remember" value="1" checked class="h-4 w-4 rounded border-gray-300"/>
+				<span>remember me (90 days)</span>
+			</label>
 			@Button("sign in")
 		</form>
 		<p class="mt-2"><a class="underline" href="/forgot">forgot password?</a></p>
 	}
 }
 
-templ Forgot(err string, sent bool, u *auth.User) {
+templ Forgot(values map[string]string, errs map[string]string, top string, sent bool, u *auth.User) {
 	@Layout("forgot", "Request a password reset link.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">forgot password</h1>
 		if sent {
 			<p class="mt-2 text-green-700">A reset link has been created if the email is registered. Check the server log (dev).</p>
 		} else {
-			if err != "" {
-				<p class="mt-2 text-red-600">{ err }</p>
-			}
+			@TopError(top)
 			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
 				@CSRFField()
-				@Field("email", "email", "email", "you@example.com")
+				@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
 				@Button("send link")
 			</form>
 		}
 	}
 }
 
-templ Reset(token string, err string, u *auth.User) {
+templ Reset(token string, errs map[string]string, top string, u *auth.User) {
 	@Layout("reset", "Choose a new password.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">reset password</h1>
-		if err != "" {
-			<p class="mt-2 text-red-600">{ err }</p>
-		}
+		@TopError(top)
 		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
 			@CSRFField()
 			<input type="hidden" name="token" value={ token }/>
-			@Field("password", "new password (min 8)", "password", "••••••••")
+			@FieldVal("password", "new password (min 8)", "password", "••••••••", "", val(errs, "password"))
 			@Button("save")
 		</form>
 	}
@@ -76,18 +72,16 @@ templ Verify(err string, u *auth.User) {
 	}
 }
 
-templ VerifyResend(err string, sent bool, u *auth.User) {
+templ VerifyResend(values map[string]string, errs map[string]string, top string, sent bool, u *auth.User) {
 	@Layout("resend verification", "Get a new verification link.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">resend verification link</h1>
 		if sent {
 			<p class="mt-2 text-green-700">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
 		} else {
-			if err != "" {
-				<p class="mt-2 text-red-600">{ err }</p>
-			}
+			@TopError(top)
 			<form method="POST" action="/verify-resend" class="mt-4 flex flex-col gap-2 max-w-sm">
 				@CSRFField()
-				@Field("email", "email", "email", "you@example.com")
+				@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
 				@Button("send link")
 			</form>
 		}

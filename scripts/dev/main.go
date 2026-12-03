@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/assets"
+	esbuild "github.com/evanw/esbuild/pkg/api"
 )
 
 const (
@@ -200,8 +201,10 @@ func ensureTailwind() (string, error) {
 	return bin, nil
 }
 
-// cmdGenerate: tailwind build + copy js/favicon + templ + sqlc generate.
+// cmdGenerate: tailwind build + esbuild-Go bundle + templ + sqlc generate.
 // Used by air pre_cmd on every rebuild and manually via `go run ./scripts/dev generate`.
+// JS entry is web/assets/app.js (ESM allowed, vendor via relative import).
+// Bundled with esbuild's Go API: no Node, no npm, no second dev server.
 func cmdGenerate() int {
 	tw, err := ensureTailwind()
 	if err != nil {
@@ -216,7 +219,11 @@ func cmdGenerate() int {
 		fmt.Println("tailwind:", err)
 		return 1
 	}
-	for _, f := range []string{"app.js", "favicon.svg"} {
+	if err := bundleJS(); err != nil {
+		fmt.Println("esbuild:", err)
+		return 1
+	}
+	for _, f := range []string{"favicon.svg"} {
 		b, err := os.ReadFile(filepath.Join(rootDir, "web", "assets", f))
 		if err != nil {
 			fmt.Println("assets:", err)
@@ -236,6 +243,40 @@ func cmdGenerate() int {
 		return 1
 	}
 	return 0
+}
+
+// bundleJS bundles web/assets/app.js -> web/static/app.js via esbuild Go API.
+// Falls back to a plain copy when the entry has no imports (keeps generate
+// working even if esbuild semantics change under us).
+func bundleJS() error {
+	entry := filepath.Join(rootDir, "web", "assets", "app.js")
+	out := filepath.Join(rootDir, "web", "static", "app.js")
+	res := esbuild.Build(esbuild.BuildOptions{
+		EntryPoints:       []string{entry},
+		Outfile:           out,
+		Write:             true,
+		Bundle:            true,
+		MinifyWhitespace:  true,
+		MinifyIdentifiers: true,
+		MinifySyntax:      true,
+		Platform:          esbuild.PlatformBrowser,
+		Target:            esbuild.ES2017,
+		LogLevel:          esbuild.LogLevelWarning,
+	})
+	if len(res.Errors) > 0 {
+		// Fallback: plain copy so a bundling edge never blocks dev.
+		b, err := os.ReadFile(entry)
+		if err != nil {
+			return err
+		}
+		var msgs string
+		for _, e := range res.Errors {
+			msgs += e.Text + "; "
+		}
+		fmt.Println("esbuild fallback to copy:", msgs)
+		return os.WriteFile(out, b, 0o644)
+	}
+	return nil
 }
 
 // cmdAssets: generate + hash app.css/app.js/favicon.svg -> manifest.json.

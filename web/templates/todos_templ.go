@@ -12,9 +12,9 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/maulanashalihin/fondasi/internal/auth"
 
 type TodoItem struct {
-	ID    int64
-	Title string
-	Done  bool
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
 }
 
 func Todos(items []TodoItem, page, totalPages int, u *auth.User) templ.Component {
@@ -46,7 +46,7 @@ func Todos(items []TodoItem, page, totalPages int, u *auth.User) templ.Component
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<h1 class=\"text-2xl font-bold tracking-tight\">todos</h1><form hx-post=\"/todos\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-on::after-request=\"this.reset()\" class=\"mt-4 flex gap-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<h1 class=\"text-2xl font-bold tracking-tight\">todos</h1><form hx-post=\"/todos\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-indicator=\"#global-loading\" hx-on::after-request=\"this.reset()\" class=\"mt-4 flex gap-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -54,7 +54,7 @@ func Todos(items []TodoItem, page, totalPages int, u *auth.User) templ.Component
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<input class=\"rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"title\" placeholder=\"new task...\" required> <button class=\"rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0\">add</button></form><div id=\"list\" class=\"mt-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<input class=\"rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400\" name=\"title\" placeholder=\"new task...\" required> <button class=\"rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0 dark:bg-white dark:text-black\">add</button></form><div id=\"list\" class=\"mt-4\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -109,7 +109,7 @@ func TodoList(items []TodoItem) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, t := range items {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<li class=\"flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<li class=\"flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-700 dark:bg-gray-900\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -185,7 +185,7 @@ func TodoList(items []TodoItem) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" hx-target=\"#list\" hx-swap=\"innerHTML\" class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]\" title=\"mark as not done\">↩</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-indicator=\"#global-loading\" class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\" title=\"mark as not done\">↩</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -203,7 +203,7 @@ func TodoList(items []TodoItem) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\" hx-target=\"#list\" hx-swap=\"innerHTML\" class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]\" title=\"mark as done\">✓</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-indicator=\"#global-loading\" class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\" title=\"mark as done\">✓</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -229,14 +229,14 @@ func TodoList(items []TodoItem) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<button class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0\" hx-post=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<button class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\" hx-post=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/todos/" + itoa(t.ID) + "/delete").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/todos.templ`, Line: 49, Col: 143}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/todos.templ`, Line: 49, Col: 200}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {

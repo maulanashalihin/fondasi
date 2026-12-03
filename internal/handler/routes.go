@@ -32,6 +32,7 @@ func Router(app *App) http.Handler {
 			http.ServeFile(w, req, staticDir(app)+"/"+assets.File("favicon.svg"))
 		})
 		m.Get("/healthz", app.Health)
+		m.Get("/events", app.Events)
 		m.Get("/.well-known/security.txt", app.SecurityTxt)
 	})
 	assets.Load(staticDir(app))
@@ -67,6 +68,7 @@ func Router(app *App) http.Handler {
 			gr.Get("/notes/{id}/edit", app.NotesEditPage)
 			gr.Post("/notes/{id}", app.NotesUpdate)
 			gr.Post("/notes/{id}/delete", app.NotesDelete)
+			gr.With(middleware.RequireRole("admin")).Get("/admin", app.AdminPage)
 		})
 	})
 

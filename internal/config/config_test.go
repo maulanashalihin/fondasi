@@ -27,14 +27,17 @@ func TestValidate(t *testing.T) {
 	withEnv(t, "APP_ENV", "prod")
 	withEnv(t, "BASE_URL", "https://example.com")
 	withEnv(t, "EMAIL_DRIVER", "resend")
+	withEnv(t, "RESEND_API_KEY", "re_test123")
 	if err := Load().Validate(); err != nil {
 		t.Fatalf("prod+resend must boot, got: %v", err)
 	}
 	withEnv(t, "EMAIL_DRIVER", "log")
+	withEnv(t, "RESEND_API_KEY", "")
 	if err := Load().Validate(); err == nil {
 		t.Fatal("prod+log must refuse to boot")
 	}
 	withEnv(t, "EMAIL_DRIVER", "resend")
+	withEnv(t, "RESEND_API_KEY", "")
 	withEnv(t, "BASE_URL", "http://localhost:8080")
 	if err := Load().Validate(); err == nil {
 		t.Fatal("prod+localhost BASE_URL must refuse to boot")
@@ -67,6 +70,40 @@ func TestIsDev(t *testing.T) {
 	if got := (Config{Env: "prod"}).IsDev(); got {
 		t.Fatal("prod must not be dev")
 	}
+}
+
+func TestProblemsTable(t *testing.T) {
+	c := Config{Env: "prod", Port: "8080", DBPath: "./data/app.db", BaseURL: "http://localhost:8080", EmailDriver: "log"}
+	ps := c.Problems()
+	if len(ps) < 2 {
+		t.Fatalf("prod+log+localhost must report 2+ problems, got %v", ps)
+	}
+	out := FormatProblems(ps)
+	for _, want := range []string{"EMAIL_DRIVER", "BASE_URL", ".env.example"} {
+		if !contains(out, want) {
+			t.Fatalf("table must contain %q, got:\n%s", want, out)
+		}
+	}
+	// per-driver missing keys are reported, not silently ignored
+	c2 := Config{Env: "prod", Port: "8080", DBPath: "./data/app.db", BaseURL: "https://example.com", EmailDriver: "resend"}
+	if err := c2.Validate(); err == nil {
+		t.Fatal("prod+resend without key must refuse to boot")
+	}
+	c3 := Config{Env: "prod", Port: "8080", DBPath: "./data/app.db", BaseURL: "https://example.com", EmailDriver: "bogus"}
+	if err := c3.Validate(); err == nil {
+		t.Fatal("unknown driver must refuse to boot")
+	}
+}
+
+func contains(s, sub string) bool {
+	return len(s) >= len(sub) && (func() bool {
+		for i := 0; i+len(sub) <= len(s); i++ {
+			if s[i:i+len(sub)] == sub {
+				return true
+			}
+		}
+		return false
+	})()
 }
 
 func TestAccessLogDefault(t *testing.T) {

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -11,7 +12,9 @@ import (
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
 	"github.com/maulanashalihin/fondasi/internal/flash"
 	"github.com/maulanashalihin/fondasi/internal/mail"
+	"github.com/maulanashalihin/fondasi/internal/jobs"
 	"github.com/maulanashalihin/fondasi/internal/middleware"
+	"github.com/maulanashalihin/fondasi/internal/validate"
 	"github.com/maulanashalihin/fondasi/web/templates"
 )
 
@@ -24,6 +27,8 @@ type App struct {
 	// Di test diisi dir temp agar FileServer tidak 404 (404 FileServer
 	// Go 1.26 menghapus header Cache-Control via serveError).
 	StaticDir string
+	// StartedAt for /healthz uptime. Zero = unknown (tests).
+	StartedAt time.Time
 }
 
 func staticDir(app *App) string {
@@ -34,6 +39,10 @@ func staticDir(app *App) string {
 }
 
 func setSession(w http.ResponseWriter, r *http.Request, raw string, cfg config.Config) {
+	setSessionExpiry(w, r, raw, time.Now().Add(auth.SessionTTL), cfg)
+}
+
+func setSessionExpiry(w http.ResponseWriter, r *http.Request, raw string, expires time.Time, cfg config.Config) {
 	// Secure only when actually served over TLS (direct or behind a
 	// proxy that sets X-Forwarded-Proto) — same rule as the CSRF check.
 	// A Secure cookie on plain HTTP would never be sent back.
@@ -45,7 +54,7 @@ func setSession(w http.ResponseWriter, r *http.Request, raw string, cfg config.C
 		HttpOnly: true,
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(auth.SessionTTL),
+		Expires:  expires,
 	}
 	http.SetCookie(w, c)
 }
@@ -54,16 +63,64 @@ func clearSession(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{Name: auth.SessionCookie, Value: "", Path: "/", MaxAge: -1})
 }
 
+// sendMail enqueues async delivery; falls back to sync so dev/tests
+// without a running worker still deliver (log driver is instant).
+func (a *App) sendMail(ctx context.Context, to, subject, html, text string) {
+	if err := jobs.EnqueueMail(ctx, a.Q, to, subject, html, text); err != nil {
+		_ = a.Mail.Send(to, subject, html, text)
+	}
+}
+
 func (a *App) Home(w http.ResponseWriter, r *http.Request) {
 	templates.Home(middleware.UserFrom(r)).Render(r.Context(), w)
 }
 
 func (a *App) Health(w http.ResponseWriter, r *http.Request) {
 	if err := a.DB.PingContext(r.Context()); err != nil {
+		if wantsJSON(r) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprintf(w, `{"status":"unhealthy","error":%q}`, "db ping failed")
+			return
+		}
 		http.Error(w, "unhealthy", http.StatusServiceUnavailable)
 		return
 	}
+	if wantsJSON(r) {
+		uptime := ""
+		if !a.StartedAt.IsZero() {
+			uptime = time.Since(a.StartedAt).Truncate(time.Second).String()
+		}
+		jobs := int64(-1)
+		if n, err := a.Q.CountJobs(r.Context()); err == nil {
+			jobs = n
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if jobs >= 0 {
+			fmt.Fprintf(w, `{"status":"ok","env":%q,"uptime":%q,"queue_depth":%d}`, a.Cfg.Env, uptime, jobs)
+		} else {
+			fmt.Fprintf(w, `{"status":"ok","env":%q,"uptime":%q}`, a.Cfg.Env, uptime)
+		}
+		return
+	}
 	w.Write([]byte("ok"))
+}
+
+func wantsJSON(r *http.Request) bool {
+	if r.URL.Query().Get("format") == "json" {
+		return true
+	}
+	accept := r.Header.Get("Accept")
+	return accept != "" && containsJSON(accept)
+}
+
+func containsJSON(s string) bool {
+	for _, part := range splitComma(s) {
+		if trimSpace(part) == "application/json" || startsWithJSON(part) {
+			return true
+		}
+	}
+	return false
 }
 
 // --- register ---
@@ -72,15 +129,16 @@ func (a *App) RegisterPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.Register("", nil).Render(r.Context(), w)
+	templates.Register(nil, nil, "", nil).Render(r.Context(), w)
 }
 
 func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
 	pass := r.FormValue("password")
-	if email == "" || len(pass) < 8 {
-		templates.Register("email required + password min 8", u).Render(r.Context(), w)
+	values := map[string]string{"email": email}
+	if errs := validate.Register(email, pass); errs.Has() {
+		templates.Register(values, errs, "", u).Render(r.Context(), w)
 		return
 	}
 	hash, err := auth.Hash(pass)
@@ -90,7 +148,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, PasswordHash: hash})
 	if err != nil {
-		templates.Register("email already taken", u).Render(r.Context(), w)
+		templates.Register(values, validate.Errors{"email": "email already taken"}, "", u).Render(r.Context(), w)
 		return
 	}
 	if !a.Cfg.RequireEmailVerification {
@@ -116,7 +174,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	link := a.Cfg.BaseURL + "/verify?token=" + raw
 	html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
-	_ = a.Mail.Send(email, "Verify your fondasi account", html, link)
+	a.sendMail(r.Context(), email, "Verify your fondasi account", html, link)
 	flash.Set(w, "info", "Account created — check your email to verify it.")
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
@@ -127,29 +185,40 @@ func (a *App) LoginPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.Login("", nil).Render(r.Context(), w)
+	templates.Login(nil, nil, "", nil).Render(r.Context(), w)
 }
 
 func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	pass := r.FormValue("password")
+	values := map[string]string{"email": email}
+	if errs := validate.LoginFormat(email, pass); errs.Has() {
+		templates.Login(values, errs, "", middleware.UserFrom(r)).Render(r.Context(), w)
+		return
+	}
 	row, err := a.Q.GetUserByEmail(r.Context(), email)
 	if err != nil || !auth.Verify(row.PasswordHash, pass) {
-		templates.Login("wrong email or password", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login(values, nil, "wrong email or password", middleware.UserFrom(r)).Render(r.Context(), w)
 		return
 	}
 	if a.Cfg.RequireEmailVerification && !row.EmailVerifiedAt.Valid {
-		templates.Login("please verify your email first — check your inbox (dev: see server log)", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login(values, nil, "please verify your email first — check your inbox (dev: see server log)", middleware.UserFrom(r)).Render(r.Context(), w)
 		return
 	}
+	// remember me: 90 days vs 24h session. Cookie expiry follows DB expiry.
+	ttl := 24 * time.Hour
+	if r.FormValue("remember") == "1" {
+		ttl = 90 * 24 * time.Hour
+	}
 	raw, hashTok, _ := auth.NewToken(32)
+	expires := time.Now().Add(ttl).UTC()
 	if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
-		TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
+		TokenHash: hashTok, UserID: row.ID, ExpiresAt: expires,
 	}); err != nil {
 		http.Error(w, "login failed", 500)
 		return
 	}
-	setSession(w, r, raw, a.Cfg)
+	setSessionExpiry(w, r, raw, expires, a.Cfg)
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
@@ -169,12 +238,20 @@ func (a *App) ForgotPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.Forgot("", false, nil).Render(r.Context(), w)
+	templates.Forgot(nil, nil, "", false, u).Render(r.Context(), w)
 }
 
 func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
+	if !validate.Required(email) || !validate.IsEmail(email) {
+		templates.Forgot(
+			map[string]string{"email": email},
+			validate.Errors{"email": "email invalid"},
+			"", false, u,
+		).Render(r.Context(), w)
+		return
+	}
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil {
 		raw, _, _ := auth.NewToken(32)
 		if err := a.Q.CreateReset(r.Context(), gen.CreateResetParams{
@@ -185,27 +262,27 @@ func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 		}
 		link := a.Cfg.BaseURL + "/reset?token=" + raw
 		html := fmt.Sprintf(`<p>Click the link below to reset your password (valid for 1 hour):</p><p><a href="%s">%s</a></p>`, link, link)
-		_ = a.Mail.Send(email, "Reset your fondasi password", html, link)
+		a.sendMail(r.Context(), email, "Reset your fondasi password", html, link)
 	}
 	// always succeed to prevent enumeration
-	templates.Forgot("", true, u).Render(r.Context(), w)
+	templates.Forgot(nil, nil, "", true, u).Render(r.Context(), w)
 }
 
 func (a *App) ResetPage(w http.ResponseWriter, r *http.Request) {
-	templates.Reset(r.URL.Query().Get("token"), "", middleware.UserFrom(r)).Render(r.Context(), w)
+	templates.Reset(r.URL.Query().Get("token"), nil, "", middleware.UserFrom(r)).Render(r.Context(), w)
 }
 
 func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	raw := r.FormValue("token")
 	pass := r.FormValue("password")
-	if len(pass) < 8 || raw == "" {
-		templates.Reset(raw, "invalid token/password", u).Render(r.Context(), w)
+	if errs := validate.PasswordChange(raw, pass); errs.Has() {
+		templates.Reset(raw, errs, "invalid token/password", u).Render(r.Context(), w)
 		return
 	}
 	row, err := a.Q.GetReset(r.Context(), auth.HashToken(raw))
 	if err != nil || row.UsedAt.Valid || time.Now().After(row.ExpiresAt) {
-		templates.Reset(raw, "token expired or already used", u).Render(r.Context(), w)
+		templates.Reset(raw, nil, "token expired or already used", u).Render(r.Context(), w)
 		return
 	}
 	hash, err := auth.Hash(pass)
@@ -304,7 +381,7 @@ func (a *App) VerifyResendPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.VerifyResend("", false, nil).Render(r.Context(), w)
+	templates.VerifyResend(nil, nil, "", false, nil).Render(r.Context(), w)
 }
 
 func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
@@ -314,6 +391,14 @@ func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
 	}
 	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
+	if !validate.Required(email) || !validate.IsEmail(email) {
+		templates.VerifyResend(
+			map[string]string{"email": email},
+			validate.Errors{"email": "email invalid"},
+			"", false, u,
+		).Render(r.Context(), w)
+		return
+	}
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil && !row.EmailVerifiedAt.Valid {
 		raw, _, _ := auth.NewToken(32)
 		if err := a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
@@ -324,8 +409,8 @@ func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
 		}
 		link := a.Cfg.BaseURL + "/verify?token=" + raw
 		html := fmt.Sprintf(`<p>Click the link below to verify your email (valid for 24 hours):</p><p><a href="%s">%s</a></p>`, link, link)
-		_ = a.Mail.Send(email, "Verify your fondasi account", html, link)
+		a.sendMail(r.Context(), email, "Verify your fondasi account", html, link)
 	}
 	// always succeed to prevent enumeration
-	templates.VerifyResend("", true, u).Render(r.Context(), w)
+	templates.VerifyResend(nil, nil, "", true, u).Render(r.Context(), w)
 }

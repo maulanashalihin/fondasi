@@ -15,7 +15,10 @@ const SessionTTL = 30 * 24 * time.Hour
 type User struct {
 	ID    int64
 	Email string
+	Role  string
 }
+
+func (u *User) IsAdmin() bool { return u != nil && u.Role == "admin" }
 
 // Initial returns the first alphanumeric rune of the email, uppercased,
 // for the avatar circle ("?" fallback). Mirrors fondasi-rust DisplayUser.
@@ -40,5 +43,5 @@ func GetUserByToken(ctx context.Context, q *gen.Queries, raw string) (*User, err
 		q.DeleteSession(ctx, hash)
 		return nil, sql.ErrNoRows
 	}
-	return &User{ID: row.ID, Email: row.Email}, nil
+	return &User{ID: row.ID, Email: row.Email, Role: row.Role}, nil
 }

@@ -8,6 +8,14 @@ import (
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
+// val reads m[k] safely (nil map returns "").
+func val(m map[string]string, k string) string {
+	if m == nil {
+		return ""
+	}
+	return m[k]
+}
+
 // notesBase keeps the search query across pagination links.
 func notesBase(q string) string {
 	if q == "" {

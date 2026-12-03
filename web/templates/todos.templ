@@ -3,18 +3,18 @@ package templates
 import "github.com/maulanashalihin/fondasi/internal/auth"
 
 type TodoItem struct {
-	ID    int64
-	Title string
-	Done  bool
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	Done  bool   `json:"done"`
 }
 
 templ Todos(items []TodoItem, page, totalPages int, u *auth.User) {
 	@Layout("todos", "Your todo list.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">todos</h1>
-		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
+		<form hx-post="/todos" hx-target="#list" hx-swap="innerHTML" hx-indicator="#global-loading" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
 			@CSRFField()
-			<input class="rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="title" placeholder="new task..." required/>
-			<button class="rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0">add</button>
+			<input class="rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400" name="title" placeholder="new task..." required/>
+			<button class="rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0 dark:bg-white dark:text-black">add</button>
 		</form>
 		<div id="list" class="mt-4">
 			if len(items) == 0 {
@@ -30,7 +30,7 @@ templ Todos(items []TodoItem, page, totalPages int, u *auth.User) {
 templ TodoList(items []TodoItem) {
 	<ul class="flex flex-col gap-2">
 		for _, t := range items {
-			<li class="flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
+			<li class="flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-700 dark:bg-gray-900">
 				if t.Done {
 					<s class="flex-1">{ t.Title }</s>
 				} else {
@@ -39,14 +39,14 @@ templ TodoList(items []TodoItem) {
 				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
 					@CSRFField()
 					if t.Done {
-						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as not done">↩</button>
+						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" hx-indicator="#global-loading" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" title="mark as not done">↩</button>
 					} else {
-						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as done">✓</button>
+						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" hx-indicator="#global-loading" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" title="mark as done">✓</button>
 					}
 				</form>
 				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/delete" }>
 					@CSRFField()
-					<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
+					<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
 				</form>
 			</li>
 		}

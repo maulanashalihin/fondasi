@@ -33,6 +33,15 @@ type Config struct {
 	// Default on (Rails/Laravel behavior); ACCESS_LOG=false silences it.
 	AccessLog bool
 
+	// SlowQueryMs logs DB queries slower than this (ms). 0 = off.
+	// SLOW_QUERY_MS=100 is a sane prod default; dev stays quiet.
+	SlowQueryMs int64
+
+	// EnableJSONAPI serves JSON when Accept: application/json
+	// on list pages (todos/notes). Same handlers, no extra routes.
+	// ENABLE_JSON_API=true opts in (default off: HTML-first starter).
+	EnableJSONAPI bool
+
 	// email
 	EmailDriver string // log | smtp | resend | cloudflare
 	From        string
@@ -47,6 +56,19 @@ func get(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func getInt(k string, def int64) int64 {
+	v := strings.TrimSpace(os.Getenv(k))
+	if v == "" {
+		return def
+	}
+	var n int64
+	_, err := fmt.Sscanf(v, "%d", &n)
+	if err != nil {
+		return def
+	}
+	return n
 }
 
 func Load() Config {
@@ -66,19 +88,104 @@ func Load() Config {
 		RequireEmailVerification: getBool("REQUIRE_EMAIL_VERIFICATION", true),
 
 		AccessLog: getBool("ACCESS_LOG", true),
+
+		SlowQueryMs:   getInt("SLOW_QUERY_MS", 0),
+		EnableJSONAPI: getBool("ENABLE_JSON_API", false),
 	}
 }
 
 func (c Config) IsDev() bool { return c.Env != "prod" }
 
+// Problem is one misconfigured env var with its fix.
+type Problem struct {
+	Var  string
+	Got  string
+	Want string
+	Fix  string
+}
+
+// Problems collects every boot-blocking misconfiguration so Validate
+// can print them all at once instead of fail-one-fix-one.
+func (c Config) Problems() []Problem {
+	var out []Problem
+	add := func(p Problem) { out = append(out, p) }
+
+	switch c.EmailDriver {
+	case "log", "smtp", "resend", "cloudflare":
+	default:
+		add(Problem{
+			Var: "EMAIL_DRIVER", Got: c.EmailDriver,
+			Want: "log|smtp|resend|cloudflare",
+			Fix:  "EMAIL_DRIVER=log (dev) or smtp|resend|cloudflare (prod) — see .env.example",
+		})
+	}
+	switch c.EmailDriver {
+	case "smtp":
+		if c.SMTPURL == "" {
+			add(Problem{Var: "SMTP_URL", Got: "(empty)", Want: "smtp://user:pass@host:587", Fix: "SMTP_URL=smtp://user:pass@host:587 — see .env.example"})
+		}
+	case "resend":
+		if c.ResendKey == "" {
+			add(Problem{Var: "RESEND_API_KEY", Got: "(empty)", Want: "re_...", Fix: "RESEND_API_KEY=re_... from resend.com — see .env.example"})
+		}
+	case "cloudflare":
+		if c.CFToken == "" {
+			add(Problem{Var: "CF_API_TOKEN", Got: "(empty)", Want: "non-empty token", Fix: "CF_API_TOKEN=... + CF_ACCOUNT_ID=... — see .env.example"})
+		}
+		if c.CFAccountID == "" {
+			add(Problem{Var: "CF_ACCOUNT_ID", Got: "(empty)", Want: "non-empty account id", Fix: "CF_ACCOUNT_ID=... — see .env.example"})
+		}
+	}
+	if c.Env == "prod" && c.EmailDriver == "log" {
+		add(Problem{
+			Var: "EMAIL_DRIVER", Got: "log",
+			Want: "smtp|resend|cloudflare",
+			Fix:  "EMAIL_DRIVER=smtp|resend|cloudflare (prod drops mail with log; password resets go nowhere) — see .env.example",
+		})
+	}
+	if c.Env == "prod" && (c.BaseURL == "" || c.BaseURL == "http://localhost:8080") {
+		got := c.BaseURL
+		if got == "" {
+			got = "(empty)"
+		}
+		add(Problem{
+			Var: "BASE_URL", Got: got,
+			Want: "https://your-domain",
+			Fix:  "BASE_URL=https://example.com (used in email links) — see .env.example",
+		})
+	}
+	if strings.TrimSpace(c.Port) == "" {
+		add(Problem{Var: "PORT", Got: "(empty)", Want: "8080", Fix: "PORT=8080 — see .env.example"})
+	}
+	if strings.TrimSpace(c.DBPath) == "" {
+		add(Problem{Var: "DB_PATH", Got: "(empty)", Want: "./data/app.db", Fix: "DB_PATH=./data/app.db — see .env.example"})
+	}
+	if c.From != "" && !strings.Contains(c.From, "@") {
+		add(Problem{Var: "FROM_EMAIL", Got: c.From, Want: "you@example.com", Fix: "FROM_EMAIL=noreply@example.com — see .env.example"})
+	}
+	return out
+}
+
+// FormatProblems renders a copy-pasteable table for boot logs.
+func FormatProblems(ps []Problem) string {
+	var b strings.Builder
+	b.WriteString("refusing to boot: fix env then restart (see .env.example):\n")
+	b.WriteString("  VAR              GOT                  WANT                         FIX\n")
+	for _, p := range ps {
+		got := p.Got
+		if len(got) > 20 {
+			got = got[:20]
+		}
+		fmt.Fprintf(&b, "  %-16s %-20s %-28s %s\n", p.Var, got, p.Want, p.Fix)
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
 // Validate refuses to boot in footgun configurations instead of
 // failing silently in production (e.g. password resets going nowhere).
 func (c Config) Validate() error {
-	if c.Env == "prod" && c.EmailDriver == "log" {
-		return fmt.Errorf("refusing to boot: APP_ENV=prod with EMAIL_DRIVER=log drops all outgoing mail (password resets go nowhere) — set EMAIL_DRIVER to smtp, resend, or cloudflare")
-	}
-	if c.Env == "prod" && (c.BaseURL == "" || c.BaseURL == "http://localhost:8080") {
-		return fmt.Errorf("refusing to boot: APP_ENV=prod needs a real BASE_URL (https://your-domain), got %q", c.BaseURL)
+	if ps := c.Problems(); len(ps) > 0 {
+		return fmt.Errorf("%s", FormatProblems(ps))
 	}
 	return nil
 }

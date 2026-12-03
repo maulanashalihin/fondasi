@@ -12,22 +12,25 @@ Guidelines for AI coding agents working on this repository.
 ## Layout
 
 ```
-cmd/server/main.go        # entry: chi, middleware order, routes
-internal/config/          # env config (PORT, DB_PATH, BASE_URL, EMAIL_*)
-internal/db/              # open + migrate; gen/ = sqlc output (never edit by hand)
-internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf ctx
+cmd/server/main.go        # entry: chi, middleware order, routes + jobs.Start worker
+internal/config/          # env config + Problems()/FormatProblems() table on boot fail
+internal/db/              # open + migrate + Logged slow-query wrapper; gen/ = sqlc output (never edit by hand)
+internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf ctx, User{Role,IsAdmin}
 internal/flash/           # read-once flash cookie across redirects
 internal/mail/            # drivers: log | smtp | resend | cloudflare
+internal/validate/        # form shape: Errors, Required/IsEmail/MinLen, Register/Login/Todo/Note
+internal/jobs/            # async mail queue (SQLite jobs table, Start poller, RunOnce)
 internal/assets/          # prod hash manifest (Path/File/Immutable), plain fallback in dev
-internal/middleware/      # LoadUser, RequireAuth, Recoverer, Security, CacheStatic, RateLimit, RequestID+AccessLog, RequestID, AccessLog
-internal/handler/         # one file per domain: auth, todos, errors
-migrations/               # goose, format: -- +goose Up / -- +goose Down
-queries/                  # sqlc queries
+internal/middleware/      # LoadUser, RequireAuth, RequireRole(admin), Recoverer, Security, CacheStatic, RateLimit, RequestID+AccessLog
+internal/handler/         # one file per domain: auth, todos, errors + extras_test (health JSON, JSON API, remember, role, FTS)
+migrations/               # goose, format: -- +goose Up / -- +goose Down (triggers need StatementBegin/End)
+queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MATCH)
 schema.sql                # sqlc source schema
-web/templates/            # *.templ: layout, components, auth, todos, errors
-web/assets/               # SOURCE: input.css, app.js, favicon.svg (this is committed)
+web/templates/            # *.templ: layout, components (Field/FieldVal/TopError/ErrorFragment), auth, todos, errors
+web/assets/               # SOURCE: input.css, app.js (esbuild-Go entry, ESM ok), favicon.svg (committed)
 web/static/               # build OUTPUT (gitignored except .gitkeep)
 scripts/dev/              # Go dev lifecycle manager (below)
+scripts/backup/           # VACUUM INTO snapshot + prune + S3 hint; litestream.example.yml for replication
 ```
 
 ## Dev server
@@ -59,6 +62,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 ## Forms, CSRF, flash (required for every new page)
 
 - Every `method=POST` `<form>` MUST include `@CSRFField()` (nosurf is active in prod; without it → 400). Header-based `hx-post` buttons without a form are covered by the `X-CSRF-Token` meta+script — don't add anything manually.
+- Validation lives in `internal/validate/` (`Errors map[string]string`, `Required/IsEmail/MinLen/MaxLen`, `Register/LoginFormat/PasswordChange/Todo/Note`). Handlers validate shape first, then DB. Auth pages use `values map[string]string + errs map[string]string + top string` so input is preserved and errors show per-field via `@FieldVal` + `@TopError` (see `web/templates/auth.templ`). HTMX failures return `200 + @ErrorFragment(msg)`, never a bare 4xx (htmx ignores 4xx silently).
 - `Layout(title, desc, user, extraHead)`: new pages fill in `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` is `nil` unless the page needs extra head content.
 - Read-once messages: `flash.Set(w, "success"|"error"|"info", msg)` BEFORE redirect; rendered automatically via `FlashBanner` in Layout. Never pass messages via query params.
 
@@ -133,7 +137,13 @@ page the agent generates MUST meet this bar:
   todos CRUD→logout→wrong-password→forgot→reset + session revoke +
   validation errors + 404), prod CSRF `TestProdCSRF`, verify resend
   `TestVerifyResend` (incl. disabled mode), token purge
-  `TestPurgeExpired`, notes CRUD+search `TestNotesOps`, security headers +
+  `TestPurgeExpired`, notes CRUD+search `TestNotesOps` (FTS5 + instr fallback),
+  `TestFTS` (query builder), `TestHealthJSON` (status+queue_depth), `TestJSONAPI` +
+  `TestJSONMutations` (ENABLE_JSON_API list + create/validation),
+  `TestRememberMe` (24h vs 90d expiry), `TestRequireRole` + `TestAdminPage`
+  (user 403/admin 200 + stats), `TestEventsStream` (SSE headers + first event),
+  jobs `TestEnqueueAndRun` + poison-drop, `TestVacuumIntoAndGzip` (backup),
+  security headers +
   request-ID echo + `security.txt` in `routes_test.go`,
   flash roundtrip, asset manifest, rate limit, config validation,
   argon2id.
@@ -179,7 +189,10 @@ Same 6 steps every time. Example: CRUD posts.
   pieces (Field/Button/Flash/EmptyState/Pagination). Full page vs partial:
   distinct suffixes (`Todos` vs `TodoList`), never generic `List`.
 - CSS/JS: source lives only in `web/assets/`; `web/static/` is build
-  output — never edit by hand. air rebuilds automatically (pre_cmd
+  output — never edit by hand. `app.js` is the esbuild-Go entry (Go API,
+  no Node/npm): relative `import` resolves + minifies to `web/static/app.js`.
+  Vendor a lib by dropping its file under `web/assets/vendor/` and importing
+  it relatively. air rebuilds automatically (pre_cmd
   `generate`); `make gen` is only for non-watcher flows.
 - Production assets: `go run ./scripts/dev assets` (used by `make build` +
   Dockerfile) hashes `app.css`/`app.js`/`favicon.svg` → `manifest.json`;

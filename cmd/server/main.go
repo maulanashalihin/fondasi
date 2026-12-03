@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/maulanashalihin/fondasi/internal/db"
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
 	"github.com/maulanashalihin/fondasi/internal/handler"
+	"github.com/maulanashalihin/fondasi/internal/jobs"
 	"github.com/maulanashalihin/fondasi/internal/mail"
 	"github.com/maulanashalihin/fondasi/internal/middleware"
 )
@@ -21,7 +23,10 @@ import (
 func main() {
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
-		log.Fatal(err)
+		// Plain stderr (no log timestamp) so the VAR/GOT/WANT/FIX table stays readable.
+		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "see .env.example for all vars.")
+		os.Exit(1)
 	}
 	// Structured JSON logs in prod (request log carries request_id);
 	// human-readable text in dev.
@@ -52,7 +57,13 @@ func main() {
 		}
 	}
 
-	app := &handler.App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static"}
+	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", StartedAt: time.Now()}
+	sender := mail.New(cfg)
+	// Background jobs (mail) share the process: no Redis needed.
+	// Enqueue is in-request (fast INSERT); Start polls SQLite every second.
+	jobCtx, jobStop := context.WithCancel(context.Background())
+	defer jobStop()
+	go jobs.Start(jobCtx, sqldb, gen.New(sqldb), sender)
 	r := handler.Router(app)
 
 	// CSRF: on in prod, off in dev so curl/HTMX stay easy.
@@ -74,6 +85,7 @@ func main() {
 		}
 	}()
 	<-ctx.Done()
+	jobStop()
 	log.Println("shutdown...")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

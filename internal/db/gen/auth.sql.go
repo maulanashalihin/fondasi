@@ -128,24 +128,30 @@ func (q *Queries) GetReset(ctx context.Context, tokenHash string) (GetResetRow, 
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT u.id, u.email, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?
+SELECT u.id, u.email, u.role, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?
 `
 
 type GetSessionUserRow struct {
 	ID        int64     `json:"id"`
 	Email     string    `json:"email"`
+	Role      string    `json:"role"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSessionUserRow, error) {
 	row := q.db.QueryRowContext(ctx, getSessionUser, tokenHash)
 	var i GetSessionUserRow
-	err := row.Scan(&i.ID, &i.Email, &i.ExpiresAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.ExpiresAt,
+	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, email_verified_at FROM users WHERE email=?
+SELECT id, email, password_hash, email_verified_at, role FROM users WHERE email=?
 `
 
 type GetUserByEmailRow struct {
@@ -153,6 +159,7 @@ type GetUserByEmailRow struct {
 	Email           string       `json:"email"`
 	PasswordHash    string       `json:"password_hash"`
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
+	Role            string       `json:"role"`
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
@@ -163,6 +170,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.Email,
 		&i.PasswordHash,
 		&i.EmailVerifiedAt,
+		&i.Role,
 	)
 	return i, err
 }
