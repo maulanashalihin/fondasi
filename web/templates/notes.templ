@@ -10,16 +10,16 @@ type NoteItem struct {
 
 templ Notes(items []NoteItem, q string, page, totalPages int, u *auth.User) {
 	@Layout("notes", "Your searchable notes.", u, nil) {
-		<h1 class="text-xl font-bold">notes</h1>
+		<h1 class="text-2xl font-bold tracking-tight">notes</h1>
 		<form method="GET" action="/notes" class="mt-4 flex gap-2">
-			<input class="border p-2 flex-1" name="q" placeholder="search title or body..." value={ q }/>
-			<button class="border px-4">search</button>
+			<input class="rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="q" placeholder="search title or body..." value={ q }/>
+			<button class="rounded-lg border border-gray-300 bg-white px-4 min-h-[44px] shrink-0">search</button>
 		</form>
-		<form hx-post="/notes" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex gap-2">
+		<form hx-post="/notes" hx-target="#list" hx-swap="innerHTML" hx-on::after-request="this.reset()" class="mt-4 flex flex-col gap-2 sm:flex-row">
 			@CSRFField()
-			<input class="border p-2 flex-1" name="title" placeholder="new note title..." required/>
-			<input class="border p-2 flex-1" name="body" placeholder="body (optional)"/>
-			<button class="bg-black text-white px-4">add</button>
+			<input class="rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="title" placeholder="new note title..." required/>
+			<input class="rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="body" placeholder="body (optional)"/>
+			<button class="rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0">add</button>
 		</form>
 		<div id="list" class="mt-4">
 			if len(items) == 0 {
@@ -39,14 +39,14 @@ templ Notes(items []NoteItem, q string, page, totalPages int, u *auth.User) {
 templ NoteList(items []NoteItem) {
 	<ul class="flex flex-col gap-2">
 		for _, n := range items {
-			<li class="flex gap-2 items-center border bg-white p-2">
+			<li class="flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm">
 				<div class="flex-1">
 					<a class="underline" href={ "/notes/" + itoa(n.ID) + "/edit" }>{ n.Title }</a>
 					if n.Body != "" {
 						<p class="text-sm text-gray-600">{ n.Body }</p>
 					}
 				</div>
-				<button class="border px-2" hx-post={ "/notes/" + itoa(n.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
+				<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0" hx-post={ "/notes/" + itoa(n.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
 			</li>
 		}
 	</ul>
@@ -54,14 +54,14 @@ templ NoteList(items []NoteItem) {
 
 templ NoteEdit(n NoteItem, u *auth.User) {
 	@Layout("edit note", "Edit a note.", u, nil) {
-		<h1 class="text-xl font-bold">edit note</h1>
+		<h1 class="text-2xl font-bold tracking-tight">edit note</h1>
 		<form method="POST" action={ "/notes/" + itoa(n.ID) } class="mt-4 flex flex-col gap-2">
 			@CSRFField()
-			<input class="border p-2" name="title" value={ n.Title } required/>
-			<textarea class="border p-2" name="body" rows="6">{ n.Body }</textarea>
+			<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="title" value={ n.Title } required/>
+			<textarea class="rounded-lg border border-gray-300 bg-white p-2 text-base focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="body" rows="6">{ n.Body }</textarea>
 			<div class="flex gap-2">
-				<button class="bg-black text-white px-4 py-2">save</button>
-				<a class="border px-4 py-2 bg-white" href="/notes">cancel</a>
+				<button class="rounded-lg bg-black text-white px-4 min-h-[44px]">save</button>
+				<a class="rounded-lg border border-gray-300 bg-white px-4 min-h-[44px] inline-flex items-center" href="/notes">cancel</a>
 			</div>
 		</form>
 	}

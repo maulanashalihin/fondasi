@@ -4,7 +4,7 @@ import "github.com/maulanashalihin/fondasi/internal/auth"
 
 templ Register(err string, u *auth.User) {
 	@Layout("register", "Create a new account.", u, nil) {
-		<h1 class="text-xl font-bold">register</h1>
+		<h1 class="text-2xl font-bold tracking-tight">register</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
@@ -19,7 +19,7 @@ templ Register(err string, u *auth.User) {
 
 templ Login(err string, u *auth.User) {
 	@Layout("login", "Log in to your account.", u, nil) {
-		<h1 class="text-xl font-bold">login</h1>
+		<h1 class="text-2xl font-bold tracking-tight">login</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
@@ -35,7 +35,7 @@ templ Login(err string, u *auth.User) {
 
 templ Forgot(err string, sent bool, u *auth.User) {
 	@Layout("forgot", "Request a password reset link.", u, nil) {
-		<h1 class="text-xl font-bold">forgot password</h1>
+		<h1 class="text-2xl font-bold tracking-tight">forgot password</h1>
 		if sent {
 			<p class="mt-2 text-green-700">A reset link has been created if the email is registered. Check the server log (dev).</p>
 		} else {
@@ -53,7 +53,7 @@ templ Forgot(err string, sent bool, u *auth.User) {
 
 templ Reset(token string, err string, u *auth.User) {
 	@Layout("reset", "Choose a new password.", u, nil) {
-		<h1 class="text-xl font-bold">reset password</h1>
+		<h1 class="text-2xl font-bold tracking-tight">reset password</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 		}
@@ -68,7 +68,7 @@ templ Reset(token string, err string, u *auth.User) {
 
 templ Verify(err string, u *auth.User) {
 	@Layout("verify", "Verify your email address.", u, nil) {
-		<h1 class="text-xl font-bold">verify email</h1>
+		<h1 class="text-2xl font-bold tracking-tight">verify email</h1>
 		if err != "" {
 			<p class="mt-2 text-red-600">{ err }</p>
 			<p class="mt-2"><a class="underline" href="/verify-resend">send a new link</a></p>
@@ -78,7 +78,7 @@ templ Verify(err string, u *auth.User) {
 
 templ VerifyResend(err string, sent bool, u *auth.User) {
 	@Layout("resend verification", "Get a new verification link.", u, nil) {
-		<h1 class="text-xl font-bold">resend verification link</h1>
+		<h1 class="text-2xl font-bold tracking-tight">resend verification link</h1>
 		if sent {
 			<p class="mt-2 text-green-700">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
 		} else {

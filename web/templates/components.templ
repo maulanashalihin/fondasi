@@ -12,18 +12,18 @@ templ CSRFField() {
 templ Field(name, label, inputType, placeholder string) {
 	<label class="flex flex-col gap-1 text-sm">
 		<span class="font-medium">{ label }</span>
-		<input class="border p-2 bg-white" name={ name } type={ inputType } placeholder={ placeholder } required/>
+		<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name={ name } type={ inputType } placeholder={ placeholder } required/>
 	</label>
 }
 
 // Button submit utama.
 templ Button(label string) {
-	<button class="bg-black text-white p-2">{ label }</button>
+	<button class="rounded-lg bg-black text-white p-2 min-h-[44px]">{ label }</button>
 }
 
 // EmptyState for empty lists.
 templ EmptyState(text string) {
-	<p class="border border-dashed p-4 text-center text-gray-500">{ text }</p>
+	<p class="rounded-lg border border-dashed p-4 text-center text-gray-500">{ text }</p>
 }
 
 // Simple pagination (?page=N). Full reload so pages stay cacheable.
@@ -31,11 +31,11 @@ templ Pagination(page, totalPages int, basePath string) {
 	if totalPages > 1 {
 		<nav class="mt-4 flex gap-2 items-center">
 			if page > 1 {
-				<a class="border px-3 py-1 bg-white" href={ pageURL(basePath, page-1) }>‹ prev</a>
+				<a class="rounded-lg border border-gray-300 bg-white px-3 min-h-[44px] inline-flex items-center" href={ pageURL(basePath, page-1) }>‹ prev</a>
 			}
 			<span class="text-sm text-gray-600">page { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
 			if page < totalPages {
-				<a class="border px-3 py-1 bg-white" href={ pageURL(basePath, page+1) }>next ›</a>
+				<a class="rounded-lg border border-gray-300 bg-white px-3 min-h-[44px] inline-flex items-center" href={ pageURL(basePath, page+1) }>next ›</a>
 			}
 		</nav>
 	}

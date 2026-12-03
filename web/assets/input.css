@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Alpine dropdowns stay hidden until Alpine boots (no unstyled flash). */
+[x-cloak] {
+	display: none !important;
+}
+
 /* CSS sources are the templates in web/templates (*.templ; the generated
    *_templ.go next to them is Go code, not a source). Tailwind v4 also
    auto-scans the repo, so prose/code words would leak in as junk utilities

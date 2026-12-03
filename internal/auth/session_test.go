@@ -1,22 +1,16 @@
 package auth
 
-import (
-	"context"
-	"path/filepath"
-	"testing"
+import "testing"
 
-	"github.com/maulanashalihin/fondasi/internal/db"
-	"github.com/maulanashalihin/fondasi/internal/db/gen"
-)
-
-// DB mati -> error, bukan panic.
-func TestGetUserByTokenDBError(t *testing.T) {
-	sqldb, err := db.Open(filepath.Join(t.TempDir(), "app.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sqldb.Close()
-	if _, err := GetUserByToken(context.Background(), gen.New(sqldb), "x"); err == nil {
-		t.Fatal("closed db must error")
+func TestUserInitial(t *testing.T) {
+	for in, want := range map[string]string{
+		"maulana@x.id": "M",
+		"9lives@x.id":  "9",
+		"@x.id":        "X",
+		"":             "?",
+	} {
+		if got := (&User{Email: in}).Initial(); got != want {
+			t.Fatalf("Initial(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

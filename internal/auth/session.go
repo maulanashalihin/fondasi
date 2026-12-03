@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"time"
+	"unicode"
 
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
 )
@@ -14,6 +15,17 @@ const SessionTTL = 30 * 24 * time.Hour
 type User struct {
 	ID    int64
 	Email string
+}
+
+// Initial returns the first alphanumeric rune of the email, uppercased,
+// for the avatar circle ("?" fallback). Mirrors fondasi-rust DisplayUser.
+func (u *User) Initial() string {
+	for _, r := range u.Email {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			return string(unicode.ToUpper(r))
+		}
+	}
+	return "?"
 }
 
 // GetUserByToken resolves a session cookie to its user. Expired sessions
