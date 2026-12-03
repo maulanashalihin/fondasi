@@ -73,6 +73,13 @@ func (a *App) TodosToggle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "todo toggle failed", 500)
 		return
 	}
+	if r.Header.Get("HX-Request") == "true" {
+		rows, _ := a.Q.ListTodosPage(r.Context(), gen.ListTodosPageParams{
+			UserID: u.ID, Limit: todosPerPage, Offset: 0,
+		})
+		templates.TodoList(toPageItems(rows)).Render(r.Context(), w)
+		return
+	}
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 

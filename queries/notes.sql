@@ -5,10 +5,10 @@ SELECT id, title, body FROM notes WHERE user_id=? ORDER BY id DESC LIMIT ? OFFSE
 SELECT COUNT(*) FROM notes WHERE user_id=?;
 
 -- name: SearchNotesPage :many
-SELECT id, title, body FROM notes WHERE user_id=? AND (instr(title, ?) > 0 OR instr(body, ?) > 0) ORDER BY id DESC LIMIT ? OFFSET ?;
+SELECT id, title, body FROM notes WHERE user_id=? AND (instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0) ORDER BY id DESC LIMIT ? OFFSET ?;
 
 -- name: CountNotesSearch :one
-SELECT COUNT(*) FROM notes WHERE user_id=? AND (instr(title, ?) > 0 OR instr(body, ?) > 0);
+SELECT COUNT(*) FROM notes WHERE user_id=? AND (instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0);
 
 -- name: CreateNote :one
 INSERT INTO notes(user_id, title, body) VALUES(?,?,?) RETURNING id;

@@ -60,6 +60,17 @@ func TestNotesOps(t *testing.T) {
 	if s, body := get(t, c, srv.URL+"/notes?q=100%25"); s != 200 || !strings.Contains(body, "100%") {
 		t.Fatal("literal % must match the 100% note")
 	}
+	// case-insensitive: uppercase query finds mixed-case content
+	if s, body := get(t, c, srv.URL+"/notes?q=BELANJA"); s != 200 || !strings.Contains(body, "beli kopi") {
+		t.Fatal("search must be case-insensitive")
+	}
+	// htmx live search returns the partial only (no layout chrome)
+	if s, body := getHx(t, c, srv.URL+"/notes?q=belanja"); s != 200 || !strings.Contains(body, "beli kopi") || strings.Contains(body, "<html") {
+		t.Fatal("hx search must return partial")
+	}
+	if s, body := getHx(t, c, srv.URL+"/notes?q=zzz-no-such-note"); s != 200 || !strings.Contains(body, "No notes match your search") {
+		t.Fatal("hx search must render the no-match message")
+	}
 
 	// edit page + update
 	var id int64

@@ -39,12 +39,15 @@ templ TodoList(items []TodoItem) {
 				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
 					@CSRFField()
 					if t.Done {
-						<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as not done">↩</button>
+						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as not done">↩</button>
 					} else {
-						<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as done">✓</button>
+						<button hx-post={ "/todos/" + itoa(t.ID) + "/toggle" } hx-target="#list" hx-swap="innerHTML" class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px]" title="mark as done">✓</button>
 					}
 				</form>
-				<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
+				<form method="POST" action={ "/todos/" + itoa(t.ID) + "/delete" }>
+					@CSRFField()
+					<button class="rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none" hx-on:click="this.closest('li').remove()">x</button>
+				</form>
 			</li>
 		}
 	</ul>

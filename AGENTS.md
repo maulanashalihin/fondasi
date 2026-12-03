@@ -77,6 +77,21 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
   security-relevant validation in Alpine (validate server-side; Alpine
   is progressive enhancement only).
 
+## Rendering rule (full page vs partial)
+
+- **GET navigation always full-renders** (layout + body): search,
+  pagination, edit pages, and every direct URL visit. URLs must work
+  standalone — shareable, refresh-safe, no-JS.
+- **Live updates swap partials:** `hx-get` / `hx-post` + server checks
+  the `HX-Request` header → renders the `*List` template only, else the
+  full page. Same handler serves both — never a separate JSON endpoint.
+- **State in the URL stays in the URL:** interactive filters use
+  `hx-push-url="true"` so back-button/bookmark keep working.
+- **Forms keep `method` + `action`** (plain-POST fallback). htmx is an
+  enhancement, not the only path.
+- **Empty states live in the partial** (`NoteList`), not the page shell —
+  otherwise an hx swap wipes the message and shows a blank list.
+
 ## Testing
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
 - Auth E2E `TestAuthFlow` (register→unverified-block→verify→login→

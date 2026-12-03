@@ -52,6 +52,10 @@ func TestTodosOps(t *testing.T) {
 	if s, body := get(t, c, srv.URL+"/todos"); s != 200 || !strings.Contains(body, "↩") {
 		t.Fatal("done todo must show undo button")
 	}
+	// HTMX toggle returns the partial with flipped state (no full reload)
+	if s, body, _ := postForm(t, c, srv.URL+fmt.Sprintf("/todos/%d/toggle", id), nil, map[string]string{"HX-Request": "true"}); s != 200 || !strings.Contains(body, "✓") || strings.Contains(body, "<html") {
+		t.Fatal("hx toggle must return partial with flipped state")
+	}
 
 	// HTMX delete removes the row
 	if s, _, _ := postForm(t, c, srv.URL+fmt.Sprintf("/todos/%d/delete", id), nil, map[string]string{"HX-Request": "true"}); s != 200 {

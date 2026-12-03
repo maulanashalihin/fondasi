@@ -44,12 +44,18 @@ func (a *App) NotesPage(w http.ResponseWriter, r *http.Request) {
 	} else {
 		// instr() = literal substring, so % and _ in q match literally.
 		rows, _ := a.Q.SearchNotesPage(r.Context(), gen.SearchNotesPageParams{
-			UserID: u.ID, INSTR: q, INSTR_2: q, Limit: notesPerPage, Offset: offset,
+			UserID: u.ID, LOWER: q, LOWER_2: q, Limit: notesPerPage, Offset: offset,
 		})
 		total, _ = a.Q.CountNotesSearch(r.Context(), gen.CountNotesSearchParams{
-			UserID: u.ID, INSTR: q, INSTR_2: q,
+			UserID: u.ID, LOWER: q, LOWER_2: q,
 		})
 		items = toNoteItemsSearch(rows)
+	}
+	// htmx live search: swap only #list. Direct visits and no-JS submits
+	// get the full page (same handler, hx-request decides).
+	if r.Header.Get("HX-Request") == "true" {
+		templates.NoteList(items, q, len(items) == 0).Render(r.Context(), w)
+		return
 	}
 	templates.Notes(items, q, page, totalPages(total), u).Render(r.Context(), w)
 }
@@ -70,7 +76,7 @@ func (a *App) NotesCreate(w http.ResponseWriter, r *http.Request) {
 		rows, _ := a.Q.ListNotesPage(r.Context(), gen.ListNotesPageParams{
 			UserID: u.ID, Limit: notesPerPage, Offset: 0,
 		})
-		templates.NoteList(toNoteItems(rows)).Render(r.Context(), w)
+		templates.NoteList(toNoteItems(rows), "", false).Render(r.Context(), w)
 		return
 	}
 	http.Redirect(w, r, "/notes", http.StatusSeeOther)

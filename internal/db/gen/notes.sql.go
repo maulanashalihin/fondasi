@@ -21,17 +21,17 @@ func (q *Queries) CountNotes(ctx context.Context, userID int64) (int64, error) {
 }
 
 const countNotesSearch = `-- name: CountNotesSearch :one
-SELECT COUNT(*) FROM notes WHERE user_id=? AND (instr(title, ?) > 0 OR instr(body, ?) > 0)
+SELECT COUNT(*) FROM notes WHERE user_id=? AND (instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0)
 `
 
 type CountNotesSearchParams struct {
 	UserID  int64  `json:"user_id"`
-	INSTR   string `json:"INSTR"`
-	INSTR_2 string `json:"INSTR_2"`
+	LOWER   string `json:"LOWER"`
+	LOWER_2 string `json:"LOWER_2"`
 }
 
 func (q *Queries) CountNotesSearch(ctx context.Context, arg CountNotesSearchParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countNotesSearch, arg.UserID, arg.INSTR, arg.INSTR_2)
+	row := q.db.QueryRowContext(ctx, countNotesSearch, arg.UserID, arg.LOWER, arg.LOWER_2)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -130,13 +130,13 @@ func (q *Queries) ListNotesPage(ctx context.Context, arg ListNotesPageParams) ([
 }
 
 const searchNotesPage = `-- name: SearchNotesPage :many
-SELECT id, title, body FROM notes WHERE user_id=? AND (instr(title, ?) > 0 OR instr(body, ?) > 0) ORDER BY id DESC LIMIT ? OFFSET ?
+SELECT id, title, body FROM notes WHERE user_id=? AND (instr(lower(title), lower(?)) > 0 OR instr(lower(body), lower(?)) > 0) ORDER BY id DESC LIMIT ? OFFSET ?
 `
 
 type SearchNotesPageParams struct {
 	UserID  int64  `json:"user_id"`
-	INSTR   string `json:"INSTR"`
-	INSTR_2 string `json:"INSTR_2"`
+	LOWER   string `json:"LOWER"`
+	LOWER_2 string `json:"LOWER_2"`
 	Limit   int64  `json:"limit"`
 	Offset  int64  `json:"offset"`
 }
@@ -150,8 +150,8 @@ type SearchNotesPageRow struct {
 func (q *Queries) SearchNotesPage(ctx context.Context, arg SearchNotesPageParams) ([]SearchNotesPageRow, error) {
 	rows, err := q.db.QueryContext(ctx, searchNotesPage,
 		arg.UserID,
-		arg.INSTR,
-		arg.INSTR_2,
+		arg.LOWER,
+		arg.LOWER_2,
 		arg.Limit,
 		arg.Offset,
 	)
