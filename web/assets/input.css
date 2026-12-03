@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* CSS sources are the templates in web/templates (*.templ; the generated
+   *_templ.go next to them is Go code, not a source). Tailwind v4 also
+   auto-scans the repo, so prose/code words would leak in as junk utilities
+   (e.g. "table" from queries/, "lowercase" from internal/) — exclude
+   everything except the templates to keep `make css` output deterministic. */
+@source "../templates/**/*.templ";
+@source not "../../internal";
+@source not "../../scripts";
+@source not "../../queries";
+@source not "../../migrations";
+@source not "../static";
+@source not "../../.github";
+@source not "../../**/*.md";
+@source not "../../**/*.go";
+@source not "../../**/*.sql";
+@source not "../../**/*.toml";
+@source not "../../**/*.yml";
+@source not "../../**/*.yaml";
+@source not "../../**/*.txt";
+@source not "../../**/*.js";
+@source not "../../**/*.json";
+@source not "../../**/*.lock";
+@source not "../../**/*.mod";
+@source not "../../**/*.sum";
+
 @layer base {
 	/* Tailwind v4 preflight sets buttons to cursor:default.
 	   Restore the pointer affordance (disabled keeps default). */
