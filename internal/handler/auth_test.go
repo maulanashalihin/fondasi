@@ -3,15 +3,15 @@ package handler
 import (
 	"crypto/tls"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/justinas/nosurf"
-
 	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/maulanashalihin/fondasi/internal/config"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
 )
 
 func TestAuthFlow(t *testing.T) {
@@ -122,20 +122,43 @@ func TestAuthFlow(t *testing.T) {
 
 func TestProdCSRF(t *testing.T) {
 	app, _ := newTestApp(t)
-	csrf := nosurf.New(newTestRouter(app))
-	csrf.SetIsTLSFunc(func(r *http.Request) bool { return false })
-	csrf.SetFailureHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, "csrf fail", 400)
-	}))
-	srv := httptest.NewServer(csrf)
+	// Same construction as main() in prod: TLS server so the Secure
+	// cookie is stored and sent back by the client.
+	srv := httptest.NewTLSServer(middleware.CSRF(newTestRouter(app), true))
 	defer srv.Close()
-	c := newClient(true)
+	jar, _ := cookiejar.New(nil)
+	c := srv.Client()
+	c.Jar = jar
+	c.CheckRedirect = func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
+	origin := map[string]string{"Origin": srv.URL}
 
-	// without token -> 400
-	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"x@t.id"}, "password": {"password123"}}, map[string]string{"Origin": srv.URL}); s != 400 {
-		t.Fatalf("missing token must be 400, got %d", s)
+	// base cookie flags: HttpOnly + Secure + Path=/ + SameSite=Lax
+	req, _ := http.NewRequest("GET", srv.URL+"/register", nil)
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
 	}
-	// with token + origin -> 303
+	resp.Body.Close()
+	sc := resp.Header.Get("Set-Cookie")
+	for _, want := range []string{"csrf_token=", "HttpOnly", "Secure", "Path=/", "SameSite=Lax"} {
+		if !strings.Contains(sc, want) {
+			t.Fatalf("csrf cookie must contain %q, got %q", want, sc)
+		}
+	}
+
+	// every POST form without a token -> 400 (CSRF runs before auth,
+	// so authed routes need no session for this assertion)
+	for _, p := range []string{
+		"/register", "/login", "/logout", "/forgot", "/reset",
+		"/verify-resend", "/todos", "/todos/1/toggle", "/todos/1/delete",
+		"/notes", "/notes/1", "/notes/1/delete",
+	} {
+		if s, _, _ := postForm(t, c, srv.URL+p, url.Values{"email": {"x@t.id"}, "password": {"password123"}}, origin); s != 400 {
+			t.Fatalf("POST %s without token must be 400, got %d", p, s)
+		}
+	}
+
+	// with token + origin -> 303 (proves the Secure cookie round-trips over TLS)
 	_, body := get(t, c, srv.URL+"/register")
 	tok := body
 	start := strings.Index(tok, `name="csrf_token" value="`)
@@ -144,7 +167,7 @@ func TestProdCSRF(t *testing.T) {
 	}
 	tok = tok[start+len(`name="csrf_token" value="`):]
 	tok = tok[:strings.Index(tok, `"`)]
-	if s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"x@t.id"}, "password": {"password123"}, "csrf_token": {tok}}, map[string]string{"Origin": srv.URL}); s != 303 || h.Get("Location") != "/login" {
+	if s, _, h := postForm(t, c, srv.URL+"/register", url.Values{"email": {"x@t.id"}, "password": {"password123"}, "csrf_token": {tok}}, origin); s != 303 || h.Get("Location") != "/login" {
 		t.Fatalf("valid token must be 303, got %d", s)
 	}
 }

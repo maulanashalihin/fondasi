@@ -10,13 +10,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/justinas/nosurf"
-
 	"github.com/maulanashalihin/fondasi/internal/config"
 	"github.com/maulanashalihin/fondasi/internal/db"
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
 	"github.com/maulanashalihin/fondasi/internal/handler"
 	"github.com/maulanashalihin/fondasi/internal/mail"
+	"github.com/maulanashalihin/fondasi/internal/middleware"
 )
 
 func main() {
@@ -56,22 +55,11 @@ func main() {
 	app := &handler.App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static"}
 	r := handler.Router(app)
 
-	// CSRF: on in prod, off in dev so curl/HTMX stay easy
+	// CSRF: on in prod, off in dev so curl/HTMX stay easy.
+	// Cookie flags live in middleware.CSRF (HttpOnly/Secure/Lax/Path=/).
 	var h http.Handler = r
 	if cfg.Env == "prod" {
-		csrf := nosurf.New(r)
-		// Detect the real scheme: direct TLS, or X-Forwarded-Proto
-		// when behind a reverse proxy (Caddy/Nginx/Cloudflare).
-		csrf.SetIsTLSFunc(func(r *http.Request) bool {
-			if r.TLS != nil {
-				return true
-			}
-			return r.Header.Get("X-Forwarded-Proto") == "https"
-		})
-		csrf.SetFailureHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Error(w, "csrf fail", 400)
-		}))
-		h = csrf
+		h = middleware.CSRF(r, true)
 	}
 
 	addr := ":" + cfg.Port
