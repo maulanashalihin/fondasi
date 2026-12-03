@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"crypto/tls"
 	"net/http"
 	"net/http/cookiejar"
@@ -8,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/maulanashalihin/fondasi/internal/config"
@@ -276,5 +278,242 @@ func TestSecureCookieFollowsScheme(t *testing.T) {
 		if got != tc.wantSecure {
 			t.Fatalf("%s: secure=%v, want %v", tc.name, got, tc.wantSecure)
 		}
+	}
+}
+
+func mustExec(t *testing.T, app *App, q string) {
+	t.Helper()
+	if _, err := app.DB.Exec(q); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func registerAndVerify(t *testing.T, app *App, srvURL string, c *http.Client, email string) {
+	t.Helper()
+	if s, _, _ := postForm(t, c, srvURL+"/register", url.Values{"email": {email}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatalf("register %s: got %d", email, s)
+	}
+	loginTestUser(t, app, srvURL, c, email)
+}
+
+func TestRegisterDisplayName(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+
+	// >60 runes truncates to 60
+	long := strings.Repeat("n", 70)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"named@t.id"}, "password": {"password123"}, "name": {long}}, nil); s != 303 {
+		t.Fatalf("register with name: got %d", s)
+	}
+	var got string
+	if err := app.DB.QueryRow(`SELECT name FROM users WHERE email='named@t.id'`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if len([]rune(got)) != 60 {
+		t.Fatalf("name must truncate to 60 runes, got %d", len([]rune(got)))
+	}
+	// duplicate email -> friendly error, name preserved
+	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"named@t.id"}, "password": {"password123"}, "name": {"KeepMe"}}, nil); s != 200 || !strings.Contains(body, "email already taken") || !strings.Contains(body, "KeepMe") {
+		t.Fatalf("duplicate must 200 + keep name, got %d", s)
+	}
+	// validation error also preserves the name value
+	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"bad"}, "password": {"password123"}, "name": {"KeepMeToo"}}, nil); s != 200 || !strings.Contains(body, "KeepMeToo") {
+		t.Fatalf("invalid email must 200 + keep name, got %d", s)
+	}
+}
+
+func TestHandlerErrorPaths(t *testing.T) {
+	// sendMail falls back to sync send when enqueue fails
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	app.DB.Close()
+	app.sendMail(context.Background(), "a@t.id", "s", "<p>h</p>", "t")
+	if s, _ := get(t, newClient(true), srv.URL+"/healthz"); s != 503 {
+		t.Fatalf("closed db healthz must be 503, got %d", s)
+	}
+	req, _ := http.NewRequest("GET", srv.URL+"/healthz", nil)
+	req.Header.Set("Accept", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 503 || resp.Header.Get("Content-Type") != "application/json" {
+		t.Fatalf("closed db json healthz must be 503 json, got %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+
+	// plain /healthz without Accept -> "ok", no JSON
+	app2, srv2 := newTestApp(t)
+	defer srv2.Close()
+	if s, body := get(t, newClient(true), srv2.URL+"/healthz"); s != 200 || body != "ok" {
+		t.Fatalf("plain healthz must be 200 ok, got %d %q", s, body)
+	}
+
+	// StartedAt set + jobs table gone -> uptime present, no queue_depth
+	app2.StartedAt = time.Now().Add(-time.Hour)
+	mustExec(t, app2, `DROP TABLE jobs`)
+	if s, body := get(t, newClient(true), srv2.URL+"/healthz?format=json"); s != 200 || !strings.Contains(body, `"uptime"`) || strings.Contains(body, "queue_depth") {
+		t.Fatalf("jobs-down json health must have uptime sans depth, got %d %q", s, body)
+	}
+
+	// login shape error -> per-field message, no auth attempt
+	if s, body, _ := postForm(t, newClient(true), srv2.URL+"/login", url.Values{"email": {"not-an-email"}, "password": {"x"}}, nil); s != 200 || !strings.Contains(body, "email invalid") {
+		t.Fatalf("bad login shape must 200 + field error, got %d", s)
+	}
+
+	// forgot shape error
+	if s, body, _ := postForm(t, newClient(true), srv2.URL+"/forgot", url.Values{"email": {"not-an-email"}}, nil); s != 200 || !strings.Contains(body, "email invalid") {
+		t.Fatalf("bad forgot shape must 200 + field error, got %d", s)
+	}
+
+	// register insert-verification failure -> 500
+	app3, srv3 := newTestApp(t)
+	defer srv3.Close()
+	mustExec(t, app3, `DROP TABLE email_verifications`)
+	if s, _, _ := postForm(t, newClient(true), srv3.URL+"/register", url.Values{"email": {"v@t.id"}, "password": {"password123"}}, nil); s != 500 {
+		t.Fatalf("verification insert fail must be 500, got %d", s)
+	}
+
+	// register session-insert failure in no-verify mode -> 500
+	app4, srv4 := newTestApp(t)
+	defer srv4.Close()
+	app4.Cfg.RequireEmailVerification = false
+	mustExec(t, app4, `DROP TABLE sessions`)
+	if s, _, _ := postForm(t, newClient(true), srv4.URL+"/register", url.Values{"email": {"nv@t.id"}, "password": {"password123"}}, nil); s != 500 {
+		t.Fatalf("session insert fail must be 500, got %d", s)
+	}
+
+	// login session-insert failure -> 500
+	app5, srv5 := newTestApp(t)
+	defer srv5.Close()
+	c5 := newClient(true)
+	registerAndVerify(t, app5, srv5.URL, c5, "sessfail@t.id")
+	mustExec(t, app5, `DROP TABLE sessions`)
+	if s, _, _ := postForm(t, newClient(true), srv5.URL+"/login", url.Values{"email": {"sessfail@t.id"}, "password": {"password123"}}, nil); s != 500 {
+		t.Fatalf("login session insert fail must be 500, got %d", s)
+	}
+
+	// forgot create-reset failure -> 500
+	app6, srv6 := newTestApp(t)
+	defer srv6.Close()
+	c6 := newClient(true)
+	registerAndVerify(t, app6, srv6.URL, c6, "rstfail@t.id")
+	mustExec(t, app6, `DROP TABLE password_resets`)
+	if s, _, _ := postForm(t, newClient(true), srv6.URL+"/forgot", url.Values{"email": {"rstfail@t.id"}}, nil); s != 500 {
+		t.Fatalf("reset insert fail must be 500, got %d", s)
+	}
+
+	// reset update-password failure (trigger aborts the UPDATE) -> 500 + rollback
+	app7, srv7 := newTestApp(t)
+	defer srv7.Close()
+	c7 := newClient(true)
+	if s, _, _ := postForm(t, c7, srv7.URL+"/register", url.Values{"email": {"rst@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	vtok, vhash, _ := auth.NewToken(32)
+	var vuid int64
+	if err := app7.DB.QueryRow(`SELECT id FROM users WHERE email='rst@t.id'`).Scan(&vuid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app7.DB.Exec(`INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))`, vhash, vuid); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, app7, `CREATE TRIGGER no_upd BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'nope'); END`)
+	if s, _, _ := postForm(t, newClient(true), srv7.URL+"/reset", url.Values{"token": {vtok}, "password": {"newpassword123"}}, nil); s != 500 {
+		t.Fatalf("update-password fail must be 500, got %d", s)
+	}
+
+	// reset delete-sessions failure -> 500
+	app8, srv8 := newTestApp(t)
+	defer srv8.Close()
+	c8 := newClient(true)
+	registerAndVerify(t, app8, srv8.URL, c8, "rst2@t.id")
+	vtok2, vhash2, _ := auth.NewToken(32)
+	var vuid2 int64
+	if err := app8.DB.QueryRow(`SELECT id FROM users WHERE email='rst2@t.id'`).Scan(&vuid2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app8.DB.Exec(`INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))`, vhash2, vuid2); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, app8, `CREATE TRIGGER no_del BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, 'nope'); END`)
+	if s, _, _ := postForm(t, newClient(true), srv8.URL+"/reset", url.Values{"token": {vtok2}, "password": {"newpassword123"}}, nil); s != 500 {
+		t.Fatalf("delete-sessions fail must be 500, got %d", s)
+	}
+
+	// resend create-verification failure -> 500
+	app9, srv9 := newTestApp(t)
+	defer srv9.Close()
+	if s, _, _ := postForm(t, newClient(true), srv9.URL+"/register", url.Values{"email": {"rs@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	mustExec(t, app9, `DROP TABLE email_verifications`)
+	if s, _, _ := postForm(t, newClient(true), srv9.URL+"/verify-resend", url.Values{"email": {"rs@t.id"}}, nil); s != 500 {
+		t.Fatalf("resend insert fail must be 500, got %d", s)
+	}
+	// resend with bad shape never reaches the DB
+	if s, body, _ := postForm(t, newClient(true), srv9.URL+"/verify-resend", url.Values{"email": {"not-an-email"}}, nil); s != 200 || !strings.Contains(body, "email invalid") {
+		t.Fatalf("bad resend shape must 200 + field error, got %d", s)
+	}
+
+	// verify mark-verified failure (users gone) -> 500
+	app10, srv10 := newTestApp(t)
+	defer srv10.Close()
+	if s, _, _ := postForm(t, newClient(true), srv10.URL+"/register", url.Values{"email": {"vf@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	vtok3, vhash3, _ := auth.NewToken(32)
+	var vuid3 int64
+	if err := app10.DB.QueryRow(`SELECT id FROM users WHERE email='vf@t.id'`).Scan(&vuid3); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app10.DB.Exec(`INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'))`, vhash3, vuid3); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, app10, `CREATE TRIGGER no_vupd BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'nope'); END`)
+	if s, _ := get(t, newClient(true), srv10.URL+"/verify?token="+vtok3); s != 500 {
+		t.Fatalf("mark-verified fail must be 500, got %d", s)
+	}
+}
+
+func TestHandlerTxTriggerFailures(t *testing.T) {
+	// reset MarkResetUsed failure -> 500 + rollback
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"mru@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	vtok, vhash, _ := auth.NewToken(32)
+	var vuid int64
+	if err := app.DB.QueryRow(`SELECT id FROM users WHERE email='mru@t.id'`).Scan(&vuid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.DB.Exec(`INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))`, vhash, vuid); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, app, `CREATE TRIGGER no_used BEFORE UPDATE ON password_resets BEGIN SELECT RAISE(ABORT, 'nope'); END`)
+	if s, _, _ := postForm(t, newClient(true), srv.URL+"/reset", url.Values{"token": {vtok}, "password": {"newpassword123"}}, nil); s != 500 {
+		t.Fatalf("mark-reset-used fail must be 500, got %d", s)
+	}
+
+	// verify MarkEmailVerificationUsed failure -> 500 + rollback
+	app2, srv2 := newTestApp(t)
+	defer srv2.Close()
+	if s, _, _ := postForm(t, newClient(true), srv2.URL+"/register", url.Values{"email": {"meu@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	vtok2, vhash2, _ := auth.NewToken(32)
+	var vuid2 int64
+	if err := app2.DB.QueryRow(`SELECT id FROM users WHERE email='meu@t.id'`).Scan(&vuid2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app2.DB.Exec(`INSERT INTO email_verifications(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+24 hour'))`, vhash2, vuid2); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, app2, `CREATE TRIGGER no_vused BEFORE UPDATE ON email_verifications BEGIN SELECT RAISE(ABORT, 'nope'); END`)
+	if s, _ := get(t, newClient(true), srv2.URL+"/verify?token="+vtok2); s != 500 {
+		t.Fatalf("mark-verification-used fail must be 500, got %d", s)
 	}
 }

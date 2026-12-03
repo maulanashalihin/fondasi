@@ -56,10 +56,10 @@ func Register(email, password string) Errors {
 	e := Errors{}
 	if !Required(email) {
 		e.Add("email", "email required")
-	} else if !IsEmail(email) {
-		e.Add("email", "email invalid")
 	} else if !MaxLen(email, 254) {
 		e.Add("email", "email too long (max 254)")
+	} else if !IsEmail(email) {
+		e.Add("email", "email invalid")
 	}
 	if !Required(password) {
 		e.Add("password", "password required")

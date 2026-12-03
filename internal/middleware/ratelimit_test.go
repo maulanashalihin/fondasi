@@ -87,3 +87,24 @@ func TestSweepTriggered(t *testing.T) {
 		}
 	}
 }
+
+func TestRateLimitBareIPRemoteAddr(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := RateLimit(2)(next)
+	// RemoteAddr without port (unix socket style): SplitHostPort fails,
+	// whole string must be used as the key without crashing.
+	req := httptest.NewRequest("GET", "/login", nil)
+	req.RemoteAddr = "10.0.0.9"
+	for i := 0; i < 2; i++ {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatalf("req %d: got %d", i, w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("3rd req must be 429, got %d", w.Code)
+	}
+}

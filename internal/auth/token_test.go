@@ -68,6 +68,10 @@ func TestGetUserByTokenOK(t *testing.T) {
 	if err != nil || u.Email != "s@t.id" {
 		t.Fatalf("got %+v %v", u, err)
 	}
+	// unknown token: no row, surfaces the query error
+	if _, err := GetUserByToken(ctx, q, "nope-not-a-token"); err == nil {
+		t.Fatal("unknown token must error")
+	}
 	// kedaluwarsa: dihapus + dianggap logout
 	if _, err := sqldb.ExecContext(ctx, `UPDATE sessions SET expires_at=datetime('now','-1 hour')`); err != nil {
 		t.Fatal(err)

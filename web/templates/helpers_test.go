@@ -18,4 +18,13 @@ func TestHelpers(t *testing.T) {
 	if got := pageURL("/notes?q=x", 3); got != "/notes?q=x&page=3" {
 		t.Fatalf("pageURL with query: got %q", got)
 	}
+	if got := val(nil, "k"); got != "" {
+		t.Fatalf("val nil map: got %q", got)
+	}
+	if got := val(map[string]string{"a": "b"}, "k"); got != "" {
+		t.Fatalf("val missing key: got %q", got)
+	}
+	if got := val(map[string]string{"k": "v"}, "k"); got != "v" {
+		t.Fatalf("val present key: got %q", got)
+	}
 }

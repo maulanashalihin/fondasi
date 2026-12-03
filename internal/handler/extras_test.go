@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/maulanashalihin/fondasi/internal/middleware"
@@ -174,8 +175,9 @@ func TestAdminPage(t *testing.T) {
 }
 
 func TestEventsStream(t *testing.T) {
-	_, srv := newTestApp(t)
+	app, srv := newTestApp(t)
 	defer srv.Close()
+	app.StartedAt = time.Now().Add(-time.Hour)
 	client := &http.Client{}
 	req, _ := http.NewRequest("GET", srv.URL+"/events", nil)
 	resp, err := client.Do(req)
@@ -191,6 +193,33 @@ func TestEventsStream(t *testing.T) {
 	if n == 0 || !strings.Contains(string(buf[:n]), "queue_depth") {
 		t.Fatalf("first event must carry stats, got %q", string(buf[:n]))
 	}
+	if !strings.Contains(string(buf[:n]), `"uptime":`) || strings.Contains(string(buf[:n]), `"uptime":""`) {
+		t.Fatalf("event with StartedAt set must carry uptime, got %q", string(buf[:n]))
+	}
+	// second tick proves the 5s poller loop stays alive
+	time.Sleep(5100 * time.Millisecond)
+	buf2 := make([]byte, 4096)
+	n2, _ := resp.Body.Read(buf2)
+	if n2 == 0 || !strings.Contains(string(buf2[:n2]), "queue_depth") {
+		t.Fatalf("second tick must carry stats, got %q", string(buf2[:n2]))
+	}
+}
+
+func TestEventsStreamNoFlusher(t *testing.T) {
+	app, _ := newTestApp(t)
+	w := &noFlusher{ResponseWriter: httptest.NewRecorder()}
+	app.Events(w, httptest.NewRequest("GET", "/events", nil))
+	if w.Code() != http.StatusInternalServerError {
+		t.Fatalf("non-streaming writer must 500, got %d", w.Code())
+	}
+}
+
+type noFlusher struct {
+	http.ResponseWriter
+}
+
+func (n *noFlusher) Code() int {
+	return n.ResponseWriter.(*httptest.ResponseRecorder).Code
 }
 
 func TestJSONMutations(t *testing.T) {

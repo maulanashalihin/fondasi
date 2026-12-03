@@ -9,6 +9,7 @@ package handler
 // the same function main() uses, so tests can never drift from prod.
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -106,4 +107,41 @@ func getHx(t *testing.T, c *http.Client, url string) (int, string) {
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
 	return resp.StatusCode, string(b)
+}
+
+func postHx(t *testing.T, c *http.Client, url string, v url.Values) (int, string) {
+	t.Helper()
+	req, _ := http.NewRequest("POST", url, strings.NewReader(v.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(b)
+}
+
+func doJSON(t *testing.T, c *http.Client, method, url string, v url.Values) (int, map[string]any) {
+	t.Helper()
+	var body io.Reader
+	if v != nil {
+		body = strings.NewReader(v.Encode())
+	}
+	req, _ := http.NewRequest(method, url, body)
+	if v != nil {
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	}
+	req.Header.Set("Accept", "application/json")
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("bad json from %s %s: %v", method, url, err)
+	}
+	return resp.StatusCode, out
 }

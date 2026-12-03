@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestHashVerify(t *testing.T) {
 	h, err := Hash("password123")
@@ -25,5 +28,18 @@ func TestHashVerify(t *testing.T) {
 	}
 	if Verify("$argon2id$v=19$m=1,t=1,p=1$!!!$???", "password123") {
 		t.Fatal("base64 rusak harus gagal")
+	}
+}
+
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, fmt.Errorf("no entropy") }
+
+func TestRandFailureSurfaces(t *testing.T) {
+	if _, err := hashWith(errReader{}, "x"); err == nil {
+		t.Fatal("hash must surface rand failure")
+	}
+	if _, _, err := newTokenWith(errReader{}, 32); err == nil {
+		t.Fatal("new token must surface rand failure")
 	}
 }

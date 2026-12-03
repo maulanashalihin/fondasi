@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"io"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -21,8 +22,12 @@ var (
 
 // Hash returns PHC string: $argon2id$v=19$m=65536,t=3,p=2$salt$hash
 func Hash(password string) (string, error) {
+	return hashWith(rand.Reader, password)
+}
+
+func hashWith(r io.Reader, password string) (string, error) {
 	salt := make([]byte, SaltLen)
-	if _, err := rand.Read(salt); err != nil {
+	if _, err := io.ReadFull(r, salt); err != nil {
 		return "", err
 	}
 	hash := argon2.IDKey([]byte(password), salt, Time, Mem, Parallel, KeyLen)
@@ -56,8 +61,12 @@ func Verify(phc, password string) bool {
 }
 
 func NewToken(n int) (raw string, hash string, err error) {
+	return newTokenWith(rand.Reader, n)
+}
+
+func newTokenWith(r io.Reader, n int) (raw string, hash string, err error) {
 	b := make([]byte, n)
-	if _, err = rand.Read(b); err != nil {
+	if _, err = io.ReadFull(r, b); err != nil {
 		return "", "", err
 	}
 	raw = base64.RawURLEncoding.EncodeToString(b)

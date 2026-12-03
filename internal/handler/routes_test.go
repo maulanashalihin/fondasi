@@ -3,6 +3,7 @@ package handler
 import (
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -156,5 +157,19 @@ func TestStaticTraversalBlocked(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		t.Fatalf("control file must be 200, got %d", resp.StatusCode)
+	}
+}
+
+func TestAccessLogMiddlewareWired(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	app.Cfg.AccessLog = true
+	// rebuild router with the flag on: Router must include AccessLog
+	r := newTestRouter(app)
+	req := httptest.NewRequest("GET", "/healthz", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatalf("healthz with access log must be 200, got %d", w.Code)
 	}
 }

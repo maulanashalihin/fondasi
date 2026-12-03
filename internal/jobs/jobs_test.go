@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/db"
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
@@ -88,5 +89,42 @@ func TestRunOnceFailRetriesThenDrops(t *testing.T) {
 	}
 	if n, _ := q.CountJobs(ctx); n != 0 {
 		t.Fatalf("poison job must be dropped after 5 attempts, left %d", n)
+	}
+}
+
+func TestRunOnceBadPayloadAndUnknownKind(t *testing.T) {
+	q, sqldb, cleanup := newTestQ(t)
+	defer cleanup()
+	ctx := context.Background()
+	if _, err := sqldb.Exec(`INSERT INTO jobs(kind, payload) VALUES('mail','{bad json')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sqldb.Exec(`INSERT INTO jobs(kind, payload) VALUES('nope','{}')`); err != nil {
+		t.Fatal(err)
+	}
+	m := &fakeMail{}
+	if !RunOnce(ctx, sqldb, q, m) {
+		t.Fatal("bad payload must still claim + drop")
+	}
+	if !RunOnce(ctx, sqldb, q, m) {
+		t.Fatal("unknown kind must still claim + drop")
+	}
+	if n, _ := q.CountJobs(ctx); n != 0 {
+		t.Fatalf("both must be gone, left %d", n)
+	}
+}
+
+func TestStartPollsUntilCancel(t *testing.T) {
+	q, sqldb, cleanup := newTestQ(t)
+	defer cleanup()
+	if err := EnqueueMail(context.Background(), q, "a@t.id", "hi", "<p>h</p>", "t"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
+	defer cancel()
+	m := &fakeMail{}
+	Start(ctx, sqldb, q, m)
+	if m.sent != 1 {
+		t.Fatalf("poller must deliver once, got %d", m.sent)
 	}
 }

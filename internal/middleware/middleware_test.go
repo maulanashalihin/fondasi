@@ -50,6 +50,48 @@ func TestRequireAuth(t *testing.T) {
 	}
 }
 
+func TestRequireRole(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := RequireRole("admin")(next)
+	// anon -> login
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/admin", nil))
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("anon: got %d", w.Code)
+	}
+	withUser := func(u *auth.User) *http.Request {
+		r := httptest.NewRequest("GET", "/admin", nil)
+		return r.WithContext(context.WithValue(r.Context(), userKey, u))
+	}
+	// non-admin -> 403
+	w2 := httptest.NewRecorder()
+	h.ServeHTTP(w2, withUser(&auth.User{ID: 1, Email: "u@t.id", Role: "user"}))
+	if w2.Code != http.StatusForbidden {
+		t.Fatalf("user: got %d", w2.Code)
+	}
+	// admin passes
+	w3 := httptest.NewRecorder()
+	h.ServeHTTP(w3, withUser(&auth.User{ID: 1, Email: "a@t.id", Role: "admin"}))
+	if w3.Code != 200 {
+		t.Fatalf("admin: got %d", w3.Code)
+	}
+}
+
+func TestSecurityMinimal(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+	w := httptest.NewRecorder()
+	SecurityMinimal(next).ServeHTTP(w, httptest.NewRequest("GET", "/healthz", nil))
+	if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("X-Frame-Options") != "SAMEORIGIN" {
+		t.Fatalf("minimal headers missing: %v", w.Header())
+	}
+	if w.Header().Get("Content-Security-Policy") != "" {
+		t.Fatal("machine group must not carry CSP")
+	}
+	if w.Body.String() != "ok" {
+		t.Fatalf("must passthrough, got %q", w.Body.String())
+	}
+}
+
 func TestSecurityHeaders(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
 	w := httptest.NewRecorder()

@@ -146,3 +146,149 @@ func TestNoteBranches(t *testing.T) {
 		t.Fatalf("htmx create: got %d", s)
 	}
 }
+
+func TestFtsQuery(t *testing.T) {
+	if got := ftsQuery(""); got != "" {
+		t.Fatalf("empty must be empty, got %q", got)
+	}
+	if got := ftsQuery("!!!"); got != "" {
+		t.Fatalf("no-alnum must be empty, got %q", got)
+	}
+	if got := ftsQuery("kopi susu"); got != `"kopi"* AND "susu"*` {
+		t.Fatalf("basic join wrong: %q", got)
+	}
+	long := strings.Repeat("a", 150)
+	if got := ftsQuery(long); len(got) > 0 && strings.Contains(got, strings.Repeat("a", 101)) {
+		t.Fatalf("query must truncate past 100 chars: %q", got)
+	}
+	many := "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12"
+	if got := ftsQuery(many); strings.Count(got, " AND ") != 9 {
+		t.Fatalf("must cap at 10 tokens, got %q", got)
+	}
+	if got := ftsQuery("Road-Map 2024!"); got != `"road"* AND "map"* AND "2024"*` {
+		t.Fatalf("punct must split + lowercase: %q", got)
+	}
+}
+
+func TestNotesCoverage(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"ncov@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app, srv.URL, c, "ncov@t.id")
+
+	// fallback path: punctuation-only query forces instr() (no FTS tokens)
+	if s, _, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {"wow!!!"}, "body": {"x"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	if s, body := get(t, c, srv.URL+"/notes?q=%21%21%21"); s != 200 || !strings.Contains(body, "wow!!!") {
+		t.Fatalf("fallback search must match, got %d", s)
+	}
+
+	// body-too-long selects the body message (title valid)
+	if s, body, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {"ok"}, "body": {strings.Repeat("b", 6000)}}, nil); s != 400 || !strings.Contains(body, "body too long") {
+		t.Fatalf("long body must 400, got %d", s)
+	}
+	// HX validation error -> fragment
+	if s, body := postHx(t, c, srv.URL+"/notes", url.Values{"title": {""}}); s != 200 || !strings.Contains(body, "title required") {
+		t.Fatalf("hx invalid must 200 + fragment, got %d %q", s, body)
+	}
+
+	app.Cfg.EnableJSONAPI = true
+	// JSON page
+	if s, out := doJSON(t, c, "GET", srv.URL+"/notes", nil); s != 200 || out["data"] == nil {
+		t.Fatalf("json list must 200 + data, got %d %v", s, out)
+	}
+	// JSON 422 on create
+	if s, out := doJSON(t, c, "POST", srv.URL+"/notes", url.Values{"title": {""}}); s != 422 || out["error"] == nil {
+		t.Fatalf("json invalid create must 422, got %d %v", s, out)
+	}
+	// JSON create/update/delete success
+	if s, out := doJSON(t, c, "POST", srv.URL+"/notes", url.Values{"title": {"j"}, "body": {"b"}}); s != 201 || out["data"] == nil {
+		t.Fatalf("json create must 201, got %d %v", s, out)
+	}
+	var nid int64
+	if err := app.DB.QueryRow(`SELECT id FROM notes WHERE user_id=(SELECT id FROM users WHERE email='ncov@t.id') AND title='j'`).Scan(&nid); err != nil {
+		t.Fatal(err)
+	}
+	up := fmt.Sprintf("/notes/%d", nid)
+	if s, out := doJSON(t, c, "POST", srv.URL+up, url.Values{"title": {"j2"}, "body": {"b2"}}); s != 200 {
+		t.Fatalf("json update must 200, got %d %v", s, out)
+	}
+	// JSON 422 on update
+	if s, _ := doJSON(t, c, "POST", srv.URL+up, url.Values{"title": {""}}); s != 422 {
+		t.Fatalf("json invalid update must 422, got %d", s)
+	}
+	if s, _ := doJSON(t, c, "POST", srv.URL+up+"/delete", nil); s != 200 {
+		t.Fatalf("json delete must 200, got %d", s)
+	}
+	// JSON 500s on broken table
+	mustExec(t, app, `DROP TABLE notes`)
+	if s, _ := doJSON(t, c, "POST", srv.URL+"/notes", url.Values{"title": {"x"}}); s != 500 {
+		t.Fatalf("json create on dropped table must be 500, got %d", s)
+	}
+	if s, _ := doJSON(t, c, "POST", srv.URL+up, url.Values{"title": {"x"}}); s != 500 {
+		t.Fatalf("json update on dropped table must be 500, got %d", s)
+	}
+	if s, _ := doJSON(t, c, "POST", srv.URL+up+"/delete", nil); s != 500 {
+		t.Fatalf("json delete on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/notes", url.Values{"title": {"x"}}, nil); s != 500 {
+		t.Fatalf("create on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+up, url.Values{"title": {"x"}}, nil); s != 500 {
+		t.Fatalf("plain update on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+up+"/delete", nil, nil); s != 500 {
+		t.Fatalf("plain delete on dropped table must be 500, got %d", s)
+	}
+
+	// HX delete -> empty 200; plain delete keeps ?q= context; edit 404
+	app2, srv2 := newTestApp(t)
+	defer srv2.Close()
+	c2 := newClient(true)
+	if s, _, _ := postForm(t, c2, srv2.URL+"/register", url.Values{"email": {"ndel@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app2, srv2.URL, c2, "ndel@t.id")
+	if s, _, _ := postForm(t, c2, srv2.URL+"/notes", url.Values{"title": {"kopi"}, "body": {"tubruk"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var nid2 int64
+	if err := app2.DB.QueryRow(`SELECT id FROM notes WHERE user_id=(SELECT id FROM users WHERE email='ndel@t.id')`).Scan(&nid2); err != nil {
+		t.Fatal(err)
+	}
+	del2 := fmt.Sprintf("/notes/%d/delete", nid2)
+	if s, body := postHx(t, c2, srv2.URL+del2, nil); s != 200 || body != "" {
+		t.Fatalf("hx delete must be empty 200, got %d %q", s, body)
+	}
+	if s, _, _ := postForm(t, c2, srv2.URL+"/notes", url.Values{"title": {"teh"}, "body": {"manis"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var nid3 int64
+	if err := app2.DB.QueryRow(`SELECT id FROM notes WHERE user_id=(SELECT id FROM users WHERE email='ndel@t.id') AND title='teh'`).Scan(&nid3); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, h := postForm(t, c2, srv2.URL+fmt.Sprintf("/notes/%d/delete?q=kopi", nid3), nil, nil); s != 303 || h.Get("Location") != "/notes?q=kopi" {
+		t.Fatalf("delete must keep search context, got %d loc=%q", s, h.Get("Location"))
+	}
+	if s, _ := get(t, c2, srv2.URL+"/notes/999999/edit"); s != 404 {
+		t.Fatalf("missing note edit must be 404, got %d", s)
+	}
+	// validation error on update (plain) -> 400
+	if s, _, _ := postForm(t, c2, srv2.URL+"/notes", url.Values{"title": {"zz"}, "body": {"b"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var nid4 int64
+	if err := app2.DB.QueryRow(`SELECT id FROM notes WHERE user_id=(SELECT id FROM users WHERE email='ndel@t.id') AND title='zz'`).Scan(&nid4); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, _ := postForm(t, c2, srv2.URL+fmt.Sprintf("/notes/%d", nid4), url.Values{"title": {""}}, nil); s != 400 {
+		t.Fatalf("invalid update must be 400, got %d", s)
+	}
+	if s, body, _ := postForm(t, c2, srv2.URL+fmt.Sprintf("/notes/%d", nid4), url.Values{"title": {"ok"}, "body": {strings.Repeat("b", 6000)}}, nil); s != 400 || !strings.Contains(body, "body too long") {
+		t.Fatalf("long-body update must 400, got %d", s)
+	}
+}

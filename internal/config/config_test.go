@@ -118,3 +118,58 @@ func TestAccessLogDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestProblemsBranches(t *testing.T) {
+	base := Config{Env: "dev", Port: "8080", DBPath: "./data/app.db", BaseURL: "http://localhost:8081", EmailDriver: "log", From: "noreply@example.com"}
+	if ps := base.Problems(); len(ps) != 0 {
+		t.Fatalf("clean dev config must have no problems, got %v", ps)
+	}
+	// each driver without its keys
+	for _, c := range []Config{
+		{EmailDriver: "smtp"},
+		{EmailDriver: "resend"},
+		{EmailDriver: "cloudflare"},
+		{EmailDriver: "bogus"},
+	} {
+		c.Env, c.Port, c.DBPath, c.BaseURL, c.From = "dev", "8080", "./data/app.db", "http://localhost:8080", "noreply@example.com"
+		if ps := c.Problems(); len(ps) == 0 {
+			t.Fatalf("driver %q without keys must report problems", c.EmailDriver)
+		}
+	}
+	// smtp with URL is fine
+	ok := base
+	ok.EmailDriver, ok.SMTPURL = "smtp", "smtp://u:p@h:587"
+	if ps := ok.Problems(); len(ps) != 0 {
+		t.Fatalf("smtp with URL must be clean, got %v", ps)
+	}
+	// empty port/dbpath, bad from, prod localhost base, slow query parse
+	bad := base
+	bad.Port, bad.DBPath, bad.From = "  ", "", "not-an-email"
+	vars := map[string]bool{}
+	for _, p := range bad.Problems() {
+		vars[p.Var] = true
+	}
+	for _, want := range []string{"PORT", "DB_PATH", "FROM_EMAIL"} {
+		if !vars[want] {
+			t.Fatalf("must flag %s, got %v", want, vars)
+		}
+	}
+	prod := base
+	prod.Env, prod.BaseURL = "prod", "http://localhost:8080"
+	if ps := prod.Problems(); len(ps) == 0 {
+		t.Fatal("prod localhost base must be flagged")
+	}
+	prod.BaseURL = ""
+	if ps := prod.Problems(); len(ps) == 0 {
+		t.Fatal("prod empty base must be flagged")
+	}
+	withEnv(t, "SLOW_QUERY_MS", "100")
+	if got := Load().SlowQueryMs; got != 100 {
+		t.Fatalf("SLOW_QUERY_MS=100 must parse, got %d", got)
+	}
+	withEnv(t, "SLOW_QUERY_MS", "bogus")
+	if got := Load().SlowQueryMs; got != 0 {
+		t.Fatalf("bogus SLOW_QUERY_MS must default 0, got %d", got)
+	}
+	os.Unsetenv("SLOW_QUERY_MS")
+}

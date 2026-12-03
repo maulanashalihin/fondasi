@@ -116,3 +116,62 @@ func TestTodoBranches(t *testing.T) {
 		t.Fatalf("toggle missing: got %d", s)
 	}
 }
+
+func TestTodosCoverage(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"cov@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app, srv.URL, c, "cov@t.id")
+
+	// HX validation error -> swappable fragment, not bare 4xx
+	if s, body := postHx(t, c, srv.URL+"/todos", url.Values{"title": {""}}); s != 200 || !strings.Contains(body, "title required") {
+		t.Fatalf("hx invalid must 200 + fragment, got %d %q", s, body)
+	}
+
+	// create one for toggle/delete paths
+	if s, _, _ := postForm(t, c, srv.URL+"/todos", url.Values{"title": {"one"}}, nil); s != 303 {
+		t.Fatal("create")
+	}
+	var id int64
+	if err := app.DB.QueryRow(`SELECT id FROM todos WHERE user_id=(SELECT id FROM users WHERE email='cov@t.id')`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	toggle := fmt.Sprintf("/todos/%d/toggle", id)
+	del := fmt.Sprintf("/todos/%d/delete", id)
+
+	// JSON API: toggle + delete success
+	app.Cfg.EnableJSONAPI = true
+	if s, out := doJSON(t, c, "POST", srv.URL+toggle, nil); s != 200 || out["data"] == nil {
+		t.Fatalf("json toggle must 200 + data, got %d %v", s, out)
+	}
+	if s, out := doJSON(t, c, "POST", srv.URL+del, nil); s != 200 {
+		t.Fatalf("json delete must 200, got %d %v", s, out)
+	}
+
+	// error paths: table gone -> plain 500 and JSON 500
+	mustExec(t, app, `DROP TABLE todos`)
+	if s, _ := postHx(t, c, srv.URL+"/todos", url.Values{"title": {"x"}}); s != 500 {
+		t.Fatalf("hx create on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/todos", url.Values{"title": {"x"}}, nil); s != 500 {
+		t.Fatalf("create on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+"/todos", url.Values{"title": {"x"}}, map[string]string{"Accept": "application/json"}); s != 500 {
+		t.Fatalf("json create on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+toggle, nil, nil); s != 500 {
+		t.Fatalf("toggle on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+toggle, nil, map[string]string{"Accept": "application/json"}); s != 500 {
+		t.Fatalf("json toggle on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+del, nil, nil); s != 500 {
+		t.Fatalf("delete on dropped table must be 500, got %d", s)
+	}
+	if s, _, _ := postForm(t, c, srv.URL+del, nil, map[string]string{"Accept": "application/json"}); s != 500 {
+		t.Fatalf("json delete on dropped table must be 500, got %d", s)
+	}
+}
