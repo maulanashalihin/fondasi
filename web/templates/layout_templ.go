@@ -149,7 +149,7 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 			return templ_7745c5c3_Err
 		}
 		if title == "todos" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/todos\" aria-current=\"page\" class=\"inline-flex min-h-[44px] items-center rounded-lg bg-gray-100 px-2 text-sm font-medium text-gray-900 dark:bg-gray-800 dark:text-white\">todos</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/todos\" aria-current=\"page\" class=\"relative inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-gray-900 after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-gray-900 dark:text-white dark:after:bg-white\">todos</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -160,7 +160,7 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 			}
 		}
 		if title == "notes" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<a href=\"/notes\" aria-current=\"page\" class=\"inline-flex min-h-[44px] items-center rounded-lg bg-gray-100 px-2 text-sm font-medium text-gray-900 dark:bg-gray-800 dark:text-white\">notes</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<a href=\"/notes\" aria-current=\"page\" class=\"relative inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-gray-900 after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-gray-900 dark:text-white dark:after:bg-white\">notes</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -172,7 +172,7 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 		}
 		if u != nil && u.IsAdmin() {
 			if title == "admin" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<a href=\"/admin\" aria-current=\"page\" class=\"inline-flex min-h-[44px] items-center rounded-lg bg-gray-100 px-2 text-sm font-medium text-gray-900 dark:bg-gray-800 dark:text-white\">admin</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<a href=\"/admin\" aria-current=\"page\" class=\"relative inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-gray-900 after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:rounded-full after:bg-gray-900 dark:text-white dark:after:bg-white\">admin</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
