@@ -192,10 +192,12 @@ Same 6 steps every time. Example: CRUD posts.
   output — never edit by hand. `app.js` is the esbuild-Go entry (Go API,
   no Node/npm): relative `import` resolves + minifies to `web/static/app.js`.
   Vendor a lib by dropping its file under `web/assets/vendor/` and importing
-  it relatively. air rebuilds automatically (pre_cmd
+  it relatively. `theme.js` is copied plain (sync pre-paint, no defer) and
+  drives the `#theme-toggle` button (`localStorage fondasi-theme`, else OS).
+  air rebuilds automatically (pre_cmd
   `generate`); `make gen` is only for non-watcher flows.
 - Production assets: `go run ./scripts/dev assets` (used by `make build` +
-  Dockerfile) hashes `app.css`/`app.js`/`favicon.svg` → `manifest.json`;
+  Dockerfile) hashes `app.css`/`app.js`/`theme.js`/`favicon.svg` → `manifest.json`;
   templates use `assets.Path()` so output is plain (dev) or hashed (prod).
   `web/static/*` is build output — don't commit it. Cache: hashed files
   immutable 1yr; everything else `no-store` (dev never caches).

@@ -48,6 +48,9 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	if err := os.WriteFile(filepath.Join(staticDir, "app.js"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(staticDir, "theme.js"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(staticDir, "favicon.svg"), []byte("<svg></svg>"), 0o644); err != nil {
 		t.Fatal(err)
 	}

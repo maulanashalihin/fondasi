@@ -213,3 +213,17 @@ func TestJSONMutations(t *testing.T) {
 		t.Fatalf("json note create: %d %s", s, body)
 	}
 }
+
+func TestThemeToggle(t *testing.T) {
+	_, srv := newTestApp(t)
+	defer srv.Close()
+	s, body := get(t, newClient(true), srv.URL+"/")
+	if s != 200 {
+		t.Fatalf("home: got %d", s)
+	}
+	for _, want := range []string{`theme.js`, `id="theme-toggle"`, `aria-label="toggle dark mode"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("home must contain %q", want)
+		}
+	}
+}

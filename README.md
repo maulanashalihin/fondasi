@@ -180,7 +180,7 @@ Everything below works out of the box and is covered by tests:
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages (dismissible)
 - Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
 - Type-safe `templ` templates + shared components (Field/FieldVal/TopError/ErrorFragment/Button/Flash/EmptyState/Pagination), 404/500 pages
-- Tailwind CSS via CLI (system dark-mode via `dark:`), hashed `manifest.json` assets + immutable cache for prod, plain names in dev
+- Tailwind CSS via CLI (dark mode: toggle `#theme-toggle`, persisted `fondasi-theme`, else OS), hashed `manifest.json` assets + immutable cache for prod, plain names in dev
 - Security headers (CSP, nosniff, framing, referrer) + graceful shutdown + `X-Request-ID` echo
 - Observability: `/healthz` (+ `?format=json` / `Accept: application/json` with `queue_depth`), `SLOW_QUERY_MS` slow-query log, JSON access log in prod
 - JSON API opt-in (`ENABLE_JSON_API`, same handlers: list + mutations return JSON on `Accept: application/json`)

@@ -223,7 +223,7 @@ func cmdGenerate() int {
 		fmt.Println("esbuild:", err)
 		return 1
 	}
-	for _, f := range []string{"favicon.svg"} {
+	for _, f := range []string{"favicon.svg", "theme.js"} {
 		b, err := os.ReadFile(filepath.Join(rootDir, "web", "assets", f))
 		if err != nil {
 			fmt.Println("assets:", err)
@@ -279,7 +279,7 @@ func bundleJS() error {
 	return nil
 }
 
-// cmdAssets: generate + hash app.css/app.js/favicon.svg -> manifest.json.
+// cmdAssets: generate + hash app.css/app.js/theme.js/favicon.svg -> manifest.json.
 // ONLY for production builds (make build / Dockerfile). Dev uses plain names.
 func cmdAssets() int {
 	// drop stale hashed outputs from previous builds (unreferenced files
@@ -296,7 +296,7 @@ func cmdAssets() int {
 	}
 	staticDir := filepath.Join(rootDir, "web", "static")
 	manifest := map[string]string{}
-	for _, f := range []string{"app.css", "app.js", "favicon.svg"} {
+	for _, f := range []string{"app.css", "app.js", "theme.js", "favicon.svg"} {
 		b, err := os.ReadFile(filepath.Join(staticDir, f))
 		if err != nil {
 			fmt.Println("assets:", err)
