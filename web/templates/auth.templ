@@ -28,7 +28,7 @@ templ Login(values map[string]string, errs map[string]string, top string, u *aut
 			@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
 			@FieldVal("password", "password", "password", "••••••••", "", val(errs, "password"))
 			<label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-				<input type="checkbox" name="remember" value="1" checked class="h-4 w-4 rounded border-gray-300"/>
+				<input type="checkbox" name="remember" value="1" checked class="h-4 w-4 rounded border-gray-300 accent-gray-900 dark:accent-white"/>
 				<span>remember me (90 days)</span>
 			</label>
 			@Button("sign in")
@@ -41,7 +41,7 @@ templ Forgot(values map[string]string, errs map[string]string, top string, sent 
 	@Layout("forgot", "Request a password reset link.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">forgot password</h1>
 		if sent {
-			<p class="mt-2 text-green-700">A reset link has been created if the email is registered. Check the server log (dev).</p>
+			<p class="mt-2 text-green-700 dark:text-green-400">A reset link has been created if the email is registered. Check the server log (dev).</p>
 		} else {
 			@TopError(top)
 			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
@@ -70,7 +70,7 @@ templ Verify(err string, u *auth.User) {
 	@Layout("verify", "Verify your email address.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">verify email</h1>
 		if err != "" {
-			<p class="mt-2 text-red-600">{ err }</p>
+			<p class="mt-2 text-red-600 dark:text-red-400">{ err }</p>
 			<p class="mt-2"><a class="underline" href="/verify-resend">send a new link</a></p>
 		}
 	}
@@ -80,7 +80,7 @@ templ VerifyResend(values map[string]string, errs map[string]string, top string,
 	@Layout("resend verification", "Get a new verification link.", u, nil) {
 		<h1 class="text-2xl font-bold tracking-tight">resend verification link</h1>
 		if sent {
-			<p class="mt-2 text-green-700">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
+			<p class="mt-2 text-green-700 dark:text-green-400">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
 		} else {
 			@TopError(top)
 			<form method="POST" action="/verify-resend" class="mt-4 flex flex-col gap-2 max-w-sm">

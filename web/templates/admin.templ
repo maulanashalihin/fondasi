@@ -22,7 +22,7 @@ templ Admin(users []AdminUser, totalUsers, queueDepth int64, u *auth.User) {
 					if x.Verified {
 						<span class="text-xs text-green-700 dark:text-green-400">verified</span>
 					} else {
-						<span class="text-xs text-gray-500">unverified</span>
+						<span class="text-xs text-gray-500 dark:text-gray-400">unverified</span>
 					}
 				</li>
 			}

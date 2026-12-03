@@ -144,7 +144,7 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</head><body class=\"min-h-screen bg-gray-50 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100\"><a href=\"#main\" class=\"sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium\">skip to content</a><div id=\"global-loading\" class=\"htmx-indicator pointer-events-none fixed left-1/2 top-3 z-50 -translate-x-1/2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 shadow\" role=\"status\">loading…</div><header class=\"sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90\"><nav class=\"mx-auto flex max-w-3xl items-center gap-x-1 px-4 py-2 sm:gap-x-2 sm:px-6\"><a href=\"/\" class=\"inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold tracking-tight dark:text-white\">fondasi</a> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</head><body class=\"min-h-screen bg-gray-50 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100\"><a href=\"#main\" class=\"sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-gray-900 dark:focus:bg-gray-900 dark:focus:text-white dark:focus:ring-1 dark:focus:ring-gray-700\">skip to content</a><div id=\"global-loading\" class=\"htmx-indicator pointer-events-none fixed left-1/2 top-3 z-50 -translate-x-1/2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 shadow dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300\" role=\"status\">loading…</div><header class=\"sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90\"><nav class=\"mx-auto flex max-w-3xl items-center gap-x-1 px-4 py-2 sm:gap-x-2 sm:px-6\"><a href=\"/\" class=\"inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold tracking-tight dark:text-white\">fondasi</a> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -188,14 +188,14 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 			return templ_7745c5c3_Err
 		}
 		if u != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<button @click=\"open = !open\" class=\"flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-gray-100 dark:hover:bg-gray-800\" aria-haspopup=\"menu\" :aria-expanded=\"open.toString()\"><span class=\"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gray-900 text-xs font-bold text-white\" aria-hidden=\"true\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<button @click=\"open = !open\" class=\"flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-gray-100 dark:hover:bg-gray-800\" aria-haspopup=\"menu\" :aria-expanded=\"open.toString()\"><span class=\"grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gray-900 text-xs font-bold text-white dark:bg-white dark:text-black\" aria-hidden=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(u.Initial())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 60, Col: 149}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 60, Col: 179}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {
@@ -227,14 +227,14 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</p><p class=\"truncate text-xs text-gray-500\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</p><p class=\"truncate text-xs text-gray-500 dark:text-gray-400\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(u.Email)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 65, Col: 217}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 65, Col: 236}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -248,7 +248,7 @@ func Layout(title, desc string, u *auth.User, extraHead templ.Component) templ.C
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<button class=\"flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm text-gray-700 hover:bg-gray-100\" role=\"menuitem\">logout</button></form></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<button class=\"flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800\" role=\"menuitem\">logout</button></form></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -301,14 +301,14 @@ func FlashBanner(f *flash.Flash) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if f.Kind == "success" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 shadow-lg dark:border-gray-700 dark:bg-gray-900\" role=\"status\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-600 text-sm font-bold text-white\" aria-hidden=\"true\">✓</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 dark:border-gray-700 dark:bg-gray-900\" role=\"status\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-600 text-sm font-bold text-white\" aria-hidden=\"true\">✓</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(f.Msg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 90, Col: 378}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 90, Col: 368}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 				if templ_7745c5c3_Err != nil {
@@ -319,14 +319,14 @@ func FlashBanner(f *flash.Flash) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else if f.Kind == "error" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 shadow-lg dark:border-gray-700 dark:bg-gray-900\" role=\"alert\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-600 text-sm font-bold text-white\" aria-hidden=\"true\">!</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 dark:border-gray-700 dark:bg-gray-900\" role=\"alert\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-600 text-sm font-bold text-white\" aria-hidden=\"true\">!</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var15 string
 				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(f.Msg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 92, Col: 373}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 92, Col: 363}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 				if templ_7745c5c3_Err != nil {
@@ -337,14 +337,14 @@ func FlashBanner(f *flash.Flash) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 shadow-lg dark:border-gray-700 dark:bg-gray-900\" role=\"status\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gray-900 text-sm font-bold text-white dark:bg-white dark:text-black\" aria-hidden=\"true\">i</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"flex items-center gap-3 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-2 dark:border-gray-700 dark:bg-gray-900\" role=\"status\"><span class=\"grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gray-900 text-sm font-bold text-white dark:bg-white dark:text-black\" aria-hidden=\"true\">i</span><p class=\"flex-1 text-sm font-medium text-gray-900 dark:text-gray-100\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(f.Msg)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 94, Col: 405}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/layout.templ`, Line: 94, Col: 395}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
@@ -419,7 +419,7 @@ func Home(u *auth.User) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<button class=\"rounded-lg border border-gray-300 bg-white px-3 min-h-[44px]\">logout</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<button class=\"rounded-lg border border-gray-300 bg-white px-3 min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\">logout</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

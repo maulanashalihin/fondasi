@@ -22,7 +22,7 @@ templ FieldVal(name, label, inputType, placeholder, value, errMsg string) {
 	<label class="flex flex-col gap-1 text-sm">
 		<span class="font-medium">{ label }</span>
 		if errMsg != "" {
-			<input aria-invalid="true" class="rounded-lg border border-red-500 bg-white p-2 text-base min-h-[44px] focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-600/20" name={ name } type={ inputType } placeholder={ placeholder } value={ value } required/>
+			<input aria-invalid="true" class="rounded-lg border border-red-500 bg-white p-2 text-base min-h-[44px] focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-600/20 dark:border-red-500 dark:bg-gray-900 dark:text-gray-100" name={ name } type={ inputType } placeholder={ placeholder } value={ value } required/>
 			<span class="mt-1 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"></circle><path stroke-linecap="round" d="M8 5v3.5"></path><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"></circle></svg><span>{ errMsg }</span></span>
 		} else {
 			<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name={ name } type={ inputType } placeholder={ placeholder } value={ value } required/>
