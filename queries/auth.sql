@@ -1,14 +1,14 @@
 -- name: CreateUser :one
-INSERT INTO users(email, password_hash) VALUES(?,?) RETURNING id, email;
+INSERT INTO users(email, name, password_hash) VALUES(?,?,?) RETURNING id, email;
 
 -- name: GetUserByEmail :one
-SELECT id, email, password_hash, email_verified_at, role FROM users WHERE email=?;
+SELECT id, email, name, password_hash, email_verified_at, role FROM users WHERE email=?;
 
 -- name: CreateSession :exec
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?,?,?);
 
 -- name: GetSessionUser :one
-SELECT u.id, u.email, u.role, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?;
+SELECT u.id, u.email, u.name, u.role, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?;
 
 -- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash=?;

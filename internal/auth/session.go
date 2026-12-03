@@ -15,15 +15,31 @@ const SessionTTL = 30 * 24 * time.Hour
 type User struct {
 	ID    int64
 	Email string
+	Name  string
 	Role  string
 }
 
 func (u *User) IsAdmin() bool { return u != nil && u.Role == "admin" }
 
-// Initial returns the first alphanumeric rune of the email, uppercased,
-// for the avatar circle ("?" fallback). Mirrors fondasi-rust DisplayUser.
+// Display returns the user's name, or the email when unnamed.
+func (u *User) Display() string {
+	if u == nil {
+		return ""
+	}
+	if u.Name != "" {
+		return u.Name
+	}
+	return u.Email
+}
+
+// Initial returns the first alphanumeric rune of the display name,
+// uppercased, for the avatar circle ("?" fallback). Mirrors fondasi-rust DisplayUser.
 func (u *User) Initial() string {
-	for _, r := range u.Email {
+	s := u.Email
+	if u != nil && u.Name != "" {
+		s = u.Name
+	}
+	for _, r := range s {
 		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
 			return string(unicode.ToUpper(r))
 		}
@@ -43,5 +59,5 @@ func GetUserByToken(ctx context.Context, q *gen.Queries, raw string) (*User, err
 		q.DeleteSession(ctx, hash)
 		return nil, sql.ErrNoRows
 	}
-	return &User{ID: row.ID, Email: row.Email, Role: row.Role}, nil
+	return &User{ID: row.ID, Email: row.Email, Name: row.Name, Role: row.Role}, nil
 }

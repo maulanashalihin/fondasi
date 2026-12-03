@@ -55,11 +55,12 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users(email, password_hash) VALUES(?,?) RETURNING id, email
+INSERT INTO users(email, name, password_hash) VALUES(?,?,?) RETURNING id, email
 `
 
 type CreateUserParams struct {
 	Email        string `json:"email"`
+	Name         string `json:"name"`
 	PasswordHash string `json:"password_hash"`
 }
 
@@ -69,7 +70,7 @@ type CreateUserRow struct {
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
-	row := q.db.QueryRowContext(ctx, createUser, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRowContext(ctx, createUser, arg.Email, arg.Name, arg.PasswordHash)
 	var i CreateUserRow
 	err := row.Scan(&i.ID, &i.Email)
 	return i, err
@@ -128,12 +129,13 @@ func (q *Queries) GetReset(ctx context.Context, tokenHash string) (GetResetRow, 
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT u.id, u.email, u.role, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?
+SELECT u.id, u.email, u.name, u.role, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?
 `
 
 type GetSessionUserRow struct {
 	ID        int64     `json:"id"`
 	Email     string    `json:"email"`
+	Name      string    `json:"name"`
 	Role      string    `json:"role"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
@@ -144,6 +146,7 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
+		&i.Name,
 		&i.Role,
 		&i.ExpiresAt,
 	)
@@ -151,12 +154,13 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, email_verified_at, role FROM users WHERE email=?
+SELECT id, email, name, password_hash, email_verified_at, role FROM users WHERE email=?
 `
 
 type GetUserByEmailRow struct {
 	ID              int64        `json:"id"`
 	Email           string       `json:"email"`
+	Name            string       `json:"name"`
 	PasswordHash    string       `json:"password_hash"`
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
 	Role            string       `json:"role"`
@@ -168,6 +172,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
+		&i.Name,
 		&i.PasswordHash,
 		&i.EmailVerifiedAt,
 		&i.Role,

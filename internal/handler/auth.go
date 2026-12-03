@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
@@ -136,7 +137,11 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	email := r.FormValue("email")
 	pass := r.FormValue("password")
-	values := map[string]string{"email": email}
+	name := strings.TrimSpace(r.FormValue("name"))
+	if len([]rune(name)) > 60 {
+		name = string([]rune(name)[:60])
+	}
+	values := map[string]string{"email": email, "name": name}
 	if errs := validate.Register(email, pass); errs.Has() {
 		templates.Register(values, errs, "", u).Render(r.Context(), w)
 		return
@@ -146,7 +151,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "hash fail", 500)
 		return
 	}
-	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, PasswordHash: hash})
+	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, Name: name, PasswordHash: hash})
 	if err != nil {
 		templates.Register(values, validate.Errors{"email": "email already taken"}, "", u).Render(r.Context(), w)
 		return

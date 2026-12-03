@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/maulanashalihin/fondasi/internal/assets"
+	"github.com/maulanashalihin/fondasi/internal/config"
 	esbuild "github.com/evanw/esbuild/pkg/api"
 )
 
@@ -559,6 +560,14 @@ func cmdTest() int {
 }
 
 func main() {
+	// .env first (real env wins): the manager resolves PORT/DB_PATH from
+	// it, and the child server inherits the rest (e.g.
+	// REQUIRE_EMAIL_VERIFICATION). Dev guards (APP_ENV/EMAIL_DRIVER)
+	// are still forced in cmdBackground.
+	config.LoadDotEnv(filepath.Join(mustDir(), ".env"))
+	port = envOr("PORT", "8080")
+	dbPath = envOr("DB_PATH", filepath.Join(rootDir, "data", "app.db"))
+	baseURL = "http://localhost:" + port
 	if len(os.Args) < 2 {
 		fmt.Println("Usage: go run ./scripts/dev {background|status|stop|logs|restart|test|generate|assets|guard}")
 		os.Exit(1)

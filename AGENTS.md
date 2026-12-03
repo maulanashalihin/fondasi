@@ -96,6 +96,19 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - **Empty states live in the partial** (`NoteList`), not the page shell —
   otherwise an hx swap wipes the message and shows a blank list.
 
+## Design judgment (follow the template)
+
+The initial shell layout (`web/templates/layout.templ`) defines the language.
+New work must speak it:
+
+- If the current default is already consistent with it, keep it. Don't
+  redesign for its own sake.
+- Only exception: the user brings a new layout template — then follow
+  that template instead.
+- Whatever you make must look like it belongs to the existing shell:
+  light, clean, subtle borders, black primary buttons, no foreign objects.
+- Prove it in the browser (light + dark + 360px) before calling it done.
+
 ## UX bar (must feel like a React app)
 
 SSR + htmx/Alpine is an implementation choice, not a UX excuse. Every

@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	config.LoadDotEnv(".env")
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
 		// Plain stderr (no log timestamp) so the VAR/GOT/WANT/FIX table stays readable.

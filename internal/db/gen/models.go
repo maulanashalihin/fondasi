@@ -66,6 +66,7 @@ type User struct {
 	ID              int64        `json:"id"`
 	Email           string       `json:"email"`
 	PasswordHash    string       `json:"password_hash"`
+	Name            string       `json:"name"`
 	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
 	Role            string       `json:"role"`
 	CreatedAt       time.Time    `json:"created_at"`
