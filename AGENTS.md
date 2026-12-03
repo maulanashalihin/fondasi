@@ -92,6 +92,41 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 - **Empty states live in the partial** (`NoteList`), not the page shell —
   otherwise an hx swap wipes the message and shows a blank list.
 
+## UX bar (must feel like a React app)
+
+SSR + htmx/Alpine is an implementation choice, not a UX excuse. Every
+page the agent generates MUST meet this bar:
+
+- **In-place response.** Mutations and filters (create/toggle/delete/live
+  search) swap only the affected region — never a full reload.
+  Navigational state (pagination `?page=`, edit pages) may full-render
+  since the URL itself changes.
+- **Focus never stolen.** Live regions re-render around the focused input,
+  never the input itself. Test by typing in search while results update.
+- **Loading is visible.** Any action that can take >~300ms gets an
+  `hx-indicator` element; the `.htmx-indicator` CSS hook already exists in
+  `web/assets/input.css`. No silent dead clicks.
+- **Errors surface.** htmx swaps only 2xx — a 4xx/5xx leaves the UI
+  unchanged and silent. Validate early (HTML `required`), and for server
+  failures return a swappable error fragment, never a bare status.
+- **Every control has hover, focus-visible, active, and disabled states.**
+- **No emojis in UI.** No 🎉 ✅ ⚠️ in pages, buttons, flash messages, or
+  empty states — it reads as AI slop. Geometric glyphs (✓ ↩ × →) are fine
+  when they function as icons.
+
+## UI definition of done (no "asal jadi")
+
+- Every interactive element MUST be clicked/toggled in a real browser
+  (mobile 360px + desktop) before the work is called done — dropdowns,
+  toggles, deletes, pagination, validation messages. Snapshots don't count.
+- Console MUST be zero-error (`playwright-cli console`). A blocked CDN
+  (wrong SRI, CSP) silently kills all JS behavior.
+- Every control needs visible verified states: default, hover, focus,
+  active, disabled, and empty. Screenshot the states, don't assume.
+- Core flows (register/login/logout) MUST work with JS disabled.
+  Enhanced flows fail safe: no dead buttons, no invisible content when
+  JS/CDN fails (`x-cloak` for Alpine-gated UI).
+
 ## Testing
 - `go test ./...` must be green + `go vet ./...` clean before finishing.
 - Auth E2E `TestAuthFlow` (register→unverified-block→verify→login→
