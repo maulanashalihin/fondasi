@@ -173,7 +173,7 @@ Stay safe:
 
 Everything below works out of the box and is covered by tests:
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`) + remember-me (24h vs 90d) + roles (`user`/`admin`, `RequireRole`, `/admin` example)
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`) + remember-me (24h vs 90d) + Google OAuth register-or-login (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, button hidden when unset; OAuth users are auto-verified and can set a password later via forgot-password) + roles (`user`/`admin`, `RequireRole`, `/admin` example)
 - Validation: `internal/validate` + per-field `@FieldVal`/`@TopError` (values preserved), HTMX errors as `200 + @ErrorFragment`
 - Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (FTS5 porter + instr fallback, edit page)
 - Jobs: async mail queue (SQLite `jobs` table, `jobs.Start` poller, poison-drop after 5 tries) — no Redis
@@ -268,6 +268,7 @@ point the same way: trivial endpoints tie, SSR render favors askama ~2.5x.
 | `SMTP_URL` | — | `smtp://user:pass@host:587` |
 | `RESEND_API_KEY` | — | `re_...` |
 | `CF_API_TOKEN` / `CF_ACCOUNT_ID` | — | Cloudflare Email Service |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Google OAuth (both or none; unset = button hidden) |
 | `BACKUP_DIR` / `BACKUP_KEEP` | `./backups` / `7` | `make backup` snapshot dir + retention |
 | `S3_ENDPOINT` / `S3_BUCKET` / `S3_PREFIX` | — | offsite hint (e.g. R2) + `litestream.example.yml` |
 
@@ -279,6 +280,12 @@ Email drivers (`EMAIL_DRIVER=log|smtp|resend|cloudflare` in `.env`):
 - `cloudflare`: `CF_API_TOKEN` + `CF_ACCOUNT_ID` → POST `https://api.cloudflare.com/client/v4/accounts/{id}/email/sending/send`
 
 Forgot-password always replies success (prevents user enumeration).
+
+Google OAuth setup (optional — login button hidden when unset):
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials → Create Credentials → OAuth client ID (Web application).
+2. Authorized redirect URI: `{BASE_URL}/auth/google/callback` (e.g. `http://localhost:8080/auth/google/callback` in dev).
+3. Set `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` in `.env` (both or none — half-configured refuses to boot).
 
 ## development
 

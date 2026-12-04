@@ -2,7 +2,7 @@
 INSERT INTO users(email, name, password_hash) VALUES(?,?,?) RETURNING id, email;
 
 -- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, email_verified_at, role FROM users WHERE email=?;
+SELECT id, email, name, password_hash, google_id, email_verified_at, role FROM users WHERE email=?;
 
 -- name: CreateSession :exec
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?,?,?);
@@ -39,3 +39,12 @@ UPDATE email_verifications SET used_at=CURRENT_TIMESTAMP WHERE token_hash=?;
 
 -- name: MarkUserVerified :exec
 UPDATE users SET email_verified_at=CURRENT_TIMESTAMP WHERE id=?;
+
+-- name: GetUserByGoogleID :one
+SELECT id, email, name, password_hash, google_id, email_verified_at, role FROM users WHERE google_id=?;
+
+-- name: CreateGoogleUser :one
+INSERT INTO users(email, name, password_hash, google_id, email_verified_at) VALUES(?,?,'',?,CURRENT_TIMESTAMP) RETURNING id, email;
+
+-- name: LinkGoogleAccount :exec
+UPDATE users SET google_id=?, email_verified_at=CURRENT_TIMESTAMP WHERE id=?;

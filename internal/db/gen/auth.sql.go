@@ -25,6 +25,28 @@ func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVe
 	return err
 }
 
+const createGoogleUser = `-- name: CreateGoogleUser :one
+INSERT INTO users(email, name, password_hash, google_id, email_verified_at) VALUES(?,?,'',?,CURRENT_TIMESTAMP) RETURNING id, email
+`
+
+type CreateGoogleUserParams struct {
+	Email    string         `json:"email"`
+	Name     string         `json:"name"`
+	GoogleID sql.NullString `json:"google_id"`
+}
+
+type CreateGoogleUserRow struct {
+	ID    int64  `json:"id"`
+	Email string `json:"email"`
+}
+
+func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (CreateGoogleUserRow, error) {
+	row := q.db.QueryRowContext(ctx, createGoogleUser, arg.Email, arg.Name, arg.GoogleID)
+	var i CreateGoogleUserRow
+	err := row.Scan(&i.ID, &i.Email)
+	return i, err
+}
+
 const createReset = `-- name: CreateReset :exec
 INSERT INTO password_resets(token_hash, user_id, expires_at) VALUES(?,?, datetime('now','+1 hour'))
 `
@@ -154,16 +176,17 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash string) (GetSess
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, email_verified_at, role FROM users WHERE email=?
+SELECT id, email, name, password_hash, google_id, email_verified_at, role FROM users WHERE email=?
 `
 
 type GetUserByEmailRow struct {
-	ID              int64        `json:"id"`
-	Email           string       `json:"email"`
-	Name            string       `json:"name"`
-	PasswordHash    string       `json:"password_hash"`
-	EmailVerifiedAt sql.NullTime `json:"email_verified_at"`
-	Role            string       `json:"role"`
+	ID              int64          `json:"id"`
+	Email           string         `json:"email"`
+	Name            string         `json:"name"`
+	PasswordHash    string         `json:"password_hash"`
+	GoogleID        sql.NullString `json:"google_id"`
+	EmailVerifiedAt sql.NullTime   `json:"email_verified_at"`
+	Role            string         `json:"role"`
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
@@ -174,10 +197,54 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.Email,
 		&i.Name,
 		&i.PasswordHash,
+		&i.GoogleID,
 		&i.EmailVerifiedAt,
 		&i.Role,
 	)
 	return i, err
+}
+
+const getUserByGoogleID = `-- name: GetUserByGoogleID :one
+SELECT id, email, name, password_hash, google_id, email_verified_at, role FROM users WHERE google_id=?
+`
+
+type GetUserByGoogleIDRow struct {
+	ID              int64          `json:"id"`
+	Email           string         `json:"email"`
+	Name            string         `json:"name"`
+	PasswordHash    string         `json:"password_hash"`
+	GoogleID        sql.NullString `json:"google_id"`
+	EmailVerifiedAt sql.NullTime   `json:"email_verified_at"`
+	Role            string         `json:"role"`
+}
+
+func (q *Queries) GetUserByGoogleID(ctx context.Context, googleID sql.NullString) (GetUserByGoogleIDRow, error) {
+	row := q.db.QueryRowContext(ctx, getUserByGoogleID, googleID)
+	var i GetUserByGoogleIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PasswordHash,
+		&i.GoogleID,
+		&i.EmailVerifiedAt,
+		&i.Role,
+	)
+	return i, err
+}
+
+const linkGoogleAccount = `-- name: LinkGoogleAccount :exec
+UPDATE users SET google_id=?, email_verified_at=CURRENT_TIMESTAMP WHERE id=?
+`
+
+type LinkGoogleAccountParams struct {
+	GoogleID sql.NullString `json:"google_id"`
+	ID       int64          `json:"id"`
+}
+
+func (q *Queries) LinkGoogleAccount(ctx context.Context, arg LinkGoogleAccountParams) error {
+	_, err := q.db.ExecContext(ctx, linkGoogleAccount, arg.GoogleID, arg.ID)
+	return err
 }
 
 const markEmailVerificationUsed = `-- name: MarkEmailVerificationUsed :exec

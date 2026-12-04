@@ -49,6 +49,11 @@ type Config struct {
 	ResendKey   string
 	CFToken     string
 	CFAccountID string
+
+	// Google OAuth (optional — login button hidden when unset).
+	// Both or none: half-configured OAuth can never complete.
+	GoogleClientID     string
+	GoogleClientSecret string
 }
 
 func get(k, def string) string {
@@ -85,6 +90,9 @@ func Load() Config {
 		CFToken:     get("CF_API_TOKEN", ""),
 		CFAccountID: get("CF_ACCOUNT_ID", ""),
 
+		GoogleClientID:     get("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret: get("GOOGLE_CLIENT_SECRET", ""),
+
 		RequireEmailVerification: getBool("REQUIRE_EMAIL_VERIFICATION", true),
 
 		AccessLog: getBool("ACCESS_LOG", true),
@@ -95,6 +103,13 @@ func Load() Config {
 }
 
 func (c Config) IsDev() bool { return c.Env != "prod" }
+
+// GoogleEnabled reports whether Google OAuth is configured.
+// Disabled when both are empty; half-configured (exactly one set)
+// is a boot problem, see Problems().
+func (c Config) GoogleEnabled() bool {
+	return c.GoogleClientID != "" && c.GoogleClientSecret != ""
+}
 
 // Problem is one misconfigured env var with its fix.
 type Problem struct {
@@ -156,6 +171,13 @@ func (c Config) Problems() []Problem {
 	}
 	if strings.TrimSpace(c.Port) == "" {
 		add(Problem{Var: "PORT", Got: "(empty)", Want: "8080", Fix: "PORT=8080 — see .env.example"})
+	}
+	if (c.GoogleClientID == "") != (c.GoogleClientSecret == "") {
+		add(Problem{
+			Var: "GOOGLE_CLIENT_ID", Got: "half-configured",
+			Want: "both or none",
+			Fix:  "GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET must be set together (Google OAuth stays disabled otherwise) — see .env.example",
+		})
 	}
 	if strings.TrimSpace(c.DBPath) == "" {
 		add(Problem{Var: "DB_PATH", Got: "(empty)", Want: "./data/app.db", Fix: "DB_PATH=./data/app.db — see .env.example"})

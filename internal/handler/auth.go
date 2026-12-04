@@ -130,7 +130,7 @@ func (a *App) RegisterPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.Register(nil, nil, "", nil).Render(r.Context(), w)
+	templates.Register(nil, nil, "", nil, a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 }
 
 func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +143,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	values := map[string]string{"email": email, "name": name}
 	if errs := validate.Register(email, pass); errs.Has() {
-		templates.Register(values, errs, "", u).Render(r.Context(), w)
+		templates.Register(values, errs, "", u, a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 		return
 	}
 	hash, err := auth.Hash(pass)
@@ -153,7 +153,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, Name: name, PasswordHash: hash})
 	if err != nil {
-		templates.Register(values, validate.Errors{"email": "email already taken"}, "", u).Render(r.Context(), w)
+		templates.Register(values, validate.Errors{"email": "email already taken"}, "", u, a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 		return
 	}
 	if !a.Cfg.RequireEmailVerification {
@@ -190,7 +190,7 @@ func (a *App) LoginPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/todos", http.StatusSeeOther)
 		return
 	}
-	templates.Login(nil, nil, "", nil).Render(r.Context(), w)
+	templates.Login(nil, nil, "", nil, a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 }
 
 func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
@@ -198,16 +198,16 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	pass := r.FormValue("password")
 	values := map[string]string{"email": email}
 	if errs := validate.LoginFormat(email, pass); errs.Has() {
-		templates.Login(values, errs, "", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login(values, errs, "", middleware.UserFrom(r), a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 		return
 	}
 	row, err := a.Q.GetUserByEmail(r.Context(), email)
 	if err != nil || !auth.Verify(row.PasswordHash, pass) {
-		templates.Login(values, nil, "wrong email or password", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login(values, nil, "wrong email or password", middleware.UserFrom(r), a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 		return
 	}
 	if a.Cfg.RequireEmailVerification && !row.EmailVerifiedAt.Valid {
-		templates.Login(values, nil, "please verify your email first — check your inbox (dev: see server log)", middleware.UserFrom(r)).Render(r.Context(), w)
+		templates.Login(values, nil, "please verify your email first — check your inbox (dev: see server log)", middleware.UserFrom(r), a.Cfg.GoogleEnabled()).Render(r.Context(), w)
 		return
 	}
 	// remember me: 90 days vs 24h session. Cookie expiry follows DB expiry.

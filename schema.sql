@@ -3,6 +3,7 @@ CREATE TABLE users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   name TEXT NOT NULL DEFAULT '',
+  google_id TEXT UNIQUE,
   email_verified_at DATETIME,
   role TEXT NOT NULL DEFAULT 'user',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP

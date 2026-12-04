@@ -63,6 +63,34 @@ func TestRequireEmailVerificationDefault(t *testing.T) {
 	}
 }
 
+func TestGoogleConfig(t *testing.T) {
+	withEnv(t, "GOOGLE_CLIENT_ID", "")
+	withEnv(t, "GOOGLE_CLIENT_SECRET", "")
+	if got := Load(); got.GoogleEnabled() {
+		t.Fatal("empty google creds must be disabled")
+	}
+	withEnv(t, "GOOGLE_CLIENT_ID", "id")
+	withEnv(t, "GOOGLE_CLIENT_SECRET", "secret")
+	if got := Load(); !got.GoogleEnabled() {
+		t.Fatal("both google creds must be enabled")
+	}
+	// half-configured is a boot problem (can never complete OAuth)
+	for _, c := range []Config{
+		{Env: "dev", Port: "8080", DBPath: "./data/app.db", BaseURL: "http://localhost:8080", EmailDriver: "log", From: "noreply@example.com", GoogleClientID: "only-id"},
+		{Env: "dev", Port: "8080", DBPath: "./data/app.db", BaseURL: "http://localhost:8080", EmailDriver: "log", From: "noreply@example.com", GoogleClientSecret: "only-secret"},
+	} {
+		found := false
+		for _, p := range c.Problems() {
+			if p.Var == "GOOGLE_CLIENT_ID" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("half-configured google must be flagged, got %v", c.Problems())
+		}
+	}
+}
+
 func TestIsDev(t *testing.T) {
 	if got := (Config{Env: "dev"}).IsDev(); !got {
 		t.Fatal("dev must be dev")

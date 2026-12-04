@@ -48,6 +48,8 @@ func Router(app *App) http.Handler {
 		h.With(middleware.RateLimit(20)).Post("/register", app.RegisterPost)
 		h.Get("/login", app.LoginPage)
 		h.With(middleware.RateLimit(20)).Post("/login", app.LoginPost)
+		h.With(middleware.RateLimit(20)).Get("/auth/google", app.GoogleLogin)
+		h.With(middleware.RateLimit(20)).Get("/auth/google/callback", app.GoogleCallback)
 		h.Post("/logout", app.Logout)
 		h.Get("/forgot", app.ForgotPage)
 		h.With(middleware.RateLimit(20)).Post("/forgot", app.ForgotPost)
