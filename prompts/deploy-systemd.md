@@ -27,25 +27,75 @@ the details:
 
 Steps:
 1. SSH into the server.
-2. Install the Go toolchain from the official tarball (match the `go`
-   directive in the repo's go.mod; pick linux-amd64 or linux-arm64 per
-   `uname -m`). Distro packages (`apt install golang-go`) usually lag —
-   prefer the tarball in /usr/local/go.
+2. Install only the sqlite3 CLI (`sudo apt install -y sqlite3` —
+   backup cron only). Nothing else: the server never builds anything
+   (step 5 cross-compiles locally — pure-Go sqlite via modernc, so no
+   C toolchain or zig wrappers needed). Also record the server arch
+   for cross-compiles: `uname -m` → x86_64 means amd64, aarch64 means
+   arm64 (step 14 saves it as DEPLOY_ARCH).
 3. Create a system user + directories (SQLite needs a writable dir):
    `useradd -r -s /usr/sbin/nologin APP_NAME`,
    `mkdir -p /opt/APP_NAME/web /var/lib/APP_NAME`,
    `chown -R APP_NAME:APP_NAME /opt/APP_NAME /var/lib/APP_NAME`.
 4. Check if the app port is already in use (ss -tlnp | grep APP_PORT).
    If it is, pick the next available port and use that instead.
-5. Clone the repo to the install path, then build the binary AND the
-   hashed frontend assets (one command does templ + sqlc + tailwind +
-   hashed manifest; needs network on first run for tool downloads):
-   `go run ./scripts/dev assets && go build -o /opt/APP_NAME/server ./cmd/server`
-   (run the build as your own user or root — NOT as the APP_NAME user).
-6. Copy runtime files into place:
-   `cp -r migrations /opt/APP_NAME/` and
-   `cp -r web/static /opt/APP_NAME/web/ && cp -r web/public /opt/APP_NAME/web/`, then
-   `chown -R APP_NAME:APP_NAME /opt/APP_NAME`.
+5. Cross-compile LOCALLY (repo root — never on the server). Pick your OS:
+   - macOS / Linux: `go run ./scripts/dev assets` first (regenerates +
+     hashes web/static → manifest.json; needs network on first run for
+     tailwind/esbuild downloads), then:
+     `GOOS=linux GOARCH=<amd64|arm64 from step 2> go build -o /tmp/APP_NAME-server ./cmd/server`
+   - Windows (PowerShell, repo root): same, no wrappers needed:
+     `$env:GOOS="linux"; $env:GOARCH="<amd64|arm64>"; go run ./scripts/dev assets; go build -o $env:TEMP/APP_NAME-server ./cmd/server`
+     (then use that $env:TEMP path as the upload source below).
+   No C toolchain needed (modernc sqlite is pure Go). Verify
+   `file /tmp/APP_NAME-server` says ELF x86-64 / ARM aarch64
+   (macOS/Linux only — skip `file` on Windows), record the hash
+   (`md5sum` on macOS/Linux, `Get-FileHash -Algorithm MD5` on Windows),
+   AND verify the web set is complete: `web/static/manifest.json`
+   exists and every file it maps to exists on disk. If the manifest
+   is missing, a dev run wiped it after your assets step — re-run
+   `go run ./scripts/dev assets` and check again.
+6. Upload + install (server). Upload the binary ALONE first and verify
+   its hash server-side immediately (a multi-file scp can silently skip
+   the binary while reporting success):
+   ```
+   scp /tmp/APP_NAME-server <ssh>:/tmp/APP_NAME-server
+   ssh <ssh> 'md5sum /tmp/APP_NAME-server'   # must match step 5
+   ```
+   Then sync the whole dirs (never single files — hashed web assets
+   travel as a set: manifest + every `web/static/*.<hash>.*` file;
+   syncing one without the other produces 404s):
+   - macOS / Linux:
+     ```
+     rsync -az web/static/ <ssh>:/tmp/APP_NAME-web-static/
+     rsync -az web/public/ <ssh>:/tmp/APP_NAME-web-public/
+     rsync -az migrations/ <ssh>:/tmp/APP_NAME-migrations/
+     ```
+   - Windows (PowerShell — no native rsync):
+     ```
+     scp -r web/static/ <ssh>:/tmp/APP_NAME-web-static/
+     scp -r web/public/ <ssh>:/tmp/APP_NAME-web-public/
+     scp -r migrations/ <ssh>:/tmp/APP_NAME-migrations/
+     ```
+   then on the server (stop first — a running binary cannot be
+   overwritten — and keep the running binary for instant rollback;
+   first deploy: no service/binary exists yet, so append `|| true`
+   to the stop and cp-prev lines and continue):
+   ```
+   sudo systemctl stop APP_NAME
+   sudo cp /opt/APP_NAME/server /opt/APP_NAME/server.prev
+   sudo cp /tmp/APP_NAME-server /opt/APP_NAME/server
+   sudo cp -r /tmp/APP_NAME-web-static/. /opt/APP_NAME/web/static/
+   sudo cp -r /tmp/APP_NAME-web-public/. /opt/APP_NAME/web/public/
+   sudo cp -r /tmp/APP_NAME-migrations/. /opt/APP_NAME/migrations/
+   sudo chown -R APP_NAME:APP_NAME /opt/APP_NAME
+   sudo chmod 755 /opt/APP_NAME/server
+   sudo rm -rf /tmp/APP_NAME-server /tmp/APP_NAME-web-static /tmp/APP_NAME-web-public /tmp/APP_NAME-migrations
+   sudo systemctl start APP_NAME
+   ```
+   No git clone is kept on the server and no rebuild happens there —
+   /opt/APP_NAME holds only runtime artifacts (server binary + web/ +
+   migrations/).
 7. Write /etc/APP_NAME.env (owner APP_NAME:APP_NAME, mode 600) with:
    - PORT=<the port you chose>
    - DB_PATH=/var/lib/APP_NAME/app.db
@@ -107,14 +157,18 @@ Steps:
     b. If the answer is `none`: set up the daily cron (this is the ONLY
        safety net). Pick one option and say which in your report.
        Option A (recommended): the repo's snapshot script (VACUUM INTO + gzip
-       + prune, S3/R2 hint). Needs Go on the server (already there from build):
+       + prune, S3/R2 hint). No Go on the server — cross-build the tool
+       once locally and upload it next to the server binary (step 6):
+       `GOOS=linux GOARCH=<arch from step 2> go build -o /tmp/APP_NAME-backup ./scripts/backup`
+       (+ upload + `sudo cp` to /opt/APP_NAME/backup + `chown`, exactly like
+       the server binary), then:
        ```
-       (crontab -l 2>/dev/null; echo '0 3 * * * cd <the install path from above> && DB_PATH=/var/lib/APP_NAME/app.db BACKUP_DIR=/var/backups S3_ENDPOINT=${S3_ENDPOINT:-} S3_BUCKET=${S3_BUCKET:-} go run ./scripts/backup >>/var/log/APP_NAME-backup.log 2>&1') | crontab -
+       (crontab -l 2>/dev/null; echo '0 3 * * * DB_PATH=/var/lib/APP_NAME/app.db BACKUP_DIR=/var/backups S3_ENDPOINT=${S3_ENDPOINT:-} S3_BUCKET=${S3_BUCKET:-} /opt/APP_NAME/backup >>/var/log/APP_NAME-backup.log 2>&1') | crontab -
        ```
        Keeps BACKUP_KEEP snapshots (default 7). For offsite, set S3_*
        (S3_ENDPOINT/S3_BUCKET, e.g. R2) so the script prints the upload command.
-       Option B (no Go): raw sqlite3 `.backup` as before
-       (`apt install -y sqlite3` if missing).
+       Option B (no binary): raw sqlite3 `.backup` as before
+       (`apt install -y sqlite3` if missing — already done in step 2).
     c. If the answer is `file` or `s3`: NO local daily dumps — litestream
        (step 13) is the safety net. Remember the choice for step 14:
        DEPLOY_LITESTREAM=none/file/s3.
@@ -169,6 +223,7 @@ Steps:
     DEPLOY_SERVICE=APP_NAME
     DEPLOY_PORT=<the port you chose in step 4>
     DEPLOY_LITESTREAM=<none|file|s3 from step 12>
+    DEPLOY_ARCH=<amd64|arm64 from step 2 — updates reuse it for GOARCH>
     ```
 15. Tell me the status, the port used, the backup setup (none + daily dumps,
     or litestream file/s3 + snapshots verified), and any issues.
