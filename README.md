@@ -14,6 +14,10 @@ Production starter for small-team web apps: auth + CRUD + SQLite in
 one binary, one file. Go + `chi + SQLite (modernc, no CGO) + templ +
 HTMX/Alpine + argon2id + sqlc`.
 
+**Deploy in under a second — or let your AI agent do it.**
+Cross-compiled locally, hash-verified upload, measured 0.27s swap,
+instant rollback. No toolchain on the server.
+
 Also available in Rust: [fondasi-rust](https://github.com/maulanashalihin/fondasi-rust)
 — same features, same `.env` names. See [Go vs Rust](#go-vs-rust-which-to-pick).
 
@@ -83,7 +87,8 @@ make dev
 
 ### what to install (one-time)
 
-- Go >= 1.23 ([go.dev/dl](https://go.dev/dl)) (`go version`)
+- Go matching the `go` directive in `go.mod` (currently 1.26+;
+  [go.dev/dl](https://go.dev/dl)) (`go version`)
 - git (`git --version`)
 - make (optional — without make / on Windows run
   `go run ./scripts/dev <command>` from the repo root instead)
@@ -187,7 +192,7 @@ Everything below works out of the box and is covered by tests:
 - JSON API opt-in (`ENABLE_JSON_API`, same handlers: list + mutations return JSON on `Accept: application/json`)
 - Realtime: `/events` SSE (`event: health` with `uptime` + `queue_depth` every 5s)
 - Backup: `make backup` (`VACUUM INTO` + gzip + prune + S3/R2 hint) + `litestream.example.yml` replication
-- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id, FTS, jobs, health JSON, JSON API, remember, roles, SSE)
+- Tested: `go test ./...` (auth + verification E2E, prod CSRF, argon2id, FTS, jobs, health JSON, JSON API, remember, roles, SSE) + Codecov (95% line coverage, public badge)
 - Dev manager: auto-reload via air, lock file `.fondasi/dev.json`
 
 ## stack
@@ -362,6 +367,9 @@ go test ./...
 go vet ./...
 ```
 
+Coverage uploads to Codecov from CI on every push to `main` — public
+badge, currently 95% line coverage.
+
 Tests use a temp-file DB (`t.TempDir()`), not `:memory:` (each connection
 gets its own memory; file + WAL behaves like prod).
 
@@ -424,5 +432,7 @@ changes. If you can point at a file, you can deploy.
       refuses to boot in prod with `log`
 - [ ] `BASE_URL` is your `https://` domain (also required at boot)
 - [ ] Daily backup cron active (set up by the deploy prompts)
+- [ ] Restore drill done once: copy the newest backup to `/tmp`, run
+      `PRAGMA integrity_check` → ok (a backup you never restored is a guess)
 - [ ] HTTPS in front (Caddy prompt) — required for Secure cookies + CSRF
 - [ ] `go test ./...` green on the commit you deploy
