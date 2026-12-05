@@ -145,10 +145,11 @@ What the agent must preserve (remind it if needed):
   `@FlashBanner(...)` line must survive the swap.
 - The nav must stay auth-aware (show login/register when logged out,
   email + logout when logged in) — never a static nav.
-- Sample CSS goes to `web/assets/`, sample JS to `web/assets/app.js`
-  (or a new file under `web/static/` via `assets.Path`), images under
+- Sample CSS goes to `web/assets/input.css`, sample JS into
+  `web/assets/app.js` (bundled + hashed by the dev manager), images under
   `web/public/` (served as-is; reference via `/public/<name>` for 1-day
-  browser+edge cache), fonts under `web/static/`. No `onclick="..."` attributes and no inline
+  browser+edge cache). `web/static/` is build output (gitignored) —
+  never place hand files there. No `onclick="..."` attributes and no inline
   `<script>` blocks (both blocked by our Content-Security-Policy) —
   use external files + `hx-on:` handlers instead.
 - React/Vue/Svelte samples **cannot** be pasted as-is — ask for the
@@ -157,8 +158,8 @@ What the agent must preserve (remind it if needed):
 
 ### 3. Ship it
 
-1. Pick a deploy prompt from the table below, fill its 5 placeholders
-   (server IP, repo, domain-or-`none`, path, port).
+1. Pick a deploy prompt from the table below, fill its 6 placeholders
+   (app name, server IP, repo, domain-or-`none`, path, port).
 2. Point your agent at the file (`@prompts/deploy-systemd.md` in terminal, or paste its contents in web chat) and answer its questions.
 3. Every time you push new code, do the same with the matching `update-*.md` prompt — no editing, no placeholders.
 
