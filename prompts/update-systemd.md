@@ -20,9 +20,10 @@ step 1: `git diff --name-only HEAD FETCH_HEAD -- migrations/`
 1. Backup — ONLY if the check above shows `migrations/*.sql` changes;
    code-only deploys skip this entirely. If sqlite3 is missing on the
    server, say so and skip (backups then depend on filesystem snapshots):
-   `DB=$(grep ^DB_PATH= /etc/APP_NAME.env | cut -d= -f2)` (usually
-   /var/lib/APP_NAME/app.db), then `mkdir -p /var/backups &&
-   sqlite3 "$DB" ".backup /var/backups/APP_NAME-pre-$(date +%F-%H%M).db"`.
+   `DB=$(sudo grep ^DB_PATH= /etc/APP_NAME.env | cut -d= -f2)` (usually
+   /var/lib/APP_NAME/app.db — sudo because the env file is mode 600),
+   then `sudo mkdir -p /var/backups &&
+   sudo sqlite3 "$DB" ".backup /var/backups/APP_NAME-pre-$(date +%F-%H%M).db"`.
    Rotate: keep max 3 dumps, delete the oldest in the same cycle:
    `ls -1t /var/backups/APP_NAME-pre-* | tail -n +4 | while IFS= read -r f; do rm -f "$f"; done`
    (newest 3 survive; names are date-stamped so no spaces to worry about).
