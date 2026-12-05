@@ -154,8 +154,8 @@ What the agent must preserve (remind it if needed):
 
 1. Pick a deploy prompt from the table below, fill its 5 placeholders
    (server IP, repo, domain-or-`none`, path, port).
-2. Paste the whole file to your agent and answer its questions.
-3. Every time you push new code, paste the matching `update-*.txt` prompt.
+2. Point your agent at the file (`@prompts/deploy-systemd.md` in terminal, or paste its contents in web chat) and answer its questions.
+3. Every time you push new code, do the same with the matching `update-*.md` prompt — no editing, no placeholders.
 
 Stay safe:
 
@@ -391,7 +391,7 @@ Every deploy and update follows the same parcel analogy:
    is restored in seconds. The database was backed up first, so data can
    come back too.
 
-### prompts/: the checklist above, ready to paste
+### prompts/: the checklist above, ready to reference
 
 That whole flow lives in `prompts/` — one file per job. Pick by target:
 
@@ -405,7 +405,8 @@ First-deploy prompts open with placeholders for you to fill (app name,
 server IP, repo, domain-or-`none`, path, port); update prompts need no
 editing at all — the first deploy wrote `deploy.env` (SSH address,
 paths, port — gitignored, never commit it) and update prompts read it
-back. Paste the whole file to any coding agent, answer its questions,
+back. Reference the file from your agent (`@prompts/...` in terminal,
+or paste its contents in web chat), answer its questions,
 read the green checks (matching hashes, healthz 200, all hashed assets
 200, backup kept). Rollback steps are inside if anything is red — no
 manual SSH, `docker`, or `systemctl` from you, ever.
@@ -415,7 +416,7 @@ before overwriting (a running binary can't be replaced), verify the
 hash before stopping anything, keep `server.prev` for instant
 rollback, sync hashed assets as a set, back up first. Prompts are
 versioned with the code, so instructions never go stale when the app
-changes. If you can copy-paste, you can deploy.
+changes. If you can point at a file, you can deploy.
 
 ### Before you go live
 
