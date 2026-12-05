@@ -25,9 +25,13 @@ type App struct {
 	Cfg  config.Config
 	Mail mail.Sender
 	// StaticDir root file statis (default "./web/static").
-	// Di test diisi dir temp agar FileServer tidak 404 (404 FileServer
-	// Go 1.26 menghapus header Cache-Control via serveError).
+	// Di test diisi dir temp agar FileServer tidak 404 (test header butuh
+	// file asli di belakang route).
 	StaticDir string
+	// PublicDir root gambar statis (default "./web/public"), diserve apa
+	// adanya via /public/* dengan cache 1 hari (lihat CachePublic).
+	// Commit ke repo (tidak seperti web/static yang generated).
+	PublicDir string
 	// StartedAt for /healthz uptime. Zero = unknown (tests).
 	StartedAt time.Time
 }
@@ -37,6 +41,13 @@ func staticDir(app *App) string {
 		return app.StaticDir
 	}
 	return "./web/static"
+}
+
+func publicDir(app *App) string {
+	if app.PublicDir != "" {
+		return app.PublicDir
+	}
+	return "./web/public"
 }
 
 func setSession(w http.ResponseWriter, r *http.Request, raw string, cfg config.Config) {

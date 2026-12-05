@@ -1,13 +1,13 @@
 # After first deploy — Caddy (no Cloudflare)
-#
-# Caddy handles TLS automatically via Let's Encrypt.
-# No editing needed except the domain and app port.
-#
-# Placeholders to replace:
-#   your-domain.com → your domain
-#   APP_PORT        → the port the app is running on (check deploy.env or deploy output)
 
-Set up Caddy as the reverse proxy for my fondasi app with automatic
+Caddy handles TLS automatically via Let's Encrypt.
+No editing needed except the domain and app port.
+
+Placeholders to replace:
+- your-domain.com → your domain
+- APP_PORT        → the port the app is running on (check deploy.env or deploy output)
+
+Set up Caddy as the reverse proxy for my app with automatic
 TLS via Let's Encrypt. Here are the details:
 
 - Domain: your-domain.com

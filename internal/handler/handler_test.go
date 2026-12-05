@@ -42,9 +42,8 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	if err := db.Migrate(sqldb, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	// Temp static dir so FileServer never 404s (Go's FileServer 404
-	// strips Cache-Control headers via serveError, so header tests
-	// need a real file behind the route).
+	// Temp static dir (also served as /public/*) with real files behind
+	// the routes, so header tests never depend on 404 behavior.
 	staticDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(staticDir, "app.js"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -55,8 +54,9 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	if err := os.WriteFile(filepath.Join(staticDir, "favicon.svg"), []byte("<svg></svg>"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	publicDir := t.TempDir()
 	cfg := config.Config{Env: "dev", DBPath: dbPath, BaseURL: "http://test", EmailDriver: "log", From: "test@ex.id", RequireEmailVerification: true}
-	app := &App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir}
+	app := &App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir, PublicDir: publicDir}
 	return app, httptest.NewServer(newTestRouter(app))
 }
 

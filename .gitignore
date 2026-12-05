@@ -13,5 +13,6 @@ deploy.env
 .fondasi/
 
 .DS_Store
+node_modules/
 web/static/*
 !web/static/.gitkeep

@@ -141,8 +141,9 @@ What the agent must preserve (remind it if needed):
 - The nav must stay auth-aware (show login/register when logged out,
   email + logout when logged in) — never a static nav.
 - Sample CSS goes to `web/assets/`, sample JS to `web/assets/app.js`
-  (or a new file under `web/static/` via `assets.Path`), images/fonts
-  under `web/static/`. No `onclick="..."` attributes and no inline
+  (or a new file under `web/static/` via `assets.Path`), images under
+  `web/public/` (served as-is; reference via `/public/<name>` for 1-day
+  browser+edge cache), fonts under `web/static/`. No `onclick="..."` attributes and no inline
   `<script>` blocks (both blocked by our Content-Security-Policy) —
   use external files + `hx-on:` handlers instead.
 - React/Vue/Svelte samples **cannot** be pasted as-is — ask for the
@@ -299,8 +300,9 @@ internal/auth|flash|mail|assets
 internal/middleware|handler
 migrations|queries|schema.sql
 web/templates     # *.templ pages + components
-web/assets        # source: input.css, app.js (esbuild-Go entry), favicon.svg
+web/assets        # source: input.css, app.js (esbuild-Go entry), favicon.svg, package.json (npm deps, opt-in)
 web/static        # build output (gitignored)
+web/public        # hand-placed images (committed, served as-is via /public/<name>)
 scripts/dev       # Go dev lifecycle manager (air wrapper)
 ```
 
@@ -333,9 +335,9 @@ file to any coding agent — it deploys over SSH:
 
 | target | first deploy | routine update |
 |---|---|---|
-| bare VPS (systemd) | `prompts/deploy-systemd.txt` | `prompts/update-systemd.txt` |
-| single container | `prompts/deploy-docker.txt` | `prompts/update-docker.txt` |
-| HTTPS afterwards | `prompts/setup-caddy.txt` or `prompts/setup-cloudflare.txt` | — |
+| bare VPS (systemd) | `prompts/deploy-systemd.md` | `prompts/update-systemd.md` |
+| single container | `prompts/deploy-docker.md` | `prompts/update-docker.md` |
+| HTTPS afterwards | `prompts/setup-caddy.md` or `prompts/setup-cloudflare.md` | — |
 
 You need: a VPS with SSH access, this repo pushed to GitHub, and
 optionally a domain (write `none` in the prompt if you don't have one —

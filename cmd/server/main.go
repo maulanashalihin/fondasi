@@ -58,7 +58,7 @@ func main() {
 		}
 	}
 
-	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", StartedAt: time.Now()}
+	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", PublicDir: "./web/public", StartedAt: time.Now()}
 	sender := mail.New(cfg)
 	// Background jobs (mail) share the process: no Redis needed.
 	// Enqueue is in-request (fast INSERT); Start polls SQLite every second.

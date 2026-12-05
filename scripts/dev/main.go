@@ -265,6 +265,13 @@ func bundleJS() error {
 		LogLevel:          esbuild.LogLevelWarning,
 	})
 	if len(res.Errors) > 0 {
+		// Bare npm imports need web/assets/node_modules (one-time
+		// `npm install` in web/assets) — esbuild resolves them
+		// in-process, no Node needed. Say so explicitly instead of
+		// failing cryptically.
+		if !nodeModulesPresent() && hasResolveError(res.Errors) {
+			fmt.Println("js: bundling web/assets/app.js failed and web/assets/node_modules is missing — if it imports npm packages, run `npm install` in web/assets first (see web/assets/package.json)")
+		}
 		// Fallback: plain copy so a bundling edge never blocks dev.
 		b, err := os.ReadFile(entry)
 		if err != nil {
@@ -278,6 +285,25 @@ func bundleJS() error {
 		return os.WriteFile(out, b, 0o644)
 	}
 	return nil
+}
+
+// nodeModulesPresent reports whether web/assets/node_modules exists
+// (one-time `npm install` in web/assets). Only needed when app.js has
+// bare npm imports; plain relative imports bundle without it.
+func nodeModulesPresent() bool {
+	st, err := os.Stat(filepath.Join(rootDir, "web", "assets", "node_modules"))
+	return err == nil && st.IsDir()
+}
+
+// hasResolveError reports whether esbuild failed on an unresolvable
+// bare import (as opposed to a syntax error or bundler edge).
+func hasResolveError(errs []esbuild.Message) bool {
+	for _, e := range errs {
+		if strings.Contains(e.Text, "Could not resolve") {
+			return true
+		}
+	}
+	return false
 }
 
 // cmdAssets: generate + hash app.css/app.js/theme.js/favicon.svg -> manifest.json.

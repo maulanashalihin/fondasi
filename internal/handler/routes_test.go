@@ -160,6 +160,46 @@ func TestStaticTraversalBlocked(t *testing.T) {
 	}
 }
 
+func TestPublicBrandAssetsCached(t *testing.T) {
+	// /public/* serves the same static dir for plain unhashed feature
+	// images (og-image, thumbnails): bounded 1-day shared cache (browser
+	// + edge HIT) instead of immutable; misses stay no-store so a
+	// missing file never poisons the edge (poison-404 regression).
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	if err := os.WriteFile(filepath.Join(app.PublicDir, "og-image.webp"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.Get(srv.URL + "/public/og-image.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("public image must be 200, got %d", resp.StatusCode)
+	}
+	if cc := resp.Header.Get("Cache-Control"); cc != "public, max-age=86400" {
+		t.Fatalf("public must be 1-day shared cache, got %q", cc)
+	}
+	if csp := resp.Header.Get("Content-Security-Policy"); csp != "" {
+		t.Fatalf("public must not carry CSP, got %q", csp)
+	}
+	if len(resp.Cookies()) != 0 {
+		t.Fatalf("public must not set cookies, got %v", resp.Cookies())
+	}
+	resp2, err := http.Get(srv.URL + "/public/does-not-exist.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusNotFound {
+		t.Fatalf("public miss must be 404, got %d", resp2.StatusCode)
+	}
+	if cc := resp2.Header.Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("public miss must be no-store, got %q", cc)
+	}
+}
+
 func TestAccessLogMiddlewareWired(t *testing.T) {
 	app, srv := newTestApp(t)
 	defer srv.Close()

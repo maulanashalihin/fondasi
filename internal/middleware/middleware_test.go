@@ -103,6 +103,18 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 }
 
+func TestCachePublic(t *testing.T) {
+	// /public/* filenames carry no content hash, so they get a bounded
+	// 1-day max-age (browser + edge HIT) instead of immutable.
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
+	h := CachePublic()(next)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/public/icon.png", nil))
+	if got := w.Header().Get("Cache-Control"); got != "public, max-age=86400" {
+		t.Fatalf("public must be 1-day shared cache, got %q", got)
+	}
+}
+
 func TestCacheStatic(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
 	h := CacheStatic()(next)

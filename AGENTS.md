@@ -21,14 +21,15 @@ internal/mail/            # drivers: log | smtp | resend | cloudflare
 internal/validate/        # form shape: Errors, Required/IsEmail/MinLen, Register/Login/Todo/Note
 internal/jobs/            # async mail queue (SQLite jobs table, Start poller, RunOnce)
 internal/assets/          # prod hash manifest (Path/File/Immutable), plain fallback in dev
-internal/middleware/      # LoadUser, RequireAuth, RequireRole(admin), Recoverer, Security, CacheStatic, RateLimit, RequestID+AccessLog
+internal/middleware/      # LoadUser, RequireAuth, RequireRole(admin), Recoverer, Security, CacheStatic, CachePublic, RateLimit, RequestID+AccessLog
 internal/handler/         # one file per domain: auth, todos, errors + extras_test (health JSON, JSON API, remember, role, FTS)
 migrations/               # goose, format: -- +goose Up / -- +goose Down (triggers need StatementBegin/End)
 queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MATCH)
 schema.sql                # sqlc source schema
 web/templates/            # *.templ: layout, components (Field/FieldVal/TopError/ErrorFragment), auth, todos, errors
-web/assets/               # SOURCE: input.css, app.js (esbuild-Go entry, ESM ok), favicon.svg (committed)
-web/static/               # build OUTPUT (gitignored except .gitkeep)
+web/assets/               # SOURCE: input.css, app.js (esbuild-Go entry, ESM ok), favicon.svg, package.json (npm deps, optional) + vendor/ (single-file libs)
+web/static/               # build OUTPUT (gitignored except .gitkeep): hashed JS/CSS + manifest.json; served as /static (immutable) — never place hand files here
+web/public/               # hand-placed images (og-image, thumbnails — committed, served as-is, no build step); reference via `/public/<name>` for 1-day shared cache
 scripts/dev/              # Go dev lifecycle manager (below)
 scripts/backup/           # VACUUM INTO snapshot + prune + S3 hint; litestream.example.yml for replication
 ```
@@ -203,9 +204,15 @@ Same 6 steps every time. Example: CRUD posts.
   distinct suffixes (`Todos` vs `TodoList`), never generic `List`.
 - CSS/JS: source lives only in `web/assets/`; `web/static/` is build
   output — never edit by hand. `app.js` is the esbuild-Go entry (Go API,
-  no Node/npm): relative `import` resolves + minifies to `web/static/app.js`.
-  Vendor a lib by dropping its file under `web/assets/vendor/` and importing
-  it relatively. `theme.js` is copied plain (sync pre-paint, no defer) and
+  no Node needed at runtime): relative `import` resolves + minifies to
+  `web/static/app.js`. npm is opt-in: one-time `npm install` in
+  `web/assets/` (`package.json` + lockfile committed, `node_modules/`
+  gitignored). Bare npm imports fail without it — `scripts/dev` then
+  prints the hint and falls back to copy so dev never blocks. Rule of
+  thumb: single-file lib → drop it under `web/assets/vendor/` and import
+  relatively; dependency graph (editor, charts, …) → `npm install` it.
+  No Node on the server, no Dockerfile change (static outputs are
+  generated at build time). `theme.js` is copied plain (sync pre-paint, no defer) and
   drives the `#theme-toggle` button (`localStorage fondasi-theme`, else OS).
   air rebuilds automatically (pre_cmd
   `generate`); `make gen` is only for non-watcher flows.
@@ -213,7 +220,8 @@ Same 6 steps every time. Example: CRUD posts.
   Dockerfile) hashes `app.css`/`app.js`/`theme.js`/`favicon.svg` → `manifest.json`;
   templates use `assets.Path()` so output is plain (dev) or hashed (prod).
   `web/static/*` is build output — don't commit it. Cache: hashed files
-  immutable 1yr; everything else `no-store` (dev never caches).
+  immutable 1yr; `/public` images 1-day shared cache (browser + edge HIT);
+  misses are always no-store (a hashed-URL 404 must never be cached).
 - Scaffolder `scripts/new` mirrors this layout: if you add a new
   gitignored build-output dir or repo-only file (docs site, local data),
   add it to the strip list in `scripts/new/main.go` so scaffolds stay clean.

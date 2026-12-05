@@ -2,6 +2,9 @@ package handler
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,7 +29,9 @@ func Router(app *App) http.Handler {
 	r.Group(func(m chi.Router) {
 		m.Use(middleware.SecurityMinimal)
 		m.With(middleware.CacheStatic()).Handle("/static/*",
-			http.StripPrefix("/static/", http.FileServer(http.Dir(staticDir(app)))))
+			http.StripPrefix("/static/", staticFiles(staticDir(app))))
+		m.With(middleware.CachePublic()).Handle("/public/*",
+			http.StripPrefix("/public/", staticFiles(publicDir(app))))
 		m.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 			http.ServeFile(w, req, staticDir(app)+"/"+assets.File("favicon.svg"))
@@ -80,4 +85,28 @@ func Router(app *App) http.Handler {
 	notFound := middleware.Security(middleware.LoadUser(app.Q)(flash.Load(http.HandlerFunc(app.NotFound))))
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) { notFound.ServeHTTP(w, req) })
 	return r
+}
+
+// staticFiles serves dir like http.FileServer but answers a missing (or
+// traversal) file with an explicit no-store 404, so the CacheStatic and
+// CachePublic layers never cache a miss (a hashed-URL 404 cached as
+// immutable would poison edge caches for a year).
+func staticFiles(dir string) http.Handler {
+	fs := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, seg := range strings.Split(strings.TrimPrefix(r.URL.Path, "/"), "/") {
+			if seg == ".." {
+				w.Header().Set("Cache-Control", "no-store")
+				http.NotFound(w, r)
+				return
+			}
+		}
+		full := filepath.Join(dir, filepath.Clean("/"+strings.TrimPrefix(r.URL.Path, "/")))
+		if st, err := os.Stat(full); err != nil || st.IsDir() {
+			w.Header().Set("Cache-Control", "no-store")
+			http.NotFound(w, r)
+			return
+		}
+		fs.ServeHTTP(w, r)
+	})
 }

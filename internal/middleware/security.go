@@ -53,6 +53,23 @@ func SecurityMinimal(next http.Handler) http.Handler {
 	})
 }
 
+// CachePublic: /public/* brand/feature images (favicons, og-image) use
+// plain unhashed filenames, so immutable would risk stale-forever on
+// rename-free updates. A bounded 1-day max-age still lets browsers and
+// edge caches (HIT) work with at most a day of staleness. A handler-set
+// Cache-Control always wins when already present (e.g. no-store on a
+// 404 miss — same poison-404 guard as the static wrapper in routes.go).
+func CachePublic() func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if w.Header().Get("Cache-Control") == "" {
+				w.Header().Set("Cache-Control", "public, max-age=86400")
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // CacheStatic: hashed files (app.<hash>.css) -> immutable 1 year.
 // No manifest (dev, or forgot to run assets) -> no-store, so devs never
 // need a hard refresh and stale prod assets are impossible.
