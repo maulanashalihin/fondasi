@@ -3,10 +3,11 @@
 #
 #   curl -fsSL https://fondasi.dev/go/install.sh | sh
 #
-# What it does, in order (skips anything already present):
-#   1. Go toolchain (only if `go` is missing) into $HOME/go
-#   2. Prints the one command that scaffolds a new app
-#      (the scaffolder runs via `go run ...@latest`, nothing to install)
+# Sets up, in order (skips anything you already have):
+#   1. Go toolchain, minimum 1.26 (only if `go` is missing or too old)
+#   2. Checks for git and make, with guidance if absent
+# The app scaffolder itself needs no install: it runs via
+# `go run github.com/maulanashalihin/fondasi/scripts/new@latest`.
 #
 # Environment / flags:
 #   FONDASI_GO_VERSION  Go version to install, e.g. 1.26.1 (default: latest stable)
@@ -16,11 +17,14 @@
 # Native Windows is not supported: use WSL2 (same command inside it).
 set -eu
 
+GO_MIN="1.26"
 GO_VERSION="${FONDASI_GO_VERSION:-latest}"
 DRY_RUN=0
 JUST_INSTALLED=0
 
 say() { printf 'fondasi: %s\n' "$*" >&2; }
+ok() { printf 'fondasi:   [ok] %s\n' "$*" >&2; }
+busy() { printf 'fondasi:   [..] %s\n' "$*" >&2; }
 die() { say "error: $*"; exit 1; }
 
 usage() {
@@ -47,63 +51,96 @@ run() {
   fi
 }
 
+# Numeric compare on major.minor: ver_num "1.26" -> 1026.
+ver_num() {
+  _major=$(echo "$1" | cut -d. -f1)
+  _minor=$(echo "$1" | cut -d. -f2)
+  echo $((_major * 1000 + _minor))
+}
+
+go_ver() {
+  # "go version go1.27.4 darwin/arm64" -> "1.27"
+  go version | cut -d' ' -f3 | sed 's/^go//' | cut -d. -f1,2
+}
+
+install_go() {
+  _ver=$1 _goos=$2 _goarch=$3
+  _tarball="go$_ver.$_goos-$_goarch.tar.gz"
+  run sh -c "curl -fsSL --retry 3 -o /tmp/$_tarball https://go.dev/dl/$_tarball && rm -rf \$HOME/go && tar -C \$HOME -xzf /tmp/$_tarball && rm -f /tmp/$_tarball"
+  if [ "$DRY_RUN" = 0 ]; then export PATH="$HOME/go/bin:$PATH"; JUST_INSTALLED=1; fi
+}
+
 OS="$(uname -s)"
 case "$OS" in
   MINGW*|MSYS*|CYGWIN*)
     die "native Windows is not supported — run this inside WSL2 instead"
     ;;
+  Darwin) GOOS=darwin ;;
+  Linux) GOOS=linux ;;
+  *) die "no prebuilt Go for $OS: install from https://go.dev/dl" ;;
+esac
+case "$(uname -m)" in
+  arm64|aarch64) GOARCH=arm64 ;;
+  x86_64|amd64) GOARCH=amd64 ;;
+  *) die "no prebuilt Go for $(uname -m): install from https://go.dev/dl" ;;
 esac
 
 command -v curl >/dev/null 2>&1 || die "curl is required"
 command -v git >/dev/null 2>&1 || die "git is required (https://git-scm.com/downloads)"
 command -v tar >/dev/null 2>&1 || die "tar is required"
 
+say "setting up: Go toolchain (>= $GO_MIN), checking git and make"
 if [ "$DRY_RUN" = 1 ]; then
-  say "dry run — Go: $GO_VERSION (nothing will be installed)"
+  say "dry run — nothing will be installed"
 fi
 
 # 1. Go toolchain into $HOME/go (no sudo, no system paths touched).
 if command -v go >/dev/null 2>&1; then
-  say "go present: $(go version)"
+  HAVE_GO=$(go_ver)
+  if [ "$(ver_num "$HAVE_GO")" -ge "$(ver_num "$GO_MIN")" ]; then
+    ok "Go $HAVE_GO (needs >= $GO_MIN)"
+  else
+    case "$(command -v go)" in
+      "$HOME"/go/bin/*)
+        busy "Go $HAVE_GO is older than $GO_MIN — upgrading in \$HOME/go"
+        install_go "$GO_VERSION" "$GOOS" "$GOARCH"
+        ;;
+      *)
+        die "Go $HAVE_GO is older than $GO_MIN — upgrade it (https://go.dev/dl), then re-run"
+        ;;
+    esac
+  fi
 else
-  case "$OS" in
-    Darwin) GOOS=darwin ;;
-    Linux) GOOS=linux ;;
-    *) die "no prebuilt Go for $OS: install from https://go.dev/dl" ;;
-  esac
-  case "$(uname -m)" in
-    arm64|aarch64) GOARCH=arm64 ;;
-    x86_64|amd64) GOARCH=amd64 ;;
-    *) die "no prebuilt Go for $(uname -m): install from https://go.dev/dl" ;;
-  esac
   if [ "$GO_VERSION" = "latest" ]; then
-    say "resolving latest stable Go"
     if [ "$DRY_RUN" = 1 ]; then
-      GO_VERSION="<latest>"
+      GO_VERSION="<latest-stable>"
     else
+      busy "resolving latest stable Go"
       GO_VERSION="$(curl -fsSL https://go.dev/VERSION?text | sed 's/^go//')"
       [ -n "$GO_VERSION" ] || die "could not resolve latest Go version"
     fi
   fi
-  say "installing Go $GO_VERSION for $GOOS/$GOARCH into \$HOME/go"
-  TARBALL="go$GO_VERSION.$GOOS-$GOARCH.tar.gz"
-  run sh -c "curl -fsSL --retry 3 -o /tmp/$TARBALL https://go.dev/dl/$TARBALL && rm -rf \$HOME/go && tar -C \$HOME -xzf /tmp/$TARBALL && rm -f /tmp/$TARBALL"
-  if [ "$DRY_RUN" = 0 ]; then export PATH="$HOME/go/bin:$PATH"; JUST_INSTALLED=1; fi
-  say "installed: $(go version)"
+  busy "installing Go $GO_VERSION for $GOOS/$GOARCH into \$HOME/go"
+  install_go "$GO_VERSION" "$GOOS" "$GOARCH"
+fi
+if [ "$JUST_INSTALLED" = 1 ]; then
+  ok "Go $(go_ver) ($(command -v go))"
 fi
 
-# make is optional (scaffolded apps can run `go run ./scripts/dev` instead).
+# 2. git and make.
+ok "git $(git --version | cut -d' ' -f3)"
 if command -v make >/dev/null 2>&1 || command -v gmake >/dev/null 2>&1; then
-  say "make present"
+  ok "make (optional, present)"
 else
-  say "note: make not found (optional) — without it run 'go run ./scripts/dev <cmd>' inside your app"
+  say "note: make not found (optional) — inside your app run 'go run ./scripts/dev <cmd>' instead"
 fi
 
 if [ "$JUST_INSTALLED" = 1 ] || [ "$DRY_RUN" = 1 ]; then
-  say "make sure \$HOME/go/bin is on your PATH for future shells (e.g. in ~/.zshrc):"
+  say "one PATH tweak for future shells (e.g. in ~/.zshrc):"
   say '  export PATH="$HOME/go/bin:$PATH"'
 fi
 
-say "done. Start a new app with:"
-say "  go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app"
-say "  cd my-app && make dev   # -> http://localhost:8080"
+say ""
+say "You're all set! Create your first app:"
+say "  1. go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app"
+say "  2. cd my-app && make dev   # -> http://localhost:8080"
