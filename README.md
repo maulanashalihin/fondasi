@@ -214,12 +214,12 @@ Stay safe:
 
 Everything below works out of the box and is covered by tests:
 
-- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`) + remember-me (24h vs 90d) + Google OAuth register-or-login (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, button hidden when unset; OAuth users are auto-verified and can set a password later via forgot-password) + roles (`user`/`admin`, `RequireRole`, `/admin` example)
+- Auth: register / login / logout / forgot / reset (SHA256 token, 1h expiry, single-use) + email verification (toggleable via `REQUIRE_EMAIL_VERIFICATION`) + remember-me (24h vs 90d) + Google OAuth register-or-login (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, button hidden when unset; OAuth users are auto-verified (unverified Google emails are rejected) and can set a password later via forgot-password) + roles (`user`/`admin`, `RequireRole`, `/admin` example)
 - Validation: `internal/validate` + per-field `@FieldVal`/`@TopError` (values preserved), HTMX errors as `200 + @ErrorFragment`
 - Example CRUD: per-user todos (HTMX partial + pagination) and searchable notes (FTS5 porter + instr fallback, edit page)
 - Jobs: async mail queue (SQLite `jobs` table, `jobs.Start` poller, poison-drop after 5 tries) — no Redis
 - Session: DB + HttpOnly SameSite cookie; read-once flash messages (dismissible)
-- Automatic CSRF on all forms (`nosurf`, active when `APP_ENV=prod`) + HTMX header
+- Automatic CSRF on all forms (`nosurf`, on except `APP_ENV=dev`) + HTMX header
 - Type-safe `templ` templates + shared components (Field/FieldVal/TopError/ErrorFragment/Button/Flash/EmptyState/Pagination), 404/500 pages
 - Tailwind CSS via CLI (dark mode: toggle `#theme-toggle`, persisted `fondasi-theme`, else OS), hashed `manifest.json` assets + immutable cache for prod, plain names in dev
 - Security headers (CSP, nosniff, framing, referrer) + graceful shutdown + `X-Request-ID` echo
@@ -238,7 +238,7 @@ Everything below works out of the box and is covered by tests:
 | DB | modernc.org/sqlite (pure Go, no CGO) + sqlc + goose (+ FTS5, jobs table) |
 | templates | templ (type-safe, compiled) |
 | passwords | argon2id (`x/crypto/argon2`) |
-| CSRF | nosurf (prod only) |
+| CSRF | nosurf (on, except `APP_ENV=dev`) |
 | session | DB + `fondasi_session` HttpOnly SameSite cookie (remember-me TTL) |
 | mail | log / smtp / resend / cloudflare (via async jobs queue) |
 | CSS / JS | Tailwind CLI + esbuild-Go (no Node/npm) + HTMX / Alpine (+ SSE `/events`) |

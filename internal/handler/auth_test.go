@@ -112,8 +112,21 @@ func TestAuthFlow(t *testing.T) {
 	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"bad@t.id"}, "password": {"short"}}, nil); s != 200 || !strings.Contains(body, "password min 8") {
 		t.Fatal("short password must be rejected with message")
 	}
-	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil); s != 200 || !strings.Contains(body, "already taken") {
-		t.Fatal("duplicate email must be rejected with message")
+	// duplicate email -> same response as success (anti-enumeration):
+	// 303 to /login with the "check your email" flash, no second user.
+	// NOTE: rh (not h) — h already holds the reset-step headers above.
+	s, _, rh := postForm(t, c, srv.URL+"/register", url.Values{"email": {"e2e@t.id"}, "password": {"password123"}}, nil)
+	if s != 303 || rh.Get("Location") != "/login" {
+		t.Fatalf("duplicate email must redirect to /login like success, got %d", s)
+	}
+	var n int
+	if err := app.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE email='e2e@t.id'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("duplicate register must not create a second user, n=%d err=%v", n, err)
+	}
+	// flash identical to the success path (same Set-Cookie text).
+	cookies := strings.Join(rh.Values("Set-Cookie"), ";")
+	if !strings.Contains(cookies, "fondasi_flash=") || !strings.Contains(cookies, "check+your+email") {
+		t.Fatal("duplicate register flash must match the success message")
 	}
 
 	// 404 template
@@ -313,9 +326,10 @@ func TestRegisterDisplayName(t *testing.T) {
 	if len([]rune(got)) != 60 {
 		t.Fatalf("name must truncate to 60 runes, got %d", len([]rune(got)))
 	}
-	// duplicate email -> friendly error, name preserved
-	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"named@t.id"}, "password": {"password123"}, "name": {"KeepMe"}}, nil); s != 200 || !strings.Contains(body, "email already taken") || !strings.Contains(body, "KeepMe") {
-		t.Fatalf("duplicate must 200 + keep name, got %d", s)
+	// duplicate email -> same 303 to /login as success (anti-enumeration),
+	// not a 200 with the taken address echoed back.
+	if s, _, rh := postForm(t, c, srv.URL+"/register", url.Values{"email": {"named@t.id"}, "password": {"password123"}, "name": {"KeepMe"}}, nil); s != 303 || rh.Get("Location") != "/login" {
+		t.Fatalf("duplicate must 303 to /login, got %d", s)
 	}
 	// validation error also preserves the name value
 	if s, body, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"bad"}, "password": {"password123"}, "name": {"KeepMeToo"}}, nil); s != 200 || !strings.Contains(body, "KeepMeToo") {

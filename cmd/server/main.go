@@ -67,11 +67,13 @@ func main() {
 	go jobs.Start(jobCtx, sqldb, gen.New(sqldb), sender)
 	r := handler.Router(app)
 
-	// CSRF: on in prod, off in dev so curl/HTMX stay easy.
-	// Cookie flags live in middleware.CSRF (HttpOnly/Secure/Lax/Path=/).
+	// CSRF: on by default (fail closed). Only APP_ENV=dev disables it for
+	// local curl/HTMX convenience — any other value (prod, staging, typo)
+	// gets protection. The Secure cookie flag stays prod-only so plain-HTTP
+	// staging still works.
 	var h http.Handler = r
-	if cfg.Env == "prod" {
-		h = middleware.CSRF(r, true)
+	if cfg.Env != "dev" {
+		h = middleware.CSRF(r, cfg.Env == "prod")
 	}
 
 	addr := ":" + cfg.Port

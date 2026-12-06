@@ -164,7 +164,11 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, Name: name, PasswordHash: hash})
 	if err != nil {
-		templates.Register(values, validate.Errors{"email": "email already taken"}, "", u, a.Cfg.GoogleEnabled()).Render(r.Context(), w)
+		// Anti-enumeration (same as forgot/verify-resend): identical
+		// response to the verification-on success path below, so taken
+		// emails can't be probed. No session is created, no mail is sent.
+		flash.Set(w, "info", "Account created — check your email to verify it.")
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
 	if !a.Cfg.RequireEmailVerification {

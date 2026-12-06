@@ -193,15 +193,22 @@ func fetchGoogleProfile(ctx context.Context, accessToken string) (googleProfile,
 		return empty, errors.New("google oauth: profile fetch failed")
 	}
 	var data struct {
-		ID    string `json:"id"`
-		Email string `json:"email"`
-		Name  string `json:"name"`
+		ID            string `json:"id"`
+		Email         string `json:"email"`
+		Name          string `json:"name"`
+		VerifiedEmail bool   `json:"verified_email"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&data); err != nil {
 		return empty, err
 	}
 	if data.ID == "" || data.Email == "" {
 		return empty, errors.New("google oauth: profile is missing id/email")
+	}
+	// Never link or create an account from an unverified Google email:
+	// without this, a Google account holding someone else's address
+	// could take over their fondasi account via findOrCreateGoogleUser.
+	if !data.VerifiedEmail {
+		return empty, errors.New("google oauth: email is not verified")
 	}
 	email := strings.ToLower(strings.TrimSpace(data.Email))
 	name := strings.TrimSpace(data.Name)

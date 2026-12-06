@@ -62,7 +62,7 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 
 ## Forms, CSRF, flash (required for every new page)
 
-- Every `method=POST` `<form>` MUST include `@CSRFField()` (nosurf is active in prod; without it → 400). Header-based `hx-post` buttons without a form are covered by the `X-CSRF-Token` meta+script — don't add anything manually.
+- Every `method=POST` `<form>` MUST include `@CSRFField()` (nosurf is on except `APP_ENV=dev`; without it → 400). Header-based `hx-post` buttons without a form are covered by the `X-CSRF-Token` meta+script — don't add anything manually.
 - Validation lives in `internal/validate/` (`Errors map[string]string`, `Required/IsEmail/MinLen/MaxLen`, `Register/LoginFormat/PasswordChange/Todo/Note`). Handlers validate shape first, then DB. Auth pages use `values map[string]string + errs map[string]string + top string` so input is preserved and errors show per-field via `@FieldVal` + `@TopError` (see `web/templates/auth.templ`). HTMX failures return `200 + @ErrorFragment(msg)`, never a bare 4xx (htmx ignores 4xx silently).
 - `Layout(title, desc, user, extraHead)`: new pages fill in `desc` (meta description) + `middleware.UserFrom(r)`; `extraHead` is `nil` unless the page needs extra head content.
 - Read-once messages: `flash.Set(w, "success"|"error"|"info", msg)` BEFORE redirect; rendered automatically via `FlashBanner` in Layout. Never pass messages via query params.

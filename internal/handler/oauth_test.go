@@ -148,7 +148,7 @@ func TestGoogleCallbackSuccess(t *testing.T) {
 	app, srv := newTestApp(t)
 	defer srv.Close()
 	enableGoogle(app)
-	mockGoogle(t, `{"id":"g123","email":"GUser@Example.com","name":"G User"}`)
+	mockGoogle(t, `{"id":"g123","email":"GUser@Example.com","name":"G User","verified_email":true}`)
 	c := newClient(true)
 
 	// new Google user -> created verified (email lowercased), logged in
@@ -198,7 +198,7 @@ func TestGoogleLinksByEmail(t *testing.T) {
 	app, srv := newTestApp(t)
 	defer srv.Close()
 	enableGoogle(app)
-	mockGoogle(t, `{"id":"g999","email":"link@t.id","name":"Link User"}`)
+	mockGoogle(t, `{"id":"g999","email":"link@t.id","name":"Link User","verified_email":true}`)
 
 	// existing password user with the same email -> linked on first Google login
 	c := newClient(true)
@@ -225,11 +225,40 @@ func TestGoogleLinksByEmail(t *testing.T) {
 	}
 }
 
+func TestGoogleRejectsUnverifiedEmail(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	enableGoogle(app)
+	// Google says the address is not verified -> no account, no session.
+	mockGoogle(t, `{"id":"g-unv","email":"unverified@t.id","name":"Unv","verified_email":false}`)
+
+	c := newClient(true)
+	state := startOAuth(t, c, srv.URL)
+	resp, err := c.Get(srv.URL + "/auth/google/callback?code=authcode&state=" + url.QueryEscape(state))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 303 || resp.Header.Get("Location") != "/login" {
+		t.Fatalf("unverified: got %d loc=%q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	if s, body := get(t, c, srv.URL+"/login"); s != 200 || !strings.Contains(body, "Google sign-in failed") {
+		t.Fatal("unverified flash must show on login page")
+	}
+	var n int
+	if err := app.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE email='unverified@t.id'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("unverified google login must not create a user, n=%d err=%v", n, err)
+	}
+	if s, _ := get(t, c, srv.URL+"/todos"); s != 303 {
+		t.Fatalf("unverified google login must not start a session, got %d", s)
+	}
+}
+
 func TestGoogleRejectsConflictingLink(t *testing.T) {
 	app, srv := newTestApp(t)
 	defer srv.Close()
 	enableGoogle(app)
-	mockGoogle(t, `{"id":"g-new","email":"clash@t.id","name":"Clash"}`)
+	mockGoogle(t, `{"id":"g-new","email":"clash@t.id","name":"Clash","verified_email":true}`)
 
 	// email already linked to a DIFFERENT Google account -> fail, no takeover
 	if _, err := app.DB.Exec(`INSERT INTO users(email, name, password_hash, google_id, email_verified_at) VALUES('clash@t.id','Clash','x','g-other',CURRENT_TIMESTAMP)`); err != nil {
