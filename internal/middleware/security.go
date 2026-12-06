@@ -32,6 +32,14 @@ func Security(next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("Cache-Control", "private, no-store")
 		h.Set("Content-Security-Policy", csp)
+		// Pin this host to HTTPS once the browser has seen it over TLS.
+		// Exact host only: no includeSubDomains (subdomains under it are
+		// not guaranteed HTTPS) and no preload (reversible via max-age).
+		// Plain-HTTP responses never carry it (browsers would ignore it
+		// anyway), so dev/localhost stays unaffected.
+		if isTLS(r) {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")

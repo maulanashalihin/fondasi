@@ -44,6 +44,10 @@ func Router(app *App) http.Handler {
 
 	// HTML pages + APIs with forms: full stack.
 	r.Group(func(h chi.Router) {
+		// Redirect first: plain-HTTP public traffic goes to https://
+		// (only when BASE_URL says the public URL is HTTPS) before any
+		// session/flash DB work runs. Machine endpoints above stay HTTP.
+		h.Use(middleware.ForceHTTPS(strings.HasPrefix(app.Cfg.BaseURL, "https://")))
 		h.Use(middleware.Security)
 		h.Use(middleware.LoadUser(app.Q))
 		h.Use(flash.Load)

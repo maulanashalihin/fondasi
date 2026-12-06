@@ -213,3 +213,40 @@ func TestAccessLogMiddlewareWired(t *testing.T) {
 		t.Fatalf("healthz with access log must be 200, got %d", w.Code)
 	}
 }
+
+// ForceHTTPS is BASE_URL-gated: with an https:// BASE_URL, HTML pages
+// redirect plain HTTP to https:// (307, method-preserving) while machine
+// endpoints (/healthz, /static) stay 200 for local polls and edge fetches.
+// With the default http:// BASE_URL nothing redirects.
+func TestForceHTTPSRedirect(t *testing.T) {
+	app, _ := newTestApp(t)
+	app.Cfg.BaseURL = "https://example.com"
+	r := newTestRouter(app)
+
+	req := httptest.NewRequest("GET", "/login", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != http.StatusTemporaryRedirect {
+		t.Fatalf("HTML over plain HTTP must be 307, got %d", w.Code)
+	}
+	if loc := w.Header().Get("Location"); loc != "https://example.com/login" {
+		t.Fatalf("must redirect to the https equivalent, got %q", loc)
+	}
+	for _, p := range []string{"/healthz", "/static/app.js"} {
+		req := httptest.NewRequest("GET", p, nil)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatalf("%s must stay 200 (no redirect), got %d", p, w.Code)
+		}
+	}
+}
+
+func TestForceHTTPSOffForHTTPBaseURL(t *testing.T) {
+	_, srv := newTestApp(t)
+	defer srv.Close()
+	// Default test config uses BASE_URL=http://test: no redirect anywhere.
+	if s, _ := get(t, newClient(true), srv.URL+"/login"); s != 200 {
+		t.Fatalf("http BASE_URL must not redirect, got %d", s)
+	}
+}

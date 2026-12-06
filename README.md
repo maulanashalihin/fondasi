@@ -222,7 +222,7 @@ Everything below works out of the box and is covered by tests:
 - Automatic CSRF on all forms (`nosurf`, on except `APP_ENV=dev`) + HTMX header
 - Type-safe `templ` templates + shared components (Field/FieldVal/TopError/ErrorFragment/Button/Flash/EmptyState/Pagination), 404/500 pages
 - Tailwind CSS via CLI (dark mode: toggle `#theme-toggle`, persisted `fondasi-theme`, else OS), hashed `manifest.json` assets + immutable cache for prod, plain names in dev
-- Security headers (CSP, nosniff, framing, referrer) + graceful shutdown + `X-Request-ID` echo
+- Security headers (CSP, HSTS on HTTPS, nosniff, framing, referrer) + HTTP→HTTPS 307 redirect when `BASE_URL` is `https://` + graceful shutdown + `X-Request-ID` echo
 - Observability: `/healthz` (+ `?format=json` / `Accept: application/json` with `queue_depth`), `SLOW_QUERY_MS` slow-query log, JSON access log in prod
 - JSON API opt-in (`ENABLE_JSON_API`, same handlers: list + mutations return JSON on `Accept: application/json`)
 - Realtime: `/events` SSE (`event: health` with `uptime` + `queue_depth` every 5s)
@@ -335,7 +335,7 @@ point the same way: trivial endpoints tie, SSR render favors askama ~2.5x.
 |---|---|---|
 | `PORT` | `8080` | listen port |
 | `DB_PATH` | `./data/app.db` | SQLite file (WAL) |
-| `BASE_URL` | `http://localhost:8080` | used in email links |
+| `BASE_URL` | `http://localhost:8080` | used in email links; `https://` also turns on the HTTP→HTTPS redirect + HSTS |
 | `APP_ENV` | `dev` | `prod` enables CSRF + Secure cookies |
 | `EMAIL_DRIVER` | `log` | `log` \| `smtp` \| `resend` \| `cloudflare` (sent via async jobs queue) |
 | `REQUIRE_EMAIL_VERIFICATION` | `true` | `false` = register logs straight in |
