@@ -70,12 +70,18 @@ curl -fsSL https://fondasi.dev/install.sh | sh -s -- --go
 fondasi new go my-app
 ```
 
-Then create a new app (or run the scaffolder bare and answer its prompts —
-it also offers to boot the dev server):
+Then scaffold, and let your AI agent run it (most comfortable way to develop):
 
 ```sh
 fondasi new go my-app
-# …or without the helper:
+# → open my-app in your AI agent and say "run the dev server"
+# → or run it yourself: cd my-app && make dev   # http://localhost:8080
+```
+
+Without the helper, the scaffolder runs bare and answers prompts
+(it also offers to boot the dev server):
+
+```sh
 go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
 cd my-app && make dev   # → http://localhost:8080
 ```
