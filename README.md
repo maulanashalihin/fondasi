@@ -85,7 +85,7 @@ codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
 `fondasi new go my-app --module example.com/my-app` overrides the default module path.
 
 Full install guide (both OSes, verifying, updating, troubleshooting):
-[fondasi.dev/guides/installation](https://fondasi.dev/guides/installation).
+[maulanashalihin/fondasi-cli](https://github.com/maulanashalihin/fondasi-cli).
 
 <details>
 <summary>What the installer does (and if something fails)</summary>
