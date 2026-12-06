@@ -63,18 +63,20 @@ in year two.
 
 ## quickstart
 
-One-line installer (Go toolchain via download, if missing, plus guidance):
+One-line installer (Go toolchain via download, if missing, plus the `fondasi` helper):
 
 ```sh
-curl -fsSL https://fondasi.dev/go/install.sh | sh
+curl -fsSL https://fondasi.dev/install.sh | sh -s -- --go
+fondasi new go my-app
 ```
 
-Then create a new app from this template:
+Then create a new app (or run the scaffolder bare and answer its prompts —
+it also offers to boot the dev server):
 
 ```sh
+fondasi new go my-app
+# …or without the helper:
 go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
-# or run it bare and answer the prompts (it also offers to boot the dev server):
-go run github.com/maulanashalihin/fondasi/scripts/new@latest
 cd my-app && make dev   # → http://localhost:8080
 ```
 
