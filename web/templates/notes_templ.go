@@ -46,20 +46,7 @@ func Notes(items []NoteItem, q string, page, totalPages int, u *auth.User) templ
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<h1 class=\"text-2xl font-bold tracking-tight\">notes</h1><form method=\"GET\" action=\"/notes\" hx-get=\"/notes\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-push-url=\"true\" hx-indicator=\"#global-loading\" hx-trigger=\"submit, keyup changed delay:400ms\" class=\"mt-4 flex gap-2\"><input class=\"rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"q\" placeholder=\"search title or body...\" value=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 15, Col: 319}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"> <button class=\"rounded-lg border border-gray-300 bg-white px-4 min-h-[44px] shrink-0 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\">search</button></form><form hx-post=\"/notes\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-indicator=\"#global-loading\" hx-on::after-request=\"this.reset()\" class=\"mt-4 flex flex-col gap-2 sm:flex-row\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"mt-2 sm:mt-4\" x-data=\"{ open: false }\" @keydown.escape.window=\"open = false; $refs.newTrigger?.focus()\" @note-created.window=\"open = false; $refs.newTrigger?.focus()\" x-effect=\"document.body.classList.toggle('overflow-hidden', open)\"><div class=\"flex items-center justify-between gap-3\"><div class=\"min-w-0\"><h1 class=\"text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl dark:text-white\">notes</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">search instantly, capture quickly.</p></div><a href=\"/notes/new\" x-ref=\"newTrigger\" @click.prevent=\"open = true; $nextTick(() => document.getElementById('modal-note-title').focus())\" class=\"inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\"><span aria-hidden=\"true\" class=\"text-base leading-none\">+</span>new note</a></div><div x-show=\"open\" x-cloak class=\"fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center\"><div class=\"absolute inset-0 bg-gray-950/50 dark:bg-black/70\" @click=\"open = false; $refs.newTrigger?.focus()\" aria-hidden=\"true\" x-show=\"open\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-150\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\"></div><div class=\"relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"modal-note-heading\" x-show=\"open\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0 translate-y-2 scale-95\" x-transition:enter-end=\"opacity-100 translate-y-0 scale-100\" x-transition:leave=\"transition ease-in duration-150\" x-transition:leave-start=\"opacity-100 translate-y-0 scale-100\" x-transition:leave-end=\"opacity-0 translate-y-2 scale-95\" @keydown.tab.prevent=\"__fondasiTrap($el, $event)\"><h2 id=\"modal-note-heading\" class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">new note</h2><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">capture it before it slips away.</p><form hx-post=\"/notes\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-indicator=\"#global-loading\" hx-on::after-request=\"if (!event.detail.xhr.responseText.includes('role=')) { this.reset(); document.dispatchEvent(new CustomEvent('note-created', { bubbles: true })); }\" method=\"POST\" action=\"/notes\" class=\"mt-5 flex flex-col gap-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -67,7 +54,20 @@ func Notes(items []NoteItem, q string, page, totalPages int, u *auth.User) templ
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<input class=\"rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"title\" placeholder=\"new note title...\" required> <input class=\"rounded-lg border border-gray-300 bg-white p-2 flex-1 min-w-0 text-base min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder-gray-500 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"body\" placeholder=\"body (optional)\"> <button class=\"rounded-lg bg-black text-white px-4 min-h-[44px] shrink-0 dark:bg-white dark:text-black\">add</button></form><div id=\"list\" class=\"mt-4\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">title</span><input id=\"modal-note-title\" class=\"min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"title\" placeholder=\"note title…\" required autocomplete=\"off\" maxlength=\"200\"></label> <label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">body <span class=\"font-normal text-gray-500 dark:text-gray-400\">(optional)</span></span><textarea class=\"min-h-[120px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base leading-relaxed text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"body\" rows=\"4\" placeholder=\"optional details…\" autocomplete=\"off\"></textarea></label><div class=\"flex flex-col-reverse gap-2 sm:flex-row\"><button class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 disabled:pointer-events-none disabled:opacity-50 sm:flex-none sm:px-6 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\">save note</button> <button type=\"button\" @click=\"open = false; $refs.newTrigger?.focus()\" class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 sm:flex-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:outline-white\">cancel</button></div><span class=\"htmx-indicator text-xs font-medium text-gray-500 dark:text-gray-400\" aria-live=\"polite\">saving…</span></form></div></div><p class=\"mt-4 text-xs font-medium text-gray-500 dark:text-gray-400\">search</p><form method=\"GET\" action=\"/notes\" hx-get=\"/notes\" hx-target=\"#list\" hx-swap=\"innerHTML\" hx-push-url=\"true\" hx-indicator=\"#global-loading\" hx-trigger=\"submit, keyup changed delay:400ms\" role=\"search\" class=\"mt-1.5 rounded-2xl border border-gray-200 bg-white p-2 focus-within:border-gray-400 focus-within:ring-2 focus-within:ring-gray-900/10 sm:p-2.5 dark:border-gray-800 dark:bg-gray-900 dark:focus-within:border-gray-600 dark:focus-within:ring-white/10\"><div class=\"flex gap-2\"><label for=\"notes-q\" class=\"sr-only\">search notes</label> <input id=\"notes-q\" class=\"min-h-[44px] w-full min-w-0 flex-1 rounded-xl border-0 bg-transparent px-3 text-base text-gray-900 outline-none placeholder:text-gray-400 dark:text-gray-100 dark:placeholder:text-gray-500\" name=\"q\" placeholder=\"search title or body…\" value=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(q).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 42, Col: 277}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" autocomplete=\"off\"> <button class=\"inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:hover:text-white dark:focus-visible:outline-white\">search</button></div></form><div id=\"list\" class=\"mt-3\" aria-live=\"polite\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -80,6 +80,10 @@ func Notes(items []NoteItem, q string, page, totalPages int, u *auth.User) templ
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = Pagination(page, totalPages, notesBase(q)).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -123,79 +127,105 @@ func NoteList(items []NoteItem, q string, isEmpty bool) templ.Component {
 				}
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<ul class=\"flex flex-col gap-2 rounded-lg\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<ul class=\"flex flex-col gap-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			for _, n := range items {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<li class=\"flex gap-2 items-center rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-700 dark:bg-gray-900\"><div class=\"flex-1\"><a class=\"underline\" href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<li class=\"group flex items-center gap-2 rounded-2xl border border-gray-200 bg-white p-2 pl-2.5 dark:border-gray-800 dark:bg-gray-900\"><div class=\"min-w-0 flex-1\"><a class=\"block truncate text-[15px] font-medium text-gray-900 underline-offset-4 transition-colors hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-gray-100 dark:focus-visible:outline-white\" href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/notes/" + itoa(n.ID) + "/edit").ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 43, Col: 65}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 66, Col: 291}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(n.Title)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 43, Col: 77}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 66, Col: 303}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if n.Body != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p class=\"text-sm text-gray-600 dark:text-gray-400\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<p class=\"mt-0.5 truncate text-sm text-gray-500 dark:text-gray-400\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var7 string
 					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(n.Body)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 45, Col: 66}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 68, Col: 83}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div><button class=\"rounded-lg border border-gray-300 bg-white min-w-[44px] min-h-[44px] shrink-0 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\" hx-post=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div><button class=\"grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-lg border border-gray-200 bg-white text-lg leading-none text-gray-400 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:scale-95 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-500 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400 dark:focus-visible:outline-white\" hx-post=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var8 string
 				templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/notes/" + itoa(n.ID) + "/delete").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 48, Col: 199}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 71, Col: 546}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" hx-swap=\"none\" hx-on:click=\"this.closest('li').remove()\">x</button></li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" hx-swap=\"none\" hx-on:click=\"this.closest('li').remove()\" title=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var9 string
+				templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression("delete " + n.Title).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 71, Col: 633}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" aria-label=\"")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var10 string
+				templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression("delete " + n.Title).Resolve(ctx)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 71, Col: 668}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\">×</button></li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</ul>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</ul>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -221,7 +251,7 @@ func NoteEdit(n NoteItem, u *auth.User) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var10 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var12 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -233,20 +263,20 @@ func NoteEdit(n NoteItem, u *auth.User) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<h1 class=\"text-2xl font-bold tracking-tight\">edit note</h1><form method=\"POST\" action=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"mx-auto mt-2 w-full max-w-xl sm:mt-4\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">edit note</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">changes save when you hit save below.</p><form method=\"POST\" action=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/notes/" + itoa(n.ID)).ResolveURL(ctx)
+			var templ_7745c5c3_Var13 string
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/notes/" + itoa(n.ID)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 58, Col: 53}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 84, Col: 55}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\" class=\"mt-4 flex flex-col gap-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"mt-5 flex flex-col gap-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -254,39 +284,90 @@ func NoteEdit(n NoteItem, u *auth.User) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<input class=\"rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"title\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">title</span><input class=\"min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"title\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var12 string
-			templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(n.Title).Resolve(ctx)
+			var templ_7745c5c3_Var14 string
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(n.Title).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 60, Col: 250}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 86, Col: 501}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" required> <textarea class=\"rounded-lg border border-gray-300 bg-white p-2 text-base dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20\" name=\"body\" rows=\"6\">")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var13 string
-			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(n.Body)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 61, Col: 241}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" required maxlength=\"200\"></label> <label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">body</span><textarea class=\"min-h-[160px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base leading-relaxed text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"body\" rows=\"6\" placeholder=\"optional details…\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</textarea><div class=\"flex gap-2\"><button class=\"rounded-lg bg-black text-white px-4 min-h-[44px] dark:bg-white dark:text-black\">save</button> <a class=\"rounded-lg border border-gray-300 bg-white px-4 min-h-[44px] inline-flex items-center dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100\" href=\"/notes\">cancel</a></div></form>")
+			var templ_7745c5c3_Var15 string
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(n.Body)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/notes.templ`, Line: 87, Col: 562}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</textarea></label><div class=\"flex flex-col-reverse gap-2 sm:flex-row\"><button class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 disabled:pointer-events-none disabled:opacity-50 sm:flex-none sm:px-6 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\">save changes</button> <a class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 sm:flex-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:outline-white\" href=\"/notes\">cancel</a></div></form></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Layout("edit note", "Edit a note.", u, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Layout("edit note", "Edit a note.", u, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func NoteNew(u *auth.User) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Var17 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"mx-auto mt-2 w-full max-w-xl sm:mt-4\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">new note</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">capture it before it slips away.</p><form method=\"POST\" action=\"/notes\" class=\"mt-5 flex flex-col gap-3\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = CSRFField().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">title</span><input class=\"min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"title\" placeholder=\"note title…\" required autocomplete=\"off\" maxlength=\"200\"></label> <label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">body <span class=\"font-normal text-gray-500 dark:text-gray-400\">(optional)</span></span><textarea class=\"min-h-[160px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base leading-relaxed text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"body\" rows=\"6\" placeholder=\"optional details…\" autocomplete=\"off\"></textarea></label><div class=\"flex flex-col-reverse gap-2 sm:flex-row\"><button class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 disabled:pointer-events-none disabled:opacity-50 sm:flex-none sm:px-6 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\">save note</button> <a class=\"inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 sm:flex-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:outline-white\" href=\"/notes\">cancel</a></div></form></div></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = Layout("new note", "Capture a new note.", u, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

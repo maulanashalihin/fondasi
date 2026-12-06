@@ -49,7 +49,7 @@ func TestTodosOps(t *testing.T) {
 		t.Fatal("toggle must set done=1")
 	}
 	// done rows show an undo button, not a check
-	if s, body := get(t, c, srv.URL+"/todos"); s != 200 || !strings.Contains(body, "↩") {
+	if s, body := get(t, c, srv.URL+"/todos"); s != 200 || !strings.Contains(body, `aria-pressed="true"`) {
 		t.Fatal("done todo must show undo button")
 	}
 	// HTMX toggle returns the partial with flipped state (no full reload)

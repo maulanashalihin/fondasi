@@ -147,8 +147,30 @@ func TestNoteBranches(t *testing.T) {
 	}
 }
 
-func TestFtsQuery(t *testing.T) {
-	if got := ftsQuery(""); got != "" {
+func TestNotesNewPageAndModal(t *testing.T) {
+	app, srv := newTestApp(t)
+	defer srv.Close()
+	c := newClient(true)
+	if s, _, _ := postForm(t, c, srv.URL+"/register", url.Values{"email": {"nnew@t.id"}, "password": {"password123"}}, nil); s != 303 {
+		t.Fatal("register")
+	}
+	loginTestUser(t, app, srv.URL, c, "nnew@t.id")
+
+	// fallback page: full render with a plain-POST form (no-JS path)
+	if s, body := get(t, c, srv.URL+"/notes/new"); s != 200 || !strings.Contains(body, "new note") || !strings.Contains(body, `action="/notes"`) {
+		t.Fatal("new page must render the plain form")
+	}
+	// notes page carries the modal trigger + dialog (progressive enhancement)
+	if s, body := get(t, c, srv.URL+"/notes"); s != 200 || !strings.Contains(body, "/notes/new") || !strings.Contains(body, `role="dialog"`) {
+		t.Fatal("notes page must carry the modal trigger")
+	}
+	// anon is bounced to login
+	if s, _ := get(t, newClient(true), srv.URL+"/notes/new"); s != 303 {
+		t.Fatalf("anon new page: got %d", s)
+	}
+}
+
+func TestFtsQuery(t *testing.T) {	if got := ftsQuery(""); got != "" {
 		t.Fatalf("empty must be empty, got %q", got)
 	}
 	if got := ftsQuery("!!!"); got != "" {

@@ -4,104 +4,154 @@ import "github.com/maulanashalihin/fondasi/internal/auth"
 
 templ Register(values map[string]string, errs map[string]string, top string, u *auth.User, googleEnabled bool) {
 	@Layout("register", "Create a new account.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">register</h1>
-		@TopError(top)
-		if googleEnabled {
-			<a href="/auth/google" class="mt-4 flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
-				<svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z"/></svg>
-				Continue with Google
-			</a>
-			<div class="my-2 flex max-w-sm items-center gap-2 text-xs text-gray-400 dark:text-gray-500" aria-hidden="true"><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span><span>or</span><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span></div>
-		}
-		<form method="POST" action="/register" class="mt-4 flex flex-col gap-2 max-w-sm">
-			@CSRFField()
-			@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
-			@FieldVal("password", "password (min 8)", "password", "••••••••", "", val(errs, "password"))
-			<label class="flex flex-col gap-1 text-sm">
-				<span class="font-medium">display name</span>
-				<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name="name" maxlength="60" placeholder="optional" value={ val(values, "name") }/>
-			</label>
-			@Button("sign up")
-		</form>
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">register</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">one account for todos, notes, and more.</p>
+				@TopError(top)
+				if googleEnabled {
+					<a href="/auth/google" class="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:focus-visible:outline-white">
+						<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z"/></svg>
+						<span>Continue with Google</span>
+					</a>
+					<div class="my-4 flex items-center gap-3 text-xs font-medium text-gray-400 dark:text-gray-500" aria-hidden="true"><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span><span>or</span><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span></div>
+					<form method="POST" action="/register" novalidate class="flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@FieldVal("password", "password (min 8)", "password", "••••••••", "", val(errs, "password"), "new-password")
+						<label class="flex flex-col gap-1.5 text-sm">
+							<span class="font-medium text-gray-900 dark:text-gray-100">display name</span>
+							<input class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20" name="name" maxlength="60" placeholder="optional" value={ val(values, "name") } autocomplete="nickname"/>
+						</label>
+						@Button("sign up")
+					</form>
+				} else {
+					<form method="POST" action="/register" novalidate class="mt-5 flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@FieldVal("password", "password (min 8)", "password", "••••••••", "", val(errs, "password"), "new-password")
+						<label class="flex flex-col gap-1.5 text-sm">
+							<span class="font-medium text-gray-900 dark:text-gray-100">display name</span>
+							<input class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20" name="name" maxlength="60" placeholder="optional" value={ val(values, "name") } autocomplete="nickname"/>
+						</label>
+						@Button("sign up")
+					</form>
+				}
+			</div>
+			<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">already have an account? <a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/login">sign in</a></p>
+		</div>
 	}
 }
 
 templ Login(values map[string]string, errs map[string]string, top string, u *auth.User, googleEnabled bool) {
 	@Layout("login", "Log in to your account.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">login</h1>
-		@TopError(top)
-		if googleEnabled {
-			<a href="/auth/google" class="mt-4 flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
-				<svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z"/></svg>
-				Continue with Google
-			</a>
-			<div class="my-2 flex max-w-sm items-center gap-2 text-xs text-gray-400 dark:text-gray-500" aria-hidden="true"><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span><span>or</span><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span></div>
-		}
-		<form method="POST" action="/login" class="mt-4 flex flex-col gap-2 max-w-sm">
-			@CSRFField()
-			@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
-			@FieldVal("password", "password", "password", "••••••••", "", val(errs, "password"))
-			<label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-				<input type="checkbox" name="remember" value="1" checked class="h-4 w-4 rounded border-gray-300 accent-gray-900 dark:accent-white"/>
-				<span>remember me (90 days)</span>
-			</label>
-			@Button("sign in")
-		</form>
-		<p class="mt-2"><a class="underline" href="/forgot">forgot password?</a></p>
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">login</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">sign in to continue to your workspace.</p>
+				@TopError(top)
+				if googleEnabled {
+					<a href="/auth/google" class="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:focus-visible:outline-white">
+						<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z"/></svg>
+						<span>Continue with Google</span>
+					</a>
+					<div class="my-4 flex items-center gap-3 text-xs font-medium text-gray-400 dark:text-gray-500" aria-hidden="true"><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span><span>or</span><span class="h-px flex-1 bg-gray-200 dark:bg-gray-800"></span></div>
+					<form method="POST" action="/login" novalidate class="flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@FieldVal("password", "password", "password", "••••••••", "", val(errs, "password"), "current-password")
+						<label class="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-gray-600 select-none dark:text-gray-400"><input type="checkbox" name="remember" value="1" checked class="h-4 w-4 shrink-0 rounded accent-gray-900 dark:accent-white"/><span>remember me (90 days)</span></label>
+						@Button("sign in")
+					</form>
+				} else {
+					<form method="POST" action="/login" novalidate class="mt-5 flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@FieldVal("password", "password", "password", "••••••••", "", val(errs, "password"), "current-password")
+						<label class="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-gray-600 select-none dark:text-gray-400"><input type="checkbox" name="remember" value="1" checked class="h-4 w-4 shrink-0 rounded accent-gray-900 dark:accent-white"/><span>remember me (90 days)</span></label>
+						@Button("sign in")
+					</form>
+				}
+				<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400"><a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/forgot">forgot password?</a></p>
+			</div>
+			<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">new here? <a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/register">create an account</a></p>
+		</div>
 	}
 }
 
 templ Forgot(values map[string]string, errs map[string]string, top string, sent bool, u *auth.User) {
 	@Layout("forgot", "Request a password reset link.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">forgot password</h1>
-		if sent {
-			<p class="mt-2 text-green-700 dark:text-green-400">A reset link has been created if the email is registered. Check the server log (dev).</p>
-		} else {
-			@TopError(top)
-			<form method="POST" action="/forgot" class="mt-4 flex flex-col gap-2 max-w-sm">
-				@CSRFField()
-				@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
-				@Button("send link")
-			</form>
-		}
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">forgot password</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">enter your account email and we will send a reset link.</p>
+				if sent {
+					<div class="mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-white p-3.5 dark:border-green-900/60 dark:bg-green-950/40" role="status"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-600 text-xs font-bold text-white" aria-hidden="true">✓</span><p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">A reset link has been created if the email is registered. Check the server log (dev).</p></div>
+				} else {
+					@TopError(top)
+					<form method="POST" action="/forgot" novalidate class="mt-5 flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@Button("send link")
+					</form>
+				}
+			</div>
+			<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400"><a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/login">back to sign in</a></p>
+		</div>
 	}
 }
 
 templ Reset(token string, errs map[string]string, top string, u *auth.User) {
 	@Layout("reset", "Choose a new password.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">reset password</h1>
-		@TopError(top)
-		<form method="POST" action="/reset" class="mt-4 flex flex-col gap-2 max-w-sm">
-			@CSRFField()
-			<input type="hidden" name="token" value={ token }/>
-			@FieldVal("password", "new password (min 8)", "password", "••••••••", "", val(errs, "password"))
-			@Button("save")
-		</form>
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">reset password</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">pick something strong — at least 8 characters.</p>
+				@TopError(top)
+				<form method="POST" action="/reset" novalidate class="mt-5 flex flex-col gap-3">
+					@CSRFField()
+					<input type="hidden" name="token" value={ token }/>
+					@FieldVal("password", "new password (min 8)", "password", "••••••••", "", val(errs, "password"), "new-password")
+					@Button("save")
+				</form>
+			</div>
+			<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400"><a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/login">back to sign in</a></p>
+		</div>
 	}
 }
 
 templ Verify(err string, u *auth.User) {
 	@Layout("verify", "Verify your email address.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">verify email</h1>
-		if err != "" {
-			<p class="mt-2 text-red-600 dark:text-red-400">{ err }</p>
-			<p class="mt-2"><a class="underline" href="/verify-resend">send a new link</a></p>
-		}
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">verify email</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">check your inbox for the verification link.</p>
+				if err != "" {
+					@TopError(err)
+					<p class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400"><a class="font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white" href="/verify-resend">send a new link</a></p>
+				}
+			</div>
+		</div>
 	}
 }
 
 templ VerifyResend(values map[string]string, errs map[string]string, top string, sent bool, u *auth.User) {
 	@Layout("resend verification", "Get a new verification link.", u, nil) {
-		<h1 class="text-2xl font-bold tracking-tight">resend verification link</h1>
-		if sent {
-			<p class="mt-2 text-green-700 dark:text-green-400">A new link has been created if the email is registered and unverified. Check the log server (dev).</p>
-		} else {
-			@TopError(top)
-			<form method="POST" action="/verify-resend" class="mt-4 flex flex-col gap-2 max-w-sm">
-				@CSRFField()
-				@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"))
-				@Button("send link")
-			</form>
-		}
+		<div class="mx-auto mt-4 w-full max-w-sm sm:mt-8">
+			<div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900">
+				<h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">resend verification link</h1>
+				<p class="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400">we sent a verification link when you registered. didn't get it? resend below.</p>
+				if sent {
+					<div class="mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-white p-3.5 dark:border-green-900/60 dark:bg-green-950/40" role="status"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-600 text-xs font-bold text-white" aria-hidden="true">✓</span><p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">A new link has been created if the email is registered and unverified. Check the log server (dev).</p></div>
+				} else {
+					@TopError(top)
+					<form method="POST" action="/verify-resend" novalidate class="mt-5 flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("email", "email", "email", "you@example.com", val(values, "email"), val(errs, "email"), "email")
+						@Button("send link")
+					</form>
+				}
+			</div>
+		</div>
 	}
 }

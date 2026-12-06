@@ -178,6 +178,11 @@ func (a *App) NotesCreate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/notes", http.StatusSeeOther)
 }
 
+func (a *App) NotesNewPage(w http.ResponseWriter, r *http.Request) {
+	u := middleware.UserFrom(r)
+	templates.NoteNew(u).Render(r.Context(), w)
+}
+
 func (a *App) NotesEditPage(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)

@@ -10,22 +10,22 @@ templ CSRFField() {
 
 // Field: label + input standar form.
 templ Field(name, label, inputType, placeholder string) {
-	<label class="flex flex-col gap-1 text-sm">
-		<span class="font-medium">{ label }</span>
-		<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name={ name } type={ inputType } placeholder={ placeholder } required/>
+	<label class="flex flex-col gap-1.5 text-sm">
+		<span class="font-medium text-gray-900 dark:text-gray-100">{ label }</span>
+		<input class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20" name={ name } type={ inputType } placeholder={ placeholder } required/>
 	</label>
 }
 
 // FieldVal: same as Field but preserves value + shows per-field error.
 // Used by validate.Errors: errs["email"] etc. Empty err = no error UI.
-templ FieldVal(name, label, inputType, placeholder, value, errMsg string) {
-	<label class="flex flex-col gap-1 text-sm">
-		<span class="font-medium">{ label }</span>
+templ FieldVal(name, label, inputType, placeholder, value, errMsg, auto string) {
+	<label class="flex flex-col gap-1.5 text-sm">
+		<span class="font-medium text-gray-900 dark:text-gray-100">{ label }</span>
 		if errMsg != "" {
-			<input aria-invalid="true" class="rounded-lg border border-red-500 bg-white p-2 text-base min-h-[44px] focus:border-red-600 focus:outline-none focus:ring-2 focus:ring-red-600/20 dark:border-red-500 dark:bg-gray-900 dark:text-gray-100" name={ name } type={ inputType } placeholder={ placeholder } value={ value } required/>
-			<span class="mt-1 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"></circle><path stroke-linecap="round" d="M8 5v3.5"></path><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"></circle></svg><span>{ errMsg }</span></span>
+			<input aria-invalid="true" aria-describedby={ name + "-err" } class="min-h-[44px] w-full rounded-lg border border-red-500 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-red-600 focus:ring-2 focus:ring-red-600/20 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500" name={ name } type={ inputType } placeholder={ placeholder } value={ value } autocomplete={ auto } required/>
+			<span id={ name + "-err" } class="flex items-start gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path stroke-linecap="round" d="M8 5v3.5"/><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"/></svg><span>{ errMsg }</span></span>
 		} else {
-			<input class="rounded-lg border border-gray-300 bg-white p-2 text-base min-h-[44px] focus:border-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/20" name={ name } type={ inputType } placeholder={ placeholder } value={ value } required/>
+			<input class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20" name={ name } type={ inputType } placeholder={ placeholder } value={ value } autocomplete={ auto } required/>
 		}
 	</label>
 }
@@ -34,36 +34,38 @@ templ FieldVal(name, label, inputType, placeholder, value, errMsg string) {
 // per-field errs so screen readers + tests can target role=alert once.
 templ TopError(msg string) {
 	if msg != "" {
-		<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"></circle><path stroke-linecap="round" d="M8 5v3.5"></path><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"></circle></svg><span>{ msg }</span></p>
+		<div class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-white p-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300" role="alert"><svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path stroke-linecap="round" d="M8 5v3.5"/><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"/></svg><span>{ msg }</span></div>
 	}
 }
 
 // ErrorFragment: swappable HTMX error (HX path returns 200 + this, never
 // a bare 4xx which htmx would silently ignore).
 templ ErrorFragment(msg string) {
-	<p class="flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"></circle><path stroke-linecap="round" d="M8 5v3.5"></path><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"></circle></svg><span>{ msg }</span></p>
+	<p class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-600 dark:text-red-400" role="alert"><svg class="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path stroke-linecap="round" d="M8 5v3.5"/><circle cx="8" cy="11.25" r="0.9" fill="currentColor" stroke="none"/></svg><span>{ msg }</span></p>
 }
 
 // Button submit utama.
 templ Button(label string) {
-	<button class="rounded-lg bg-black text-white p-2 min-h-[44px] dark:bg-white dark:text-black">{ label }</button>
+	<button class="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-gray-900 px-4 text-sm font-medium text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 disabled:pointer-events-none disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white">{ label }</button>
 }
 
 // EmptyState for empty lists.
 templ EmptyState(text string) {
-	<p class="rounded-lg border border-dashed p-4 text-center text-gray-500 dark:border-gray-700 dark:text-gray-400">{ text }</p>
+	<div class="rounded-2xl border border-dashed border-gray-300 bg-white/60 px-4 py-10 text-center dark:border-gray-700 dark:bg-gray-900/60">
+		<p class="text-sm text-gray-500 dark:text-gray-400">{ text }</p>
+	</div>
 }
 
 // Simple pagination (?page=N). Full reload so pages stay cacheable.
 templ Pagination(page, totalPages int, basePath string) {
 	if totalPages > 1 {
-		<nav class="mt-4 flex gap-2 items-center">
+		<nav class="mt-4 flex items-center justify-center gap-2" aria-label="pagination">
 			if page > 1 {
-				<a class="rounded-lg border border-gray-300 bg-white px-3 min-h-[44px] inline-flex items-center dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" href={ pageURL(basePath, page-1) }>‹ prev</a>
+				<a class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:outline-white" href={ pageURL(basePath, page-1) }>‹ prev</a>
 			}
-			<span class="text-sm text-gray-600 dark:text-gray-400">page { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
+			<span class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 tabular-nums dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">page { itoa(int64(page)) } / { itoa(int64(totalPages)) }</span>
 			if page < totalPages {
-				<a class="rounded-lg border border-gray-300 bg-white px-3 min-h-[44px] inline-flex items-center dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" href={ pageURL(basePath, page+1) }>next ›</a>
+				<a class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-white dark:focus-visible:outline-white" href={ pageURL(basePath, page+1) }>next ›</a>
 			}
 		</nav>
 	}

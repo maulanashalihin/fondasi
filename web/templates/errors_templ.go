@@ -40,7 +40,7 @@ func NotFound(u *auth.User) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<h1 class=\"text-4xl font-bold\">404</h1><p class=\"mt-2 text-gray-600 dark:text-gray-400\">Page not found. <a class=\"underline\" href=\"/\">Back to home</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto mt-8 w-full max-w-sm text-center sm:mt-14\"><h1 class=\"text-4xl font-bold tracking-tight text-gray-900 dark:text-white\">404</h1><p class=\"mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">Page not found.</p><div class=\"mt-5\"><a href=\"/\" class=\"inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-gray-900 px-5 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\">Back to home</a></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -83,7 +83,7 @@ func ServerError(u *auth.User) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<h1 class=\"text-4xl font-bold\">500</h1><p class=\"mt-2 text-gray-600 dark:text-gray-400\">Something went wrong. Try again later. <a class=\"underline\" href=\"/\">Back to home</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mx-auto mt-8 w-full max-w-sm text-center sm:mt-14\"><h1 class=\"text-4xl font-bold tracking-tight text-gray-900 dark:text-white\">500</h1><p class=\"mt-1.5 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">Something went wrong. Try again later.</p><div class=\"mt-5\"><a href=\"/\" class=\"inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-gray-900 px-5 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:focus-visible:outline-white\">Back to home</a></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
