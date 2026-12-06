@@ -63,6 +63,8 @@ in year two.
 
 ## quickstart
 
+macOS & Linux:
+
 ```sh
 curl -fsSL https://fondasi.dev/install.sh | sh -s -- --go   # one-time: Go toolchain + fondasi helper
 fondasi new go my-app                                        # scaffold
@@ -70,9 +72,31 @@ fondasi new go my-app                                        # scaffold
 # → or run it yourself: cd my-app && make dev   # http://localhost:8080
 ```
 
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://fondasi.dev/install.ps1 | iex"
+```
+
+then `fondasi new go my-app` — same steps as above from there.
+
 Clones the template, strips git history, renames the module, runs
 codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
 `fondasi new go my-app --module example.com/my-app` overrides the default module path.
+
+Full install guide (both OSes, verifying, updating, troubleshooting):
+[fondasi.dev/guides/installation](https://fondasi.dev/guides/installation).
+
+<details>
+<summary>What the installer does (and if something fails)</summary>
+
+- Installs only what's missing: Go toolchain (into `~/go`), plus the `fondasi` helper.
+- Needs `curl` + `git` + `tar` already present; on Windows the ps1 installer works natively.
+- Verify anytime: `fondasi doctor`. Update the CLI itself: `fondasi self-update`.
+- `command not found` after install? Open a new terminal so `~/.local/bin`
+  (and `~/go/bin`, or `%USERPROFILE%\.fondasi\bin` on Windows) land on
+  your `PATH`, or export them manually.
+</details>
 
 Running the template repo itself directly:
 
@@ -92,8 +116,10 @@ make dev
   `go run ./scripts/dev <command>` from the repo root instead)
 - Windows: use **WSL2** (recommended — same Linux flow as above, and local
   builds match the deploy target, so no cross-compilation needed):
-  one-time in PowerShell → `wsl --install -d Ubuntu`, then run the
-  installer inside it. Native Windows works too (Go needs no C toolchain
+  Easiest entry — paste this in PowerShell and it sets everything up
+  (installs WSL2 + Ubuntu if needed, then runs the Linux installer):
+  `powershell -ExecutionPolicy Bypass -c "irm https://fondasi.dev/install.ps1 | iex"`
+  Native Windows works too (Go needs no C toolchain
   here — pure-Go SQLite): install Go + git, then use
   `go run ./scripts/dev <command>` instead of `make`.
 
