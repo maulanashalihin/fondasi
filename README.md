@@ -88,8 +88,14 @@ make dev
 - Go matching the `go` directive in `go.mod` (currently 1.26+;
   [go.dev/dl](https://go.dev/dl)) (`go version`)
 - git (`git --version`)
-- make (optional — without make / on Windows run
+- make (optional — without make run
   `go run ./scripts/dev <command>` from the repo root instead)
+- Windows: use **WSL2** (recommended — same Linux flow as above, and local
+  builds match the deploy target, so no cross-compilation needed):
+  one-time in PowerShell → `wsl --install -d Ubuntu`, then run the
+  installer inside it. Native Windows works too (Go needs no C toolchain
+  here — pure-Go SQLite): install Go + git, then use
+  `go run ./scripts/dev <command>` instead of `make`.
 
 air (auto-reload) and templ/sqlc codegen need no manual install:
 `make dev` fetches air into `.fondasi/bin`, `make gen` regenerates.

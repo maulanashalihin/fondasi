@@ -73,7 +73,7 @@ install_go() {
 OS="$(uname -s)"
 case "$OS" in
   MINGW*|MSYS*|CYGWIN*)
-    die "native Windows is not supported — run this inside WSL2 instead"
+    die "native Windows is not supported — use WSL2 instead (one-time setup in PowerShell): wsl --install -d Ubuntu // then: wsl -e sh -c \"curl -fsSL https://fondasi.dev/go/install.sh | sh\""
     ;;
   Darwin) GOOS=darwin ;;
   Linux) GOOS=linux ;;
