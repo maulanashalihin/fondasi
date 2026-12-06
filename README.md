@@ -25,7 +25,7 @@ Also available in Rust: [fondasi-rust](https://github.com/maulanashalihin/fondas
 > words and your AI agent builds, tests, and deploys them. Start here:
 > [vibecoder guide](#vibecoder-guide-no-coding-needed).
 
-**Live demo: [https://fondasi.drip.id](https://fondasi.drip.id)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
+**Live demo: [https://demo-go.fondasi.dev](https://demo-go.fondasi.dev)** — log in with `demo@fondasi.dev` / `demo1234` (email verification is off on the demo so you can try instantly; it stays on by default).
 
 ## first time here? read this first
 
