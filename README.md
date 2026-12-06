@@ -114,14 +114,16 @@ make dev
 - git (`git --version`)
 - make (optional — without make run
   `go run ./scripts/dev <command>` from the repo root instead)
-- Windows: use **WSL2** (recommended — same Linux flow as above, and local
-  builds match the deploy target, so no cross-compilation needed):
-  Easiest entry — paste this in PowerShell and it sets everything up
-  (installs WSL2 + Ubuntu if needed, then runs the Linux installer):
+- Windows (native, easiest) — paste this in PowerShell:
+
   `powershell -ExecutionPolicy Bypass -c "irm https://fondasi.dev/install.ps1 | iex"`
-  Native Windows works too (Go needs no C toolchain
-  here — pure-Go SQLite): install Go + git, then use
-  `go run ./scripts/dev <command>` instead of `make`.
+
+  Installs `fondasi.exe` plus the Go toolchain (pure-Go SQLite, no C
+  toolchain needed). Without `make`, use `go run ./scripts/dev <command>`.
+- Windows alternative (WSL2) — `wsl --install -d Ubuntu`, then run the
+  `install.sh` one-liner inside Ubuntu. Optional: local builds are Linux so
+  they match the deploy target directly (native Windows relies on
+  `GOOS`/`GOARCH` cross-compile instead).
 
 air (auto-reload) and templ/sqlc codegen need no manual install:
 `make dev` fetches air into `.fondasi/bin`, `make gen` regenerates.
