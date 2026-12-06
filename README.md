@@ -90,12 +90,14 @@ Full install guide (both OSes, verifying, updating, troubleshooting):
 <details>
 <summary>What the installer does (and if something fails)</summary>
 
-- Installs only what's missing: Go toolchain (into `~/go`), plus the `fondasi` helper.
-- Needs `curl` + `git` + `tar` already present; on Windows the ps1 installer works natively.
+- Installs only what's missing: Go toolchain (into `~/go` on Unix,
+  `%USERPROFILE%\go` on Windows), plus the `fondasi` helper.
+- Needs `git` everywhere; Unix also needs `curl` + `tar` (Windows ps1 needs
+  neither — it uses built-in download/extract).
 - Verify anytime: `fondasi doctor`. Update the CLI itself: `fondasi self-update`.
 - `command not found` after install? Open a new terminal so `~/.local/bin`
-  (and `~/go/bin`, or `%USERPROFILE%\.fondasi\bin` on Windows) land on
-  your `PATH`, or export them manually.
+  and `~/go/bin` (or `%USERPROFILE%\.fondasi\bin` and `%USERPROFILE%\go\bin`
+  on Windows) land on your `PATH`, or export them manually.
 </details>
 
 Running the template repo itself directly:
