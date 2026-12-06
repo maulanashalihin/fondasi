@@ -63,32 +63,16 @@ in year two.
 
 ## quickstart
 
-One-line installer (Go toolchain via download, if missing, plus the `fondasi` helper):
-
 ```sh
-curl -fsSL https://fondasi.dev/install.sh | sh -s -- --go
-fondasi new go my-app
-```
-
-Then scaffold, and let your AI agent run it (most comfortable way to develop):
-
-```sh
-fondasi new go my-app
+curl -fsSL https://fondasi.dev/install.sh | sh -s -- --go   # one-time: Go toolchain + fondasi helper
+fondasi new go my-app                                        # scaffold
 # → open my-app in your AI agent and say "run the dev server"
 # → or run it yourself: cd my-app && make dev   # http://localhost:8080
 ```
 
-Without the helper, the scaffolder runs bare and answers prompts
-(it also offers to boot the dev server):
-
-```sh
-go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
-cd my-app && make dev   # → http://localhost:8080
-```
-
 Clones the template, strips git history, renames the module, runs
 codegen, and leaves you a fresh git repo. Needs Go + git, nothing else.
-`--module example.com/my-app` overrides the default module path.
+`fondasi new go my-app --module example.com/my-app` overrides the default module path.
 
 Running the template repo itself directly:
 
