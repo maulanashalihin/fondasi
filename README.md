@@ -342,6 +342,7 @@ point the same way: trivial endpoints tie, SSR render favors askama ~2.5x.
 | `ACCESS_LOG` | `true` | `false` = silence per-request access log |
 | `SLOW_QUERY_MS` | `0` | `100` = warn on DB queries slower than 100ms |
 | `ENABLE_JSON_API` | `false` | `true` = JSON on `Accept: application/json` (same handlers) |
+| `TRUST_PROXY` | `false` | `true` = trust `CF-Connecting-IP` / `X-Forwarded-For` for rate limit (set when behind Cloudflare/Caddy; firewall origin to those proxies so headers can't be spoofed direct) |
 | `FROM_EMAIL` | `noreply@example.com` | sender address |
 | `SMTP_URL` | — | `smtp://user:pass@host:587` |
 | `RESEND_API_KEY` | — | `re_...` |

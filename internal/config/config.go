@@ -42,6 +42,12 @@ type Config struct {
 	// ENABLE_JSON_API=true opts in (default off: HTML-first starter).
 	EnableJSONAPI bool
 
+	// TrustProxy honors CF-Connecting-IP / X-Forwarded-For for IP
+	// detection (rate limit). Set TRUST_PROXY=true when behind Cloudflare
+	// or Caddy and keep the origin unreachable except via those proxies,
+	// otherwise headers are spoofable on direct hits. Default false.
+	TrustProxy bool
+
 	// email
 	EmailDriver string // log | smtp | resend | cloudflare
 	From        string
@@ -99,6 +105,7 @@ func Load() Config {
 
 		SlowQueryMs:   getInt("SLOW_QUERY_MS", 0),
 		EnableJSONAPI: getBool("ENABLE_JSON_API", false),
+		TrustProxy:    getBool("TRUST_PROXY", false),
 	}
 }
 

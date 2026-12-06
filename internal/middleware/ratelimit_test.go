@@ -108,3 +108,46 @@ func TestRateLimitBareIPRemoteAddr(t *testing.T) {
 		t.Fatalf("3rd req must be 429, got %d", w.Code)
 	}
 }
+
+func TestRateLimitTrustProxyCFSeparateBuckets(t *testing.T) {
+	// Same edge peer, different clients: independent buckets (mirrors Rust).
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := RateLimitWithTrustProxy(1, true)(next)
+	hit := func(cfIP string) int {
+		r := httptest.NewRequest("POST", "/login", nil)
+		r.RemoteAddr = "172.70.1.1:443"
+		r.Header.Set("CF-Connecting-IP", cfIP)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if hit("203.0.113.7") != 200 {
+		t.Fatal("first hit must pass")
+	}
+	if hit("203.0.113.7") != 429 {
+		t.Fatal("second hit same CF IP must be 429")
+	}
+	if hit("198.51.100.9") != 200 {
+		t.Fatal("different CF IP must get its own quota")
+	}
+}
+
+func TestRateLimitTrustProxyOffIgnoresCFHeader(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	h := RateLimitWithTrustProxy(1, false)(next)
+	hit := func(cfIP string) int {
+		r := httptest.NewRequest("POST", "/login", nil)
+		r.RemoteAddr = "172.70.1.1:443"
+		r.Header.Set("CF-Connecting-IP", cfIP)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if hit("203.0.113.7") != 200 {
+		t.Fatal("first hit must pass")
+	}
+	// Trust off: header ignored, same peer bucket → 429 even with new CF IP.
+	if hit("198.51.100.9") != 429 {
+		t.Fatal("trust off must ignore CF header and share peer bucket")
+	}
+}

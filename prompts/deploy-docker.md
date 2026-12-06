@@ -48,10 +48,12 @@ Steps:
      -e EMAIL_DRIVER=resend -e RESEND_API_KEY=re_... \
      -e FROM_EMAIL=noreply@your-domain.com \
      -e DB_PATH=/data/app.db \
+     -e TRUST_PROXY=true \
      -v /var/lib/APP_NAME:/data \
      APP_NAME:latest
    ```
    (If no domain yet: BASE_URL=http://SERVER_IP:<port>.)
+   (Behind Cloudflare/Caddy: keep TRUST_PROXY=true.)
 7. If the port is not in UFW rules, allow it: sudo ufw allow <port>/tcp.
 8. Verify: curl http://localhost:<port>/healthz should return 200, and
    `docker logs APP_NAME-app` should show "listening" with no errors.

@@ -102,6 +102,7 @@ Steps:
    - BASE_URL=https://your-domain.com (or http://SERVER_IP:<port> if no domain)
    - APP_ENV=prod
    - EMAIL_DRIVER + credentials (resend recommended to start; see README).
+      Behind Cloudflare/Caddy proxying: TRUST_PROXY=true.
    The app reads env from the environment (no .env autoload), so the
    systemd unit below passes this file in.
 8. Create /etc/systemd/system/APP_NAME.service (service name is always

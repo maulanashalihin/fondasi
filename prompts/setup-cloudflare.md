@@ -27,7 +27,8 @@ Steps:
 4. Set SSL/TLS mode to Flexible (edge terminates TLS, talks HTTP
    to origin on the app port). Cloudflare forwards the visitor scheme
    in the X-Forwarded-Proto header, which the app already honors for
-   its CSRF origin check — no extra config needed.
+   its CSRF origin check (TRUST_PROXY=true is already set per the
+   deploy prompt for rate-limit client IP) — no extra config needed.
 5. Create TWO cache rules (phase http_request_cache_settings) so only
    static assets are served from the edge — HTML must NEVER be cached
    (pages differ per login state):

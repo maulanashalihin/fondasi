@@ -21,7 +21,7 @@ internal/mail/            # drivers: log | smtp | resend | cloudflare
 internal/validate/        # form shape: Errors, Required/IsEmail/MinLen, Register/Login/Todo/Note
 internal/jobs/            # async mail queue (SQLite jobs table, Start poller, RunOnce)
 internal/assets/          # prod hash manifest (Path/File/Immutable), plain fallback in dev
-internal/middleware/      # LoadUser, RequireAuth, RequireRole(admin), Recoverer, Security, CacheStatic, CachePublic, RateLimit, RequestID+AccessLog
+internal/middleware/      # LoadUser, RequireAuth, RequireRole(admin), Recoverer, Security, CacheStatic, CachePublic, RateLimit (+TrustProxy via RealIP: CF-Connecting-IP > XFF, only when TRUST_PROXY=true), RequestID+AccessLog
 internal/handler/         # one file per domain: auth, todos, errors + extras_test (health JSON, JSON API, remember, role, FTS)
 migrations/               # goose, format: -- +goose Up / -- +goose Down (triggers need StatementBegin/End)
 queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MATCH)
