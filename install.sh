@@ -60,7 +60,7 @@ ver_num() {
 
 go_ver() {
   # "go version go1.27.4 darwin/arm64" -> "1.27"
-  go version | cut -d' ' -f3 | sed 's/^go//' | cut -d. -f1,2
+  go version 2>/dev/null | cut -d' ' -f3 | sed 's/^go//' | cut -d. -f1,2
 }
 
 install_go() {
@@ -96,7 +96,8 @@ fi
 
 # 1. Go toolchain into $HOME/go (no sudo, no system paths touched).
 if command -v go >/dev/null 2>&1; then
-  HAVE_GO=$(go_ver)
+  HAVE_GO=$(go version 2>/dev/null | cut -d' ' -f3 | sed 's/^go//' | cut -d. -f1,2)
+  [ -n "$HAVE_GO" ] || die "go is on PATH but not runnable — reinstall it (https://go.dev/dl), then re-run"
   if [ "$(ver_num "$HAVE_GO")" -ge "$(ver_num "$GO_MIN")" ]; then
     ok "Go $HAVE_GO (needs >= $GO_MIN)"
   else
