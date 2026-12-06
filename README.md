@@ -63,7 +63,13 @@ in year two.
 
 ## quickstart
 
-Create a new app from this template:
+One-line installer (Go toolchain via download, if missing, plus guidance):
+
+```sh
+curl -fsSL https://fondasi.dev/go/install.sh | sh
+```
+
+Then create a new app from this template:
 
 ```sh
 go run github.com/maulanashalihin/fondasi/scripts/new@latest my-app
