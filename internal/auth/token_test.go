@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
@@ -72,11 +73,11 @@ func TestGetUserByTokenOK(t *testing.T) {
 	if _, err := GetUserByToken(ctx, q, "nope-not-a-token"); err == nil {
 		t.Fatal("unknown token must error")
 	}
-	// kedaluwarsa: dihapus + dianggap logout
+	// kedaluwarsa: dianggap logout (middleware menghapus via writer)
 	if _, err := sqldb.ExecContext(ctx, `UPDATE sessions SET expires_at=datetime('now','-1 hour')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetUserByToken(ctx, q, raw); err != sql.ErrNoRows {
-		t.Fatalf("expired must be ErrNoRows, got %v", err)
+	if _, err := GetUserByToken(ctx, q, raw); !errors.Is(err, ErrExpired) {
+		t.Fatalf("expired must be ErrExpired, got %v", err)
 	}
 }

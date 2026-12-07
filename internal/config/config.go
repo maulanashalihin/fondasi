@@ -37,10 +37,22 @@ type Config struct {
 	// SLOW_QUERY_MS=100 is a sane prod default; dev stays quiet.
 	SlowQueryMs int64
 
+	// DBPoolSize caps the READ pool. 0 = automatic: one connection per
+	// logical CPU (a 2-vCPU prod box gets 2, not 25 idle connections
+	// fighting over one write lock). Set explicitly only to overrule.
+	// Writes always go through 1 connection regardless (see db.OpenWriter).
+	DBPoolSize int64
+
 	// EnableJSONAPI serves JSON when Accept: application/json
 	// on list pages (todos/notes). Same handlers, no extra routes.
 	// ENABLE_JSON_API=true opts in (default off: HTML-first starter).
 	EnableJSONAPI bool
+
+	// EnableBench registers the benchmark harness (GET/POST /bench/notes):
+	// unauthenticated JSON over a fixed user, mirroring the laravel-go-app
+	// bench endpoints. Machine group only (no session/flash/CSRF).
+	// ENABLE_BENCH=true opts in (default off).
+	EnableBench bool
 
 	// TrustProxy honors CF-Connecting-IP / X-Forwarded-For for IP
 	// detection (rate limit). Set TRUST_PROXY=true when behind Cloudflare
@@ -104,7 +116,9 @@ func Load() Config {
 		AccessLog: getBool("ACCESS_LOG", true),
 
 		SlowQueryMs:   getInt("SLOW_QUERY_MS", 0),
+		DBPoolSize:    getInt("DB_POOL_SIZE", 0),
 		EnableJSONAPI: getBool("ENABLE_JSON_API", false),
+		EnableBench:   getBool("ENABLE_BENCH", false),
 		TrustProxy:    getBool("TRUST_PROXY", false),
 	}
 }

@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/justinas/nosurf"
@@ -13,7 +14,7 @@ type ctxKey string
 
 const userKey ctxKey = "user"
 
-func LoadUser(q *gen.Queries) func(http.Handler) http.Handler {
+func LoadUser(rq, wq *gen.Queries) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// token is "" when nosurf is off (dev) — forms still render, not required.
@@ -21,8 +22,13 @@ func LoadUser(q *gen.Queries) func(http.Handler) http.Handler {
 			r = r.WithContext(ctx)
 			c, err := r.Cookie(auth.SessionCookie)
 			if err == nil && c.Value != "" {
-				if u, err := auth.GetUserByToken(r.Context(), q, c.Value); err == nil {
+				// Lookup stays on the reader pool; only a proven-expired
+				// token pays for a writer round-trip (delete-on-sight).
+				// Unknown/junk tokens cost zero writes.
+				if u, err := auth.GetUserByToken(r.Context(), rq, c.Value); err == nil {
 					r = r.WithContext(context.WithValue(r.Context(), userKey, u))
+				} else if errors.Is(err, auth.ErrExpired) {
+					_ = wq.DeleteSession(r.Context(), auth.HashToken(c.Value))
 				}
 			}
 			next.ServeHTTP(w, r)

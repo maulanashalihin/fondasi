@@ -20,8 +20,17 @@ import (
 )
 
 type App struct {
-	DB   *sql.DB
-	Q    *gen.Queries
+	// DB is the READ pool (sized to CPU count): concurrent readers via WAL.
+	DB *sql.DB
+	// Q runs reads. NEVER write through Q — N pooled connections fight over
+	// SQLite's single write lock (measured ~9k/sec at pool=25).
+	Q *gen.Queries
+	// WDB is the SINGLE writer (MaxOpenConns=1): every write in the process
+	// serializes here with zero lock contention. database/sql queues excess
+	// writers itself, so the pool of one IS the gate.
+	WDB *sql.DB
+	// WQ runs every write (INSERT/UPDATE/DELETE + write transactions).
+	WQ   *gen.Queries
 	Cfg  config.Config
 	Mail mail.Sender
 	// StaticDir root file statis (default "./web/static").
@@ -77,8 +86,9 @@ func clearSession(w http.ResponseWriter) {
 
 // sendMail enqueues async delivery; falls back to sync so dev/tests
 // without a running worker still deliver (log driver is instant).
+// Enqueue is an INSERT: it must go through WQ (single writer), never Q.
 func (a *App) sendMail(ctx context.Context, to, subject, html, text string) {
-	if err := jobs.EnqueueMail(ctx, a.Q, to, subject, html, text); err != nil {
+	if err := jobs.EnqueueMail(ctx, a.WQ, to, subject, html, text); err != nil {
 		_ = a.Mail.Send(to, subject, html, text)
 	}
 }
@@ -162,7 +172,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "hash fail", 500)
 		return
 	}
-	row, err := a.Q.CreateUser(r.Context(), gen.CreateUserParams{Email: email, Name: name, PasswordHash: hash})
+	row, err := a.WQ.CreateUser(r.Context(), gen.CreateUserParams{Email: email, Name: name, PasswordHash: hash})
 	if err != nil {
 		// Anti-enumeration (same as forgot/verify-resend): identical
 		// response to the verification-on success path below, so taken
@@ -174,7 +184,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 	if !a.Cfg.RequireEmailVerification {
 		// verification off: classic instant access
 		raw, hashTok, _ := auth.NewToken(32)
-		if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+		if err := a.WQ.CreateSession(r.Context(), gen.CreateSessionParams{
 			TokenHash: hashTok, UserID: row.ID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 		}); err != nil {
 			http.Error(w, "registration failed", 500)
@@ -186,7 +196,7 @@ func (a *App) RegisterPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _, _ := auth.NewToken(32)
-	if err := a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+	if err := a.WQ.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
 		TokenHash: auth.HashToken(raw), UserID: row.ID,
 	}); err != nil {
 		http.Error(w, "registration failed", 500)
@@ -232,7 +242,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, hashTok, _ := auth.NewToken(32)
 	expires := time.Now().Add(ttl).UTC()
-	if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+	if err := a.WQ.CreateSession(r.Context(), gen.CreateSessionParams{
 		TokenHash: hashTok, UserID: row.ID, ExpiresAt: expires,
 	}); err != nil {
 		http.Error(w, "login failed", 500)
@@ -244,7 +254,7 @@ func (a *App) LoginPost(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) Logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(auth.SessionCookie); err == nil {
-		_ = a.Q.DeleteSession(r.Context(), auth.HashToken(c.Value))
+		_ = a.WQ.DeleteSession(r.Context(), auth.HashToken(c.Value))
 	}
 	clearSession(w)
 	flash.Set(w, "info", "Logged out.")
@@ -274,7 +284,7 @@ func (a *App) ForgotPost(w http.ResponseWriter, r *http.Request) {
 	}
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil {
 		raw, _, _ := auth.NewToken(32)
-		if err := a.Q.CreateReset(r.Context(), gen.CreateResetParams{
+		if err := a.WQ.CreateReset(r.Context(), gen.CreateResetParams{
 			TokenHash: auth.HashToken(raw), UserID: row.ID,
 		}); err != nil {
 			http.Error(w, "request failed", 500)
@@ -312,7 +322,7 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 	}
 	// One transaction: a failure between statements must not leave a
 	// half-applied reset (new password + reusable token, or vice versa).
-	tx, err := a.DB.BeginTx(r.Context(), nil)
+	tx, err := a.WDB.BeginTx(r.Context(), nil)
 	if err != nil {
 		http.Error(w, "reset failed", 500)
 		return
@@ -323,7 +333,7 @@ func (a *App) ResetPost(w http.ResponseWriter, r *http.Request) {
 			tx.Rollback()
 		}
 	}()
-	qtx := a.Q.WithTx(tx)
+	qtx := a.WQ.WithTx(tx)
 	if err := qtx.UpdatePassword(r.Context(), gen.UpdatePasswordParams{PasswordHash: hash, ID: row.UserID}); err != nil {
 		http.Error(w, "reset failed", 500)
 		return
@@ -362,7 +372,7 @@ func (a *App) Verify(w http.ResponseWriter, r *http.Request) {
 		templates.Verify("link expired or already used — request a new one below", u).Render(r.Context(), w)
 		return
 	}
-	tx, err := a.DB.BeginTx(r.Context(), nil)
+	tx, err := a.WDB.BeginTx(r.Context(), nil)
 	if err != nil {
 		http.Error(w, "verification failed", 500)
 		return
@@ -373,7 +383,7 @@ func (a *App) Verify(w http.ResponseWriter, r *http.Request) {
 			tx.Rollback()
 		}
 	}()
-	qtx := a.Q.WithTx(tx)
+	qtx := a.WQ.WithTx(tx)
 	if err := qtx.MarkUserVerified(r.Context(), row.UserID); err != nil {
 		http.Error(w, "verification failed", 500)
 		return
@@ -421,7 +431,7 @@ func (a *App) VerifyResendPost(w http.ResponseWriter, r *http.Request) {
 	}
 	if row, err := a.Q.GetUserByEmail(r.Context(), email); err == nil && !row.EmailVerifiedAt.Valid {
 		raw, _, _ := auth.NewToken(32)
-		if err := a.Q.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
+		if err := a.WQ.CreateEmailVerification(r.Context(), gen.CreateEmailVerificationParams{
 			TokenHash: auth.HashToken(raw), UserID: row.ID,
 		}); err != nil {
 			http.Error(w, "request failed", 500)

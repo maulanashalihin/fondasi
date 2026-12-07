@@ -40,7 +40,7 @@ func TestLoadUser(t *testing.T) {
 		}
 		w.WriteHeader(200)
 	})
-	h := LoadUser(q)(next)
+	h := LoadUser(q, q)(next)
 
 	// cookie valid
 	w := httptest.NewRecorder()
@@ -52,7 +52,7 @@ func TestLoadUser(t *testing.T) {
 	}
 	// tanpa cookie
 	w2 := httptest.NewRecorder()
-	LoadUser(q)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	LoadUser(q, q)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if UserFrom(r) != nil {
 			t.Fatal("must be nil without cookie")
 		}

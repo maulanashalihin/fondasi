@@ -14,7 +14,7 @@ Guidelines for AI coding agents working on this repository.
 ```
 cmd/server/main.go        # entry: chi, middleware order, routes + jobs.Start worker
 internal/config/          # env config + Problems()/FormatProblems() table on boot fail
-internal/db/              # open + migrate + Logged slow-query wrapper; gen/ = sqlc output (never edit by hand)
+internal/db/              # open (read pool, auto-sized) + OpenWriter (single writer) + migrate + Logged slow-query wrapper; gen/ = sqlc output (never edit by hand)
 internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf ctx, User{Role,IsAdmin}
 internal/flash/           # read-once flash cookie across redirects
 internal/mail/            # drivers: log | smtp | resend | cloudflare
@@ -182,7 +182,10 @@ Same 6 steps every time. Example: CRUD posts.
 1. **DB**: `migrations/NNNNN_posts.sql` (Up + Down), add table to
    `schema.sql`, queries in `queries/posts.sql`, then `make gen`.
 2. **Handlers**: `internal/handler/posts.go` — handler funcs ONLY,
-   no route registration.
+   no route registration. Reads use `app.Q`, writes (INSERT/UPDATE/DELETE,
+   incl. transactions via `app.WDB.BeginTx`) use `app.WQ` (single writer —
+   never the read pool, or N connections fight over one SQLite write lock).
+   Expired sessions: `GetUserByToken` is read-only; delete via `WQ`.
 3. **Routes**: add ~5 lines inline in `internal/handler/routes.go`
    (the single registry — never create per-file Register funcs, never
    register elsewhere). One URL namespace per file.
@@ -193,7 +196,10 @@ Same 6 steps every time. Example: CRUD posts.
    `handler_test.go` (`newTestApp` + `postForm`/`get`), pattern:
    register → act → assert DB + response (see `TestTodosOps`).
 6. **Verify**: `go vet ./...`, `go test ./...`, manual check on dev
-   server (air auto-reloads — just wait 2-3s and refresh).
+   server (air auto-reloads — just wait 2-3s and refresh). Performance
+   changes get A/B benched first: boot release with `ENABLE_BENCH=true`,
+   seed user id 1, `wrk` read + write on `/bench/notes` — numbers
+   before/after, no guessing.
 
 ## File splitting rules
 

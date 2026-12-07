@@ -121,7 +121,7 @@ func (a *App) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login failed", http.StatusInternalServerError)
 		return
 	}
-	if err := a.Q.CreateSession(r.Context(), gen.CreateSessionParams{
+	if err := a.WQ.CreateSession(r.Context(), gen.CreateSessionParams{
 		TokenHash: hashTok, UserID: userID, ExpiresAt: time.Now().Add(auth.SessionTTL).UTC(),
 	}); err != nil {
 		http.Error(w, "login failed", http.StatusInternalServerError)
@@ -232,7 +232,7 @@ func (a *App) findOrCreateGoogleUser(ctx context.Context, p googleProfile) (int6
 			return 0, errors.New("google oauth: email is already linked to a different Google account")
 		}
 		if !row.GoogleID.Valid {
-			if err := a.Q.LinkGoogleAccount(ctx, gen.LinkGoogleAccountParams{
+			if err := a.WQ.LinkGoogleAccount(ctx, gen.LinkGoogleAccountParams{
 				GoogleID: sql.NullString{String: p.ID, Valid: true}, ID: row.ID,
 			}); err != nil {
 				return 0, err
@@ -240,7 +240,7 @@ func (a *App) findOrCreateGoogleUser(ctx context.Context, p googleProfile) (int6
 		}
 		return row.ID, nil
 	}
-	created, err := a.Q.CreateGoogleUser(ctx, gen.CreateGoogleUserParams{
+	created, err := a.WQ.CreateGoogleUser(ctx, gen.CreateGoogleUserParams{
 		Email: p.Email, Name: p.Name, GoogleID: sql.NullString{String: p.ID, Valid: true},
 	})
 	if err != nil {

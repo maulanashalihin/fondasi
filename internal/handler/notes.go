@@ -155,7 +155,7 @@ func (a *App) NotesCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msg, 400)
 		return
 	}
-	id, err := a.Q.CreateNote(r.Context(), gen.CreateNoteParams{UserID: u.ID, Title: title, Body: body})
+	id, err := a.WQ.CreateNote(r.Context(), gen.CreateNoteParams{UserID: u.ID, Title: title, Body: body})
 	if err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "note create failed"})
@@ -210,7 +210,7 @@ func (a *App) NotesUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msg, 400)
 		return
 	}
-	if err := a.Q.UpdateNote(r.Context(), gen.UpdateNoteParams{
+	if err := a.WQ.UpdateNote(r.Context(), gen.UpdateNoteParams{
 		Title: title, Body: r.FormValue("body"), ID: id, UserID: u.ID,
 	}); err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
@@ -230,7 +230,7 @@ func (a *App) NotesUpdate(w http.ResponseWriter, r *http.Request) {
 func (a *App) NotesDelete(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := a.Q.DeleteNote(r.Context(), gen.DeleteNoteParams{ID: id, UserID: u.ID}); err != nil {
+	if err := a.WQ.DeleteNote(r.Context(), gen.DeleteNoteParams{ID: id, UserID: u.ID}); err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "note delete failed"})
 			return

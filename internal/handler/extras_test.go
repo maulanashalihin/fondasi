@@ -135,7 +135,7 @@ func adminCode(t *testing.T, app *App, c *http.Client, srvURL string) int {
 	req := httptest.NewRequest("GET", "/admin-test", nil)
 	req.AddCookie(&http.Cookie{Name: auth.SessionCookie, Value: raw})
 	rec := httptest.NewRecorder()
-	h := middleware.LoadUser(app.Q)(middleware.RequireRole("admin")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := middleware.LoadUser(app.Q, app.WQ)(middleware.RequireRole("admin")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok"))
 	})))
 	h.ServeHTTP(rec, req)

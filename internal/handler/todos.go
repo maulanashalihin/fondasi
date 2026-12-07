@@ -70,7 +70,7 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errs.Get("title"), 400)
 		return
 	}
-	id, err := a.Q.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})
+	id, err := a.WQ.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})
 	if err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "todo create failed"})
@@ -96,7 +96,7 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 func (a *App) TodosToggle(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := a.Q.ToggleTodo(r.Context(), gen.ToggleTodoParams{ID: id, UserID: u.ID}); err != nil {
+	if err := a.WQ.ToggleTodo(r.Context(), gen.ToggleTodoParams{ID: id, UserID: u.ID}); err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "todo toggle failed"})
 			return
@@ -121,7 +121,7 @@ func (a *App) TodosToggle(w http.ResponseWriter, r *http.Request) {
 func (a *App) TodosDelete(w http.ResponseWriter, r *http.Request) {
 	u := middleware.UserFrom(r)
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := a.Q.DeleteTodo(r.Context(), gen.DeleteTodoParams{ID: id, UserID: u.ID}); err != nil {
+	if err := a.WQ.DeleteTodo(r.Context(), gen.DeleteTodoParams{ID: id, UserID: u.ID}); err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "todo delete failed"})
 			return

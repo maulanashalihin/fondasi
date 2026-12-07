@@ -34,7 +34,18 @@ func main() {
 	if cfg.Env == "prod" {
 		slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	}
-	sqldb, err := db.Open(cfg.DBPath)
+	poolSize := db.DefaultPoolSize()
+	if cfg.DBPoolSize > 0 {
+		poolSize = int(cfg.DBPoolSize)
+	}
+	log.Printf("sqlite pool: %d read connections + 1 writer", poolSize)
+	sqldb, err := db.OpenSized(cfg.DBPath, poolSize)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Single writer: every INSERT/UPDATE/DELETE in the process serializes
+	// here. Reads stay on the pool above.
+	wdb, err := db.OpenWriter(cfg.DBPath)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -46,10 +57,10 @@ func main() {
 	// prompts/deploy-*.txt which runs the same DELETEs before .backup.
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		q := gen.New(sqldb)
-		n1, err1 := q.PurgeExpiredSessions(ctx)
-		n2, err2 := q.PurgeExpiredResets(ctx)
-		n3, err3 := q.PurgeExpiredVerifications(ctx)
+		wq := gen.New(wdb)
+		n1, err1 := wq.PurgeExpiredSessions(ctx)
+		n2, err2 := wq.PurgeExpiredResets(ctx)
+		n3, err3 := wq.PurgeExpiredVerifications(ctx)
 		cancel()
 		if err1 != nil || err2 != nil || err3 != nil {
 			log.Printf("purge: sessions=%d(%v) resets=%d(%v) verifications=%d(%v)", n1, err1, n2, err2, n3, err3)
@@ -58,13 +69,34 @@ func main() {
 		}
 	}
 
-	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", PublicDir: "./web/public", StartedAt: time.Now()}
+	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), WDB: wdb, WQ: gen.New(db.WithSlowLog(wdb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", PublicDir: "./web/public", StartedAt: time.Now()}
 	sender := mail.New(cfg)
 	// Background jobs (mail) share the process: no Redis needed.
 	// Enqueue is in-request (fast INSERT); Start polls SQLite every second.
+	// Claims and deletes are writes: they run on the writer handle.
 	jobCtx, jobStop := context.WithCancel(context.Background())
 	defer jobStop()
-	go jobs.Start(jobCtx, sqldb, gen.New(sqldb), sender)
+	go jobs.Start(jobCtx, wdb, gen.New(wdb), sender)
+	// WAL checkpoint every 5 min so the -wal file doesn't grow without bound
+	// under write-heavy load. Runs on the writer handle (MaxOpenConns=1
+	// serializes it behind writes); a busy snapshot just retries next tick.
+	go func() {
+		t := time.NewTicker(5 * time.Minute)
+		defer t.Stop()
+		for {
+			select {
+			case <-jobCtx.Done():
+				return
+			case <-t.C:
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				_, err := wdb.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+				cancel()
+				if err != nil {
+					log.Printf("wal checkpoint: %v", err)
+				}
+			}
+		}
+	}()
 	r := handler.Router(app)
 
 	// CSRF: on by default (fail closed). Only APP_ENV=dev disables it for

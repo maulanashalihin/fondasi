@@ -38,6 +38,10 @@ func Router(app *App) http.Handler {
 		})
 		m.Get("/healthz", app.Health)
 		m.Get("/events", app.Events)
+		if app.Cfg.EnableBench {
+			m.Get("/bench/notes", app.BenchNotesPage)
+			m.Post("/bench/notes", app.BenchNotesCreate)
+		}
 		m.Get("/.well-known/security.txt", app.SecurityTxt)
 	})
 	assets.Load(staticDir(app))
@@ -49,7 +53,7 @@ func Router(app *App) http.Handler {
 		// session/flash DB work runs. Machine endpoints above stay HTTP.
 		h.Use(middleware.ForceHTTPS(strings.HasPrefix(app.Cfg.BaseURL, "https://")))
 		h.Use(middleware.Security)
-		h.Use(middleware.LoadUser(app.Q))
+		h.Use(middleware.LoadUser(app.Q, app.WQ))
 		h.Use(flash.Load)
 		h.Get("/", app.Home)
 
@@ -87,7 +91,7 @@ func Router(app *App) http.Handler {
 	// 404 page is HTML: keep the full page stack so it renders exactly as
 	// before the split (chi runs NotFound through the global middlewares
 	// only, so the group layers are wrapped explicitly here).
-	notFound := middleware.Security(middleware.LoadUser(app.Q)(flash.Load(http.HandlerFunc(app.NotFound))))
+	notFound := middleware.Security(middleware.LoadUser(app.Q, app.WQ)(flash.Load(http.HandlerFunc(app.NotFound))))
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) { notFound.ServeHTTP(w, req) })
 	return r
 }

@@ -39,6 +39,12 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { sqldb.Close() })
+	// Mirror prod: reads on the pool, writes on the single-writer handle.
+	wdb, err := db.OpenWriter(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { wdb.Close() })
 	if err := db.Migrate(sqldb, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +62,7 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	}
 	publicDir := t.TempDir()
 	cfg := config.Config{Env: "dev", DBPath: dbPath, BaseURL: "http://test", EmailDriver: "log", From: "test@ex.id", RequireEmailVerification: true}
-	app := &App{DB: sqldb, Q: gen.New(sqldb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir, PublicDir: publicDir}
+	app := &App{DB: sqldb, Q: gen.New(sqldb), WDB: wdb, WQ: gen.New(wdb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir, PublicDir: publicDir}
 	return app, httptest.NewServer(newTestRouter(app))
 }
 
