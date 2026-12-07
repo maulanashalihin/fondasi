@@ -170,7 +170,8 @@ func TestNotesNewPageAndModal(t *testing.T) {
 	}
 }
 
-func TestFtsQuery(t *testing.T) {	if got := ftsQuery(""); got != "" {
+func TestFtsQuery(t *testing.T) {
+	if got := ftsQuery(""); got != "" {
 		t.Fatalf("empty must be empty, got %q", got)
 	}
 	if got := ftsQuery("!!!"); got != "" {
