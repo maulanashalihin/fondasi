@@ -52,9 +52,9 @@ func main() {
 	if err := db.Migrate(sqldb, "./migrations"); err != nil {
 		log.Fatal(err)
 	}
-	// Purge expired/used tokens on every boot (deploys + restarts).
-	// Long-running servers are covered by the daily cron in
-	// prompts/deploy-*.txt which runs the same DELETEs before .backup.
+	// Purge expired/used tokens on every boot + hourly (no scheduled purge
+	// job by decision Dec 2026 — in-app is the only cleanup; dead rows
+	// between ticks just sit, all reads filter by expiry, harmless).
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		wq := gen.New(wdb)
@@ -77,11 +77,14 @@ func main() {
 	jobCtx, jobStop := context.WithCancel(context.Background())
 	defer jobStop()
 	go jobs.Start(jobCtx, wdb, gen.New(wdb), sender)
-	// WAL checkpoint every 5 min so the -wal file doesn't grow without bound
-	// under write-heavy load. Runs on the writer handle (MaxOpenConns=1
-	// serializes it behind writes); a busy snapshot just retries next tick.
+	// Hourly hygiene: purge expired tokens + best-effort WAL checkpoint
+	// (PASSIVE). Purge keeps the auth tables small between deploys without
+	// any cron; checkpoint keeps the -wal small without ever stalling the
+	// writer (backup/replication stays secondary to serving traffic).
+	// Runs on the writer handle (MaxOpenConns=1 serializes it behind
+	// writes); PASSIVE skips whatever litestream's tail snapshot pins.
 	go func() {
-		t := time.NewTicker(5 * time.Minute)
+		t := time.NewTicker(time.Hour)
 		defer t.Stop()
 		for {
 			select {
@@ -89,10 +92,27 @@ func main() {
 				return
 			case <-t.C:
 				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				_, err := wdb.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+				wq := gen.New(wdb)
+				n1, err1 := wq.PurgeExpiredSessions(ctx)
+				n2, err2 := wq.PurgeExpiredResets(ctx)
+				n3, err3 := wq.PurgeExpiredVerifications(ctx)
+				if err1 != nil || err2 != nil || err3 != nil {
+					log.Printf("purge: sessions=%d(%v) resets=%d(%v) verifications=%d(%v)", n1, err1, n2, err2, n3, err3)
+				} else if n1+n2+n3 > 0 {
+					log.Printf("purge: removed sessions=%d resets=%d verifications=%d", n1, n2, n3)
+				}
+				var busy, logFrames, ckptFrames int
+				err := wdb.QueryRowContext(ctx, "PRAGMA wal_checkpoint(PASSIVE)").Scan(&busy, &logFrames, &ckptFrames)
 				cancel()
-				if err != nil {
+				switch {
+				case err != nil:
 					log.Printf("wal checkpoint: %v", err)
+				case busy != 0:
+					// PASSIVE skips whatever is pinned — no waiting, no
+					// stall. Next tick retries.
+					log.Printf("wal checkpoint busy (frames=%d)", logFrames)
+				case ckptFrames > 0:
+					log.Printf("wal checkpoint: %d frames", ckptFrames)
 				}
 			}
 		}

@@ -138,7 +138,8 @@ Steps:
     the journal should show "listening" with no errors
     (`journalctl -u APP_NAME -e`).
 12. Backups: a daily cron (ALWAYS back *something* up) + one replica
-    decision (ask first).
+    decision (ask first). Token purge needs NO cron — the app purges
+    expired sessions/tokens hourly in-app (boot + every hour).
     a. Ask the user (stop and wait). Litestream replicates SQLite
        continuously: point-in-time recovery with seconds of data loss
        instead of a day. The repo ships the config template

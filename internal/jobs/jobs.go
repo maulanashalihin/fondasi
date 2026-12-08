@@ -58,18 +58,36 @@ func RunOnce(ctx context.Context, db *sql.DB, q *gen.Queries, sender mail.Sender
 	}
 }
 
-// Start launches a poller until ctx cancels. Interval 1s keeps
-// email latency low without busy-looping SQLite.
+// Start launches a poller until ctx cancels. Drains the queue each tick,
+// backing off to 10s when long-idle so the DB gets quiet windows (and
+// litestream gets clean frames); busy stays at ~1s email latency.
 func Start(ctx context.Context, db *sql.DB, q *gen.Queries, sender mail.Sender) {
-	t := time.NewTicker(time.Second)
-	defer t.Stop()
+	idle := 0
 	for {
+		worked := false
+		for RunOnce(ctx, db, q, sender) {
+			worked = true
+		}
+		if worked {
+			idle = 0
+			continue
+		}
+		idle++
+		delay := time.Second
+		switch {
+		case idle <= 2:
+			delay = time.Second
+		case idle <= 5:
+			delay = 2 * time.Second
+		case idle <= 8:
+			delay = 5 * time.Second
+		default:
+			delay = 10 * time.Second
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
-			for RunOnce(ctx, db, q, sender) {
-			}
+		case <-time.After(delay):
 		}
 	}
 }
