@@ -131,7 +131,16 @@ func main() {
 	addr := ":" + cfg.Port
 	log.Printf("fondasi listening %s env=%s db=%s", addr, cfg.Env, cfg.DBPath)
 
-	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		// Dec 2026: idle keep-alive hoarders (~2% of clients/edge never say
+		// goodbye) piled up to the fd limit on the Rust port — Go's default
+		// (IdleTimeout=0) never closes them either. IdleTimeout only reaps
+		// idle keep-alive between requests, never an active SSE stream.
+		IdleTimeout: 120 * time.Second,
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go func() {
