@@ -25,8 +25,14 @@ window.__fondasiTrap = function (container, e) {
     var b = document.getElementById("theme-toggle");
     if (!b || b.dataset.bound) return;
     b.dataset.bound = "1";
-    b.addEventListener("click", function () {
-      if (window.__fondasiTheme) window.__fondasiTheme.toggle();
+    b.addEventListener("click", function (e) {
+      if (!window.__fondasiTheme) return;
+      // Mouse/touch clicks carry client coords; keyboard activation reports
+      // (0, 0) — reveal from the button centre instead.
+      var r = b.getBoundingClientRect();
+      var x = e.clientX || r.left + r.width / 2;
+      var y = e.clientY || r.top + r.height / 2;
+      window.__fondasiTheme.toggle(x, y);
     });
   }
   if (document.readyState === "loading") {

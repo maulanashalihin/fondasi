@@ -27,7 +27,7 @@ migrations/               # goose, format: -- +goose Up / -- +goose Down (trigge
 queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MATCH)
 schema.sql                # sqlc source schema
 web/templates/            # *.templ: layout, components (Field/FieldVal/TopError/ErrorFragment), auth, todos, errors
-web/assets/               # SOURCE: input.css, app.js (esbuild-Go entry, ESM ok), favicon.svg, package.json (npm deps, optional) + vendor/ (single-file libs)
+web/assets/               # SOURCE: input.css (beUI token layer + app CSS, see .agents/skills/beui-fondasi), app.js (esbuild-Go entry, ESM ok), favicon.svg, package.json (npm deps, optional) + vendor/ (single-file libs)
 web/static/               # build OUTPUT (gitignored except .gitkeep): hashed JS/CSS + manifest.json; served as /static (immutable) — never place hand files here
 web/public/               # hand-placed images (og-image, thumbnails — committed, served as-is, no build step); reference via `/public/<name>` for 1-day shared cache
 scripts/dev/              # Go dev lifecycle manager (below)
@@ -101,6 +101,16 @@ Human developers use `make dev` (foreground) — agents use `make dev-bg`
 
 The initial shell layout (`web/templates/layout.templ`) defines the language.
 New work must speak it:
+
+- The visual language is beUI's token layer in `web/assets/input.css`
+  (semantic tokens — `bg-background`, `text-foreground`, `border-border`,
+  `bg-card`, `bg-primary`, `text-muted-foreground`, `text-destructive`,
+  `bg-success`…). Use tokens only: never `gray-*`/`red-*`/`green-*` palette
+  classes or `dark:` variants for themed surfaces (tokens flip under
+  `.dark`; sole exception is the `dark:hidden`/`dark:block` theme-icon swap).
+  Read `.agents/skills/beui-fondasi/SKILL.md` before building or editing UI
+  or porting a be-ui component — and stay server-rendered HTML
+  (templ + Alpine/HTMX), never a client component framework.
 
 - If the current default is already consistent with it, keep it. Don't
   redesign for its own sake.

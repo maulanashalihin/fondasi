@@ -40,7 +40,7 @@ func Register(values map[string]string, errs map[string]string, top string, u *a
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">register</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">one account for todos, notes, and more.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">register</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">one account for todos, notes, and more.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -49,7 +49,7 @@ func Register(values map[string]string, errs map[string]string, top string, u *a
 				return templ_7745c5c3_Err
 			}
 			if googleEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<a href=\"/auth/google\" class=\"mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:focus-visible:outline-white\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z\"></path><path fill=\"#34A853\" d=\"M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z\"></path><path fill=\"#FBBC05\" d=\"M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z\"></path><path fill=\"#EA4335\" d=\"M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z\"></path></svg> <span>Continue with Google</span></a><div class=\"my-4 flex items-center gap-3 text-xs font-medium text-gray-400 dark:text-gray-500\" aria-hidden=\"true\"><span class=\"h-px flex-1 bg-gray-200 dark:bg-gray-800\"></span><span>or</span><span class=\"h-px flex-1 bg-gray-200 dark:bg-gray-800\"></span></div><form method=\"POST\" action=\"/register\" novalidate class=\"flex flex-col gap-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<a href=\"/auth/google\" class=\"mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-muted\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z\"></path><path fill=\"#34A853\" d=\"M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z\"></path><path fill=\"#FBBC05\" d=\"M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z\"></path><path fill=\"#EA4335\" d=\"M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z\"></path></svg> <span>Continue with Google</span></a><div class=\"my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground\" aria-hidden=\"true\"><span class=\"h-px flex-1 bg-border\"></span><span>or</span><span class=\"h-px flex-1 bg-border\"></span></div><form method=\"POST\" action=\"/register\" novalidate class=\"flex flex-col gap-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -65,14 +65,14 @@ func Register(values map[string]string, errs map[string]string, top string, u *a
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">display name</span> <input class=\"min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"name\" maxlength=\"60\" placeholder=\"optional\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-foreground\">display name</span> <input class=\"min-h-[44px] w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-foreground/40 focus:ring-2 focus:ring-ring/40\" name=\"name\" maxlength=\"60\" placeholder=\"optional\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var3 string
 				templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(val(values, "name")).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/auth.templ`, Line: 24, Col: 436}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/auth.templ`, Line: 24, Col: 315}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 				if templ_7745c5c3_Err != nil {
@@ -107,14 +107,14 @@ func Register(values map[string]string, errs map[string]string, top string, u *a
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-gray-900 dark:text-gray-100\">display name</span> <input class=\"min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/15 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-white dark:focus:ring-white/20\" name=\"name\" maxlength=\"60\" placeholder=\"optional\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<label class=\"flex flex-col gap-1.5 text-sm\"><span class=\"font-medium text-foreground\">display name</span> <input class=\"min-h-[44px] w-full rounded-full border border-border bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-foreground/40 focus:ring-2 focus:ring-ring/40\" name=\"name\" maxlength=\"60\" placeholder=\"optional\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(val(values, "name")).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/auth.templ`, Line: 35, Col: 436}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `web/templates/auth.templ`, Line: 35, Col: 315}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -133,7 +133,7 @@ func Register(values map[string]string, errs map[string]string, top string, u *a
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\">already have an account? <a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/login\">sign in</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><p class=\"mt-4 text-center text-sm text-muted-foreground\">already have an account? <a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/login\">sign in</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -176,7 +176,7 @@ func Login(values map[string]string, errs map[string]string, top string, u *auth
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">login</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">sign in to continue to your workspace.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">login</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">sign in to continue to your workspace.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -185,7 +185,7 @@ func Login(values map[string]string, errs map[string]string, top string, u *auth
 				return templ_7745c5c3_Err
 			}
 			if googleEnabled {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/auth/google\" class=\"mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-100 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800 dark:focus-visible:outline-white\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z\"></path><path fill=\"#34A853\" d=\"M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z\"></path><path fill=\"#FBBC05\" d=\"M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z\"></path><path fill=\"#EA4335\" d=\"M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z\"></path></svg> <span>Continue with Google</span></a><div class=\"my-4 flex items-center gap-3 text-xs font-medium text-gray-400 dark:text-gray-500\" aria-hidden=\"true\"><span class=\"h-px flex-1 bg-gray-200 dark:bg-gray-800\"></span><span>or</span><span class=\"h-px flex-1 bg-gray-200 dark:bg-gray-800\"></span></div><form method=\"POST\" action=\"/login\" novalidate class=\"flex flex-col gap-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"/auth/google\" class=\"mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-muted\"><svg class=\"h-4 w-4 shrink-0\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.4.1-.1 3.5 2.7.2.1c2.2-2 3.5-5 3.5-9z\"></path><path fill=\"#34A853\" d=\"M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-2.9c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5l-.4.1.1-.4-3.4-2.6-.1.1c-1 2-1.6 3.7-1.6 5.6C.8 21.3 5.7 24 12 24z\"></path><path fill=\"#FBBC05\" d=\"M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-.1-.4-.4-.1-3.4-2.6-.1.1C.4 8.2 0 10 0 12s.4 3.8 1.2 5.4l4-3z\"></path><path fill=\"#EA4335\" d=\"M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 5.7 0 .8 2.7.8 7.2l4 3c1-2.9 3.7-5.5 7.2-5.5z\"></path></svg> <span>Continue with Google</span></a><div class=\"my-4 flex items-center gap-3 text-xs font-medium text-muted-foreground\" aria-hidden=\"true\"><span class=\"h-px flex-1 bg-border\"></span><span>or</span><span class=\"h-px flex-1 bg-border\"></span></div><form method=\"POST\" action=\"/login\" novalidate class=\"flex flex-col gap-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -201,7 +201,7 @@ func Login(values map[string]string, errs map[string]string, top string, u *auth
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<label class=\"flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-gray-600 select-none dark:text-gray-400\"><input type=\"checkbox\" name=\"remember\" value=\"1\" checked class=\"h-4 w-4 shrink-0 rounded accent-gray-900 dark:accent-white\"><span>remember me (90 days)</span></label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<label class=\"flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground select-none\"><input type=\"checkbox\" name=\"remember\" value=\"1\" checked class=\"h-4 w-4 shrink-0 rounded accent-foreground\"><span>remember me (90 days)</span></label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -230,7 +230,7 @@ func Login(values map[string]string, errs map[string]string, top string, u *auth
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<label class=\"flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-gray-600 select-none dark:text-gray-400\"><input type=\"checkbox\" name=\"remember\" value=\"1\" checked class=\"h-4 w-4 shrink-0 rounded accent-gray-900 dark:accent-white\"><span>remember me (90 days)</span></label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<label class=\"flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-muted-foreground select-none\"><input type=\"checkbox\" name=\"remember\" value=\"1\" checked class=\"h-4 w-4 shrink-0 rounded accent-foreground\"><span>remember me (90 days)</span></label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -243,7 +243,7 @@ func Login(values map[string]string, errs map[string]string, top string, u *auth
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\"><a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/forgot\">forgot password?</a></p></div><p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\">new here? <a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/register\">create an account</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p class=\"mt-4 text-center text-sm text-muted-foreground\"><a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/forgot\">forgot password?</a></p></div><p class=\"mt-4 text-center text-sm text-muted-foreground\">new here? <a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/register\">create an account</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -286,12 +286,12 @@ func Forgot(values map[string]string, errs map[string]string, top string, sent b
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">forgot password</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">enter your account email and we will send a reset link.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">forgot password</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">enter your account email and we will send a reset link.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if sent {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-white p-3.5 dark:border-green-900/60 dark:bg-green-950/40\" role=\"status\"><span class=\"grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-600 text-xs font-bold text-white\" aria-hidden=\"true\">✓</span><p class=\"text-sm leading-relaxed text-gray-600 dark:text-gray-400\">A reset link has been created if the email is registered. Check the server log (dev).</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"mt-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5\" role=\"status\"><span class=\"mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-success\" aria-hidden=\"true\"><svg class=\"h-3.5 w-3.5\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"></path></svg></span><p class=\"text-sm leading-relaxed text-muted-foreground\">A reset link has been created if the email is registered. Check the server log (dev).</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -321,7 +321,7 @@ func Forgot(values map[string]string, errs map[string]string, top string, sent b
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div><p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\"><a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/login\">back to sign in</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div><p class=\"mt-4 text-center text-sm text-muted-foreground\"><a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/login\">back to sign in</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -364,7 +364,7 @@ func Reset(token string, errs map[string]string, top string, u *auth.User) templ
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">reset password</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">pick something strong — at least 8 characters.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">reset password</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">pick something strong — at least 8 characters.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -405,7 +405,7 @@ func Reset(token string, errs map[string]string, top string, u *auth.User) templ
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</form></div><p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\"><a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/login\">back to sign in</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</form></div><p class=\"mt-4 text-center text-sm text-muted-foreground\"><a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/login\">back to sign in</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -448,7 +448,7 @@ func Verify(err string, u *auth.User) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">verify email</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">check your inbox for the verification link.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">verify email</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">check your inbox for the verification link.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -457,7 +457,7 @@ func Verify(err string, u *auth.User) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"mt-4 text-center text-sm text-gray-600 dark:text-gray-400\"><a class=\"font-medium text-gray-900 underline decoration-gray-300 underline-offset-4 transition-colors hover:decoration-gray-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-gray-900 dark:text-white dark:decoration-gray-700 dark:hover:decoration-white dark:focus-visible:outline-white\" href=\"/verify-resend\">send a new link</a></p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"mt-4 text-center text-sm text-muted-foreground\"><a class=\"font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground\" href=\"/verify-resend\">send a new link</a></p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -505,12 +505,12 @@ func VerifyResend(values map[string]string, errs map[string]string, top string, 
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-gray-900\"><h1 class=\"text-xl font-bold tracking-tight text-gray-900 dark:text-white\">resend verification link</h1><p class=\"mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-400\">we sent a verification link when you registered. didn't get it? resend below.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<div class=\"mx-auto mt-4 w-full max-w-sm sm:mt-8\"><div class=\"rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6\"><h1 class=\"text-xl font-bold tracking-tight text-foreground\">resend verification link</h1><p class=\"mt-1 text-sm leading-relaxed text-muted-foreground\">we sent a verification link when you registered. didn't get it? resend below.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if sent {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-white p-3.5 dark:border-green-900/60 dark:bg-green-950/40\" role=\"status\"><span class=\"grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-600 text-xs font-bold text-white\" aria-hidden=\"true\">✓</span><p class=\"text-sm leading-relaxed text-gray-600 dark:text-gray-400\">A new link has been created if the email is registered and unverified. Check the log server (dev).</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"mt-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5\" role=\"status\"><span class=\"mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-success\" aria-hidden=\"true\"><svg class=\"h-3.5 w-3.5\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"></path></svg></span><p class=\"text-sm leading-relaxed text-muted-foreground\">A new link has been created if the email is registered and unverified. Check the log server (dev).</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

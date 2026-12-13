@@ -20,13 +20,32 @@
     document.documentElement.style.colorScheme = mode;
   } catch (e) {}
   window.__fondasiTheme = {
-    toggle: function () {
+    // toggle(x, y): optional click point for the circular View Transition
+    // reveal (beUI theme-toggle behaviour). Falls back to an instant toggle
+    // when VT is unsupported, the point is missing (keyboard), or the user
+    // prefers reduced motion.
+    toggle: function (x, y) {
       var dark = !document.documentElement.classList.contains("dark");
-      document.documentElement.classList.toggle("dark", dark);
-      try {
-        document.documentElement.style.colorScheme = dark ? "dark" : "light";
-        localStorage.setItem(key, dark ? "dark" : "light");
-      } catch (e) {}
+      function apply() {
+        document.documentElement.classList.toggle("dark", dark);
+        try {
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          localStorage.setItem(key, dark ? "dark" : "light");
+        } catch (e) {}
+      }
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (
+        !reduce &&
+        typeof x === "number" &&
+        typeof y === "number" &&
+        document.startViewTransition
+      ) {
+        document.documentElement.style.setProperty("--beui-vt-x", x + "px");
+        document.documentElement.style.setProperty("--beui-vt-y", y + "px");
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
       return dark;
     },
   };

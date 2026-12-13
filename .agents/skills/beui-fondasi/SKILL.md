@@ -1,0 +1,163 @@
+---
+name: beui-fondasi
+description: Build or edit any UI in this fondasi (Go + templ + HTMX + Alpine + Tailwind v4) starter with its beUI design system (token layer in web/assets/input.css, primitives in web/templates/components.templ + layout.templ). Use for pages, auth forms, layouts, cards, tables, menus, badges, toasts, theme toggle, and porting new be-ui (beui.dev) components to server-rendered HTML, so generated apps keep one consistent beUI visual language instead of inventing a parallel style. This template stays HTML — never introduce React/Vue/Svelte or a client component runtime.
+---
+
+# beUI for fondasi (templ)
+
+This starter renders server-side HTML (Go `templ` + HTMX partials + Alpine
+sprinkles + Tailwind v4). beUI is adopted as a **token layer + class maps**,
+not as components: there is no React, no `motion/react`, no client build
+beyond the existing esbuild asset bundle. Every UI must look right as plain
+server-rendered HTML with JS disabled; Alpine/HTMX are progressive
+enhancement only (see AGENTS.md "HTMX vs Alpine" and "UI definition of
+done" — those rules win over anything here).
+
+## 1. Token layer — the only palette
+
+Source of truth: `web/assets/input.css` (adapted verbatim-value copy of
+be-ui's `lib/theme-css.ts` `THEME_CSS` consumer subset). Semantic tokens
+switch under `.dark` on `<html>` (set sync pre-paint by `web/assets/theme.js`):
+
+`--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`,
+`--primary`, `--primary-foreground`, `--secondary`, `--muted`,
+`--muted-foreground`, `--accent`, `--destructive` (= `--danger`), `--success`,
+`--warning`, `--border`, `--border-strong`, `--input`, `--ring`, plus ease
+tokens `--ease-out`, `--ease-in-out`, `--ease-drawer` (Tailwind `ease-out`
+etc. utilities).
+
+Rules:
+
+- Use semantic utilities only: `bg-background`, `bg-card`, `bg-popover`,
+  `bg-primary`, `bg-muted`, `text-foreground`, `text-muted-foreground`,
+  `text-primary-foreground`, `text-destructive`, `text-success`,
+  `border-border`, `border-input`, `ring-ring`, `outline-foreground`.
+- **Never** `gray-*`/`red-*`/`green-*` palette classes for themed surfaces,
+  and **never** `dark:` variants for them — tokens already flip under
+  `.dark`. Sole exception: `dark:hidden`/`dark:block` on the theme-toggle
+  sun/moon icons in `layout.templ`.
+- Hardcoded hex is banned in templates (Google-button brand SVG fills are
+  the one exception — they are a logo, not theme).
+- Overlays that must stay dark in both modes (modal backdrop) use
+  `bg-black/50`, directly, both modes.
+
+## 2. Primitive inventory (reuse before inventing)
+
+All in `web/templates/components.templ` unless noted; class maps are the
+beUI ones (pill shapes, `rounded-2xl` cards, token colors):
+
+- `Field` / `FieldVal` — label + pill single-line input
+  (`min-h-[44px] rounded-full border-border bg-background`, focus
+  `border-foreground/40 ring-2 ring-ring/40`); error variant `border-destructive`
+  + `ring-destructive/25` + icon message (`role="alert"`, `aria-invalid`,
+  `aria-describedby`). Text inputs are `text-base` (16px) so iOS Safari
+  doesn't zoom — keep it.
+- `Button` — primary pill submit (`rounded-full bg-primary
+  text-primary-foreground`, hover `bg-primary/90`, press
+  `active:scale-[0.97]` with `transition duration-150 ease-out`; the CSS
+  scale stands in for beUI's spring press). Inline primary/secondary
+  buttons on pages follow the same maps: primary = pill `bg-primary`;
+  secondary = pill `border-border bg-background hover:bg-muted`.
+- `TopError` — destructive alert (`border-destructive/30 bg-destructive/10
+  text-destructive rounded-2xl`), `role="alert"`. `ErrorFragment` — the
+  swappable HTMX error line, same tone.
+- Cards — `rounded-2xl border border-border bg-card text-card-foreground`
+  (auth panels, list rows, stat cards). Popovers/menus/dialogs use
+  `bg-popover text-popover-foreground` + `ring-1 ring-border` + soft shadow
+  `shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)]`.
+- `EmptyState` — dashed `border-border bg-card/60`, muted text.
+- `Pagination` — pill outline links (`bg-background`, hover `bg-muted`),
+  tabular-nums current-page chip on `bg-card`.
+- `Avatar` — initials chip is just
+  `rounded-full bg-primary text-primary-foreground` (nav trigger, home card).
+- `FlashBanner` (`layout.templ`) — server flash as a beUI toast card:
+  status chip `bg-foreground/[0.06]` with `text-success` / `text-destructive`
+  / `text-primary` SVG icon, title+description layout (success → title
+  "Done", error → "Something went wrong", info → message as title),
+  `.beui-toast-in` CSS entrance (in `input.css`), Alpine leave transition +
+  6s auto-dismiss, 44px dismiss target. There is no toast *stack* —
+  flash is read-once, one banner per page load.
+- Composer bars (todo create, notes search) — `bg-card` shell with
+  `focus-within:border-foreground/40 focus-within:ring-2 focus-within:ring-ring/40`.
+- Theme toggle (`layout.templ` + `theme.js` + `app.js`) — circle button,
+  circular View Transition reveal from the click point
+  (`startViewTransition` + `--beui-vt-x/y` + `beui-theme-reveal` keyframes
+  in `input.css`), instant fallback for reduced motion / no VT / keyboard.
+
+New page chrome goes through `Layout(title, desc, user, extraHead)` and the
+primitives above. Tables sit in a `bg-card` wrapper with `divide-border`
+rows; role/status via pill badges (`bg-primary` for admin-level,
+`border-border bg-background` otherwise) and `text-success` +
+`bg-success` dot for verified states.
+
+## 3. Porting a new be-ui component here
+
+1. Read the upstream source in the be-ui repo (`components/motion/<slug>.tsx`
+   — class maps in `button.ts`/`card.ts`-style siblings). Copy the class
+   maps verbatim; swap any hardcoded palette (emerald/amber/hex) for the
+   §1 tokens.
+2. Decide the interaction owner by the AGENTS rule: **server data → HTMX
+   partial** (keep `method`+`action` no-JS fallback), **local state →
+   Alpine** (`x-data`, `x-show`, `x-cloak` on gated markup, `aria-expanded`
+   kept in sync), **pure looks → CSS**.
+3. Translate motion: beUI springs/shared-layout → CSS transitions/keyframes
+   with the token eases (`duration-150 ease-out`, `.beui-*` plain-CSS
+   animations in `input.css` when state is JS-driven); `useReducedMotion`
+   → `prefers-reduced-motion` media query. Document every deviation in a
+   comment on the templ component (what upstream does, what replaces it).
+4. Keep fondasi invariants that differ from upstream: touch targets
+   `min-h-[44px]` (beUI `md` is `h-10` — 44px wins here), pill inputs stay
+   `text-base`, no emojis (SVG icons only), CSRF field on every POST form.
+
+Known non-portable upstream behaviours (simplify, don't fake): spring
+physics/velocity, shared-layout pill glides and morphing
+trigger→panel (use static active state / scale+fade enter), morphing
+toast island (single stacked-card banner), swipe/drag gestures, exit
+animations for HTMX-swapped-out content (new content animates *in* via
+CSS; old content is replaced instantly).
+
+## 4. Build constraints (templ-specific, learned the hard way)
+
+- After editing any `*.templ`: `make gen` (regenerates committed
+  `*_templ.go`; CI fails if stale). CSS: `make css` rebuilds
+  `web/static/app.css` from `input.css` (Tailwind CLI, no Node).
+- Tailwind scans **only** `web/templates/**/*.templ`. Classes that exist
+  only in JS strings or Go string concatenation outside templates will not
+  be generated — put JS-state styles in plain CSS classes in `input.css`
+  (`.beui-toast-in` is the pattern), never `@apply` tricks.
+- CSP: no inline `onclick` / `<script>` blocks. Behaviour JS goes in
+  `web/assets/app.js` (esbuild entry); `theme.js` stays a plain copied
+  sync pre-paint file, never bundled.
+- Asset outputs in `web/static/` are build output — never edit by hand.
+- This skill ships through the scaffolder (`scripts/new` clones the repo,
+  stripping only `.git`/`.fondasi`/`data`), so keep it accurate.
+
+## 5. Responsive / mobile UX (mandatory, not polish)
+
+Most traffic is mobile. Verify at 360–390px in the browser before desktop
+is considered (AGENTS "UI definition of done" already requires this):
+
+- Touch targets ≥44px (`min-h-[44px]` on every button/link/row), ≥8px gaps.
+- No hover-only functionality: dropdowns/modals open via tap/click and
+  keyboard (Esc), focus-visible styles everywhere.
+- Text inputs `text-base` (16px) on touch — no iOS focus zoom. Dialogs
+  inset from viewport edges (`p-4`) and fit 360px wide; bottom sheets
+  start anchored to the bottom edge.
+- Tables/lists never squeeze: wrap wide content in `overflow-x-auto`.
+- The top nav collapses by hiding secondary links under 480px
+  (`min-[480px]:inline-flex`) — keep primary actions reachable, never the
+  sole path to a feature hidden on mobile.
+
+## 6. Verify before calling UI work done
+
+```bash
+make gen && make css && go vet ./... && go test ./...
+```
+
+Then via the dev lifecycle manager (`make dev-bg` / `dev-status` /
+`dev-stop` — never raw `go run`), in the browser: console zero errors,
+screenshot every touched page in light **and** dark (theme toggle) and at
+360px, click/toggle every control (default/hover/focus/active/disabled/
+empty states), and run the core flows JS-disabled (register → verify →
+login → todos/notes CRUD → logout). A 422/200-fragment on failed
+validation is expected, not an error.
