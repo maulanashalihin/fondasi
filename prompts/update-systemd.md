@@ -43,6 +43,12 @@ Key facts (learned the hard way — do not improvise around these):
   So the assets step must be the LAST local step before upload. If you
   run dev/test/generate after it, re-run assets and re-verify the
   manifest exists before uploading.
+- Templates and sqlc output are committed-generated (`*_templ.go`,
+  `internal/db/gen/`): run `make gen` locally after editing
+  `*.templ` / `queries/*.sql` and commit the results before pushing
+  (CI fails on stale generated code). The assets step regenerates
+  anyway, but a push with stale generated files is a broken tree,
+  not a deploy shortcut.
 - Litestream (if set up at deploy — see DEPLOY_LITESTREAM in deploy.env):
   it tails the WAL, so a brief app stop during update is harmless. Never
   stop, disable, or remove it during an update; just verify it is still
@@ -112,7 +118,8 @@ Key facts (learned the hard way — do not improvise around these):
      → active
    - Poll http://localhost:$DEPLOY_PORT/healthz until 200 (not a single
      shot), then spot-check `/` (200) and one logged-in page if you have
-     credentials — at minimum confirm the login page renders.
+     credentials (e.g. `/todos`, `/profile`) — at minimum confirm the
+      login page renders with the app logo and no broken assets.
    - HASHED-ASSET CHECK (catches an incomplete web sync — do not skip):
      fetch the homepage HTML through Cloudflare, extract every
      `/static/*.<hash>.*` URL, and curl each one: all must be 200.
