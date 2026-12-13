@@ -1,0 +1,73 @@
+package templates
+
+import "github.com/maulanashalihin/fondasi/internal/auth"
+
+// ProfileView is the account summary shown on the profile page. The session
+// user carries no verified/has-password state, so the handler fills these
+// from the full user row.
+type ProfileView struct {
+	Email       string
+	Name        string
+	Role        string
+	Verified    bool
+	HasPassword bool
+}
+
+// Profile: account summary card, display-name form, and password form.
+// values+errs preserve the name form across a failed submit (auth pattern);
+// pwErrs keys are current_password / password / password_confirm.
+templ Profile(v ProfileView, values map[string]string, errs map[string]string, pwErrs map[string]string, u *auth.User) {
+	@Layout("profile", "Your account settings.", u, nil) {
+		<section class="mt-2 sm:mt-4">
+			@PageHeader("profile", "manage your name, password, and account info.")
+			<div class="mt-6 flex flex-col gap-4">
+				<div class="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
+					<div class="flex flex-wrap items-center gap-4">
+						<span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-base font-bold text-primary-foreground" aria-hidden="true">{ u.Initial() }</span>
+						<div class="min-w-0 flex-1">
+							<p class="truncate text-base font-semibold text-foreground">{ u.Display() }</p>
+							<p class="truncate text-sm text-muted-foreground">{ v.Email }</p>
+						</div>
+						if v.Verified {
+							<span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-success"><span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>verified</span>
+						} else {
+							<span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full bg-border-strong" aria-hidden="true"></span>unverified</span>
+						}
+						if v.Role == "admin" {
+							<span class="shrink-0 rounded-full bg-primary px-2.5 py-1 text-xs font-medium whitespace-nowrap text-primary-foreground">admin</span>
+						} else {
+							<span class="shrink-0 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium whitespace-nowrap text-muted-foreground">user</span>
+						}
+					</div>
+				</div>
+				<div class="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
+					<h2 class="text-base font-semibold tracking-tight text-foreground">display name</h2>
+					<p class="mt-1 text-sm leading-relaxed text-muted-foreground">shown in the sidebar and menus. leave blank to fall back to your email.</p>
+					<form method="POST" action="/profile" novalidate class="mt-4 flex flex-col gap-3">
+						@CSRFField()
+						@FieldVal("name", "display name", "text", "optional", val(values, "name"), val(errs, "name"), "nickname")
+						@Button("save profile")
+					</form>
+				</div>
+				<div class="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
+					<h2 class="text-base font-semibold tracking-tight text-foreground">password</h2>
+					if v.HasPassword {
+						<p class="mt-1 text-sm leading-relaxed text-muted-foreground">change your password. your other sessions will be signed out.</p>
+					} else {
+						<p class="mt-1 text-sm leading-relaxed text-muted-foreground">you sign in with Google. set a password to also enable password sign-in.</p>
+					}
+					<form method="POST" action="/profile/password" novalidate class="mt-4 flex flex-col gap-3">
+						@CSRFField()
+						<input type="hidden" name="username" autocomplete="username" value={ v.Email }/>
+						if v.HasPassword {
+							@FieldVal("current_password", "current password", "password", "••••••••", "", val(pwErrs, "current_password"), "current-password")
+						}
+						@FieldVal("password", "new password (min 8)", "password", "••••••••", "", val(pwErrs, "password"), "new-password")
+						@FieldVal("password_confirm", "confirm new password", "password", "••••••••", "", val(pwErrs, "password_confirm"), "new-password")
+						@Button("update password")
+					</form>
+				</div>
+			</div>
+		</section>
+	}
+}

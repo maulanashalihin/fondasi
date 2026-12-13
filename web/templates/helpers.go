@@ -1,11 +1,13 @@
 package templates
 
 import (
+	"encoding/json"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
+	"github.com/maulanashalihin/fondasi/internal/flash"
 )
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
@@ -51,4 +53,26 @@ func activeAttr(active bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+func jsString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}
+
+// flashToastCall builds the Alpine pushToast(...) expression that seeds the
+// toast stack from a server flash (Dulak mapping: success -> title "Done",
+// error -> "Something went wrong", info -> message as title). Values are
+// JSON-encoded so quotes/newlines in messages cannot break the expression.
+func flashToastCall(f *flash.Flash) string {
+	title, desc := f.Msg, ""
+	switch f.Kind {
+	case "success":
+		title = "Done"
+		desc = f.Msg
+	case "error":
+		title = "Something went wrong"
+		desc = f.Msg
+	}
+	return "pushToast({kind:" + jsString(f.Kind) + ",title:" + jsString(title) + ",description:" + jsString(desc) + "})"
 }

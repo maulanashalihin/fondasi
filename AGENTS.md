@@ -26,7 +26,7 @@ internal/handler/         # one file per domain: auth, todos, errors + extras_te
 migrations/               # goose, format: -- +goose Up / -- +goose Down (triggers need StatementBegin/End)
 queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MATCH)
 schema.sql                # sqlc source schema
-web/templates/            # *.templ: layout (guest bare chrome + authed Dulak-style sidebar shell), components (Field/FieldVal/TopError/ErrorFragment), auth, todos, errors
+web/templates/            # *.templ: layout (guest bare chrome + authed Dulak-style sidebar shell), components (Field/FieldVal/TopError/ErrorFragment), auth, profile, todos, errors
 web/assets/               # SOURCE: input.css (beUI token layer + app CSS, see .agents/skills/beui-fondasi), app.js (esbuild-Go entry, ESM ok), favicon.svg, package.json (npm deps, optional) + vendor/ (single-file libs)
 web/static/               # build OUTPUT (gitignored except .gitkeep): hashed JS/CSS + manifest.json; served as /static (immutable) — never place hand files here
 web/public/               # hand-placed images (og-image, thumbnails — committed, served as-is, no build step); reference via `/public/<name>` for 1-day shared cache

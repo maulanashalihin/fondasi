@@ -19,9 +19,9 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 			<title>{ title } — fondasi</title>
 			<link rel="icon" type="image/svg+xml" href={ assets.Path("favicon.svg") }/>
 			<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+			<script src={ assets.Path("app.js") }></script>
 			<script defer src="https://unpkg.com/alpinejs@3.17.5/dist/cdn.min.js" integrity="sha384-FYLKjwG3aohNhNZoVG8sY/5ntunm+MqylL90Q+rT3OM7AwV9/BKFjk/RjoIpIgsI" crossorigin="anonymous"></script>
 			<script src={ assets.Path("theme.js") }></script>
-			<script defer src={ assets.Path("app.js") }></script>
 			<link rel="stylesheet" href={ assets.Path("app.css") }/>
 			if extraHead != nil {
 				@extraHead
@@ -30,7 +30,7 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 		<body class="min-h-screen bg-background font-sans text-foreground antialiased">
 			<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring">skip to content</a>
 			<div id="global-loading" class="htmx-indicator pointer-events-none fixed left-1/2 top-3 z-50 -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur" role="status"><span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-border border-t-foreground" aria-hidden="true"></span>loading…</div>
-			<div x-data="{ drawer: false }" x-effect="document.body.classList.toggle('overflow-hidden', drawer)" @keydown.escape.window="drawer = false" class={ shellContentClass(u) }>
+			<div x-data="fondasiShell" x-effect="document.body.classList.toggle('overflow-hidden', drawer)" @keydown.escape.window="drawer = false" class={ shellContentClass(u) }>
 				if u != nil {
 					@Sidebar(u, title)
 					@MobileDrawer(u, title)
@@ -42,44 +42,43 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 					</div>
 				}
 				<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-					@FlashBanner(flash.FromCtx(ctx))
 					{ children... }
 				</main>
+				@ToastStack(flash.FromCtx(ctx))
 			</div>
 		</body>
 	</html>
 }
 
-templ FlashBanner(f *flash.Flash) {
-	if f != nil {
-		<div x-data="{ show: true }" x-show="show" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-2" x-init="setTimeout(() => show = false, 6000)" class="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0">
-			if f.Kind == "success" {
-				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="status">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-success" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium leading-5">Done</p>
-						<p class="mt-0.5 text-xs leading-4 text-muted-foreground">{ f.Msg }</p>
-					</div>
-					<button @click="show = false" class="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="dismiss">×</button>
+// ToastStack renders the toast viewport (fixed bottom-right). Server flash
+// seeds one toast via x-init (flashToastCall); the bell and future client
+// actions push more. State lives in the shell-root Alpine component
+// (fondasiShell in app.js): 4200ms default, limit 5, pause-on-hover/focus.
+// Rows mirror beUI toast-body: bg-foreground/[0.06] status chip with a
+// status-colored SVG icon, title + description, dismiss. Deviations from
+// upstream: independent stacked cards (no morphing island pill/swipe).
+templ ToastStack(f *flash.Flash) {
+	<div class="pointer-events-none fixed right-4 bottom-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-label="Notifications">
+		if f != nil {
+			<span x-init={ flashToastCall(f) } class="hidden"></span>
+		}
+		<template x-for="toast in toasts" :key="toast.id">
+			<div x-bind:role="toast.kind === 'error' ? 'alert' : 'status'" class="beui-toast-in pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" @mouseenter="pauseToast(toast.id)" @mouseleave="resumeToast(toast.id)" @focusin="pauseToast(toast.id)" @focusout="resumeToast(toast.id)">
+				<span class="mt-0.5 relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]" x-bind:class="{ 'text-success': toast.kind === 'success', 'text-destructive': toast.kind === 'error', 'text-primary': toast.kind === 'info' || toast.kind === 'loading' }" aria-hidden="true">
+					<span x-show="toast.kind === 'success'"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+					<span x-show="toast.kind === 'error'"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></span>
+					<span x-show="toast.kind === 'loading'"><svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg></span>
+					<span x-show="toast.kind === 'info'"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span>
+					<span x-show="!['success', 'error', 'info', 'loading'].includes(toast.kind)"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></span>
+				</span>
+				<div class="min-w-0 flex-1">
+					<p class="text-sm font-medium leading-5" x-text="toast.title"></p>
+					<p x-show="toast.description" class="mt-0.5 text-xs leading-4 text-muted-foreground" x-text="toast.description"></p>
 				</div>
-			} else if f.Kind == "error" {
-				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="alert">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-destructive" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></span>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium leading-5">Something went wrong</p>
-						<p class="mt-0.5 text-xs leading-4 text-muted-foreground">{ f.Msg }</p>
-					</div>
-					<button @click="show = false" class="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="dismiss">×</button>
-				</div>
-			} else {
-				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="status">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span>
-					<p class="min-w-0 flex-1 text-sm font-medium leading-5">{ f.Msg }</p>
-					<button @click="show = false" class="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="dismiss">×</button>
-				</div>
-			}
-		</div>
-	}
+				<button type="button" @click="dismissToast(toast.id)" aria-label="Dismiss toast" class="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground">×</button>
+			</div>
+		</template>
+	</div>
 }
 
 templ Home(u *auth.User) {
@@ -163,6 +162,7 @@ templ AuthedHeader(title string) {
 			</button>
 			<span class="hidden h-5 w-px bg-border lg:block" aria-hidden="true"></span>
 			<span class="hidden text-sm font-medium capitalize text-foreground lg:block">{ title }</span>
+			<button type="button" @click="pushToast({kind:'info',title:'No new notifications',description:'You\'re all caught up.'})" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="Notifications"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></button>
 			@ThemeToggleButton()
 		</div>
 	</header>
@@ -208,6 +208,17 @@ templ SidebarNav(u *auth.User, title string) {
 				<span class="beui-sidebar-label">notes</span>
 			</a>
 		}
+		if title == "profile" {
+			<a href="/profile" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Profile" title="Profile">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path><path d="M5.8 19.5c1.3-2 3.6-3.1 6.2-3.1s4.9 1.1 6.2 3.1"></path></svg>
+				<span class="beui-sidebar-label">profile</span>
+			</a>
+		} else {
+			<a href="/profile" class="beui-sidebar-link" data-active={ activeAttr(false) } aria-label="Profile" title="Profile">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path><path d="M5.8 19.5c1.3-2 3.6-3.1 6.2-3.1s4.9 1.1 6.2 3.1"></path></svg>
+				<span class="beui-sidebar-label">profile</span>
+			</a>
+		}
 		if u.IsAdmin() {
 			if title == "admin" {
 				<a href="/admin" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Admin" title="Admin">
@@ -251,11 +262,29 @@ templ Sidebar(u *auth.User, title string) {
 					</span>
 					<svg class="beui-sidebar-label h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" :class="open ? 'rotate-180' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
 				</button>
-				<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 translate-y-0 scale-100" x-transition:leave-end="opacity-0 translate-y-1 scale-95" x-cloak class="absolute bottom-full left-0 z-20 mb-2 w-60 origin-bottom-left overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="menu">
-					<div class="border-b border-border px-4 py-3"><p class="truncate text-sm font-semibold text-foreground">{ u.Display() }</p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
-					<form method="POST" action="/logout" class="p-1.5">
+				<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 translate-y-0 scale-100" x-transition:leave-end="opacity-0 translate-y-1 scale-95" x-cloak class="absolute bottom-full left-0 z-20 mb-2 w-60 origin-bottom-left overflow-hidden rounded-2xl border border-border bg-background p-2 text-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] outline-none" role="menu">
+					<div class="px-3 py-1.5">
+						<span class="block truncate text-sm font-semibold">{ u.Display() }</span>
+						<span class="block truncate text-xs font-normal text-muted-foreground">{ u.Email }</span>
+					</div>
+					<hr class="-mx-2 my-1 h-px border-0 bg-border"/>
+					<a href="/profile" role="menuitem" class="relative flex w-full select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm outline-none transition-colors text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground">
+						<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+						profile
+					</a>
+					if u.IsAdmin() {
+						<a href="/admin" role="menuitem" class="relative flex w-full select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm outline-none transition-colors text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground">
+							<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
+							admin
+						</a>
+					}
+					<hr class="-mx-2 my-1 h-px border-0 bg-border"/>
+					<form method="POST" action="/logout">
 						@CSRFField()
-						<button class="flex min-h-[44px] w-full items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground" role="menuitem">log out</button>
+						<button role="menuitem" class="relative flex w-full select-none items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm outline-none transition-colors text-destructive hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-foreground">
+							<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 11 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+							log out
+						</button>
 					</form>
 				</div>
 			</div>

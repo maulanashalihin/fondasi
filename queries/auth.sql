@@ -48,3 +48,9 @@ INSERT INTO users(email, name, password_hash, google_id, email_verified_at) VALU
 
 -- name: LinkGoogleAccount :exec
 UPDATE users SET google_id=?, email_verified_at=CURRENT_TIMESTAMP WHERE id=?;
+
+-- name: UpdateUserName :exec
+UPDATE users SET name=? WHERE id=?;
+
+-- name: DeleteOtherSessions :exec
+DELETE FROM sessions WHERE user_id=? AND token_hash<>?;

@@ -70,13 +70,29 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   tabular-nums current-page chip on `bg-card`.
 - `Avatar` — initials chip is just
   `rounded-full bg-primary text-primary-foreground` (nav trigger, home card).
-- `FlashBanner` (`layout.templ`) — server flash as a beUI toast card:
-  status chip `bg-foreground/[0.06]` with `text-success` / `text-destructive`
-  / `text-primary` SVG icon, title+description layout (success → title
-  "Done", error → "Something went wrong", info → message as title),
-  `.beui-toast-in` CSS entrance (in `input.css`), Alpine leave transition +
-  6s auto-dismiss, 44px dismiss target. There is no toast *stack* —
-  flash is read-once, one banner per page load.
+- `ToastStack` (`layout.templ`, state in `web/assets/app.js`
+  `Alpine.data("fondasiShell")`) — server flash seeds a toast via
+  `flashToastCall` (success → "Done", error → "Something went wrong",
+  info → message as title), and the header bell pushes the demo info
+  toast ("No new notifications" — same as dulak-beui; there is no
+  notifications backend). Stack behaviour mirrors be-ui's
+  `useAnimatedToastStack`: 4200ms default, limit 5, pause-on-hover/focus
+  holds the countdown, `.beui-toast-in` entrance. Rows: `bg-card` +
+  `ring-1 ring-border`, status chip `bg-foreground/[0.06]` with
+  success/destructive/primary SVG icon, title+description, 44px dismiss.
+  Deviations: independent stacked cards (no morphing island pill/swipe),
+  instant unmount, flash is one seed toast per page load.
+- `PageHeader` — shared page title block (2xl/3xl bold title + muted
+  description left, optional actions right via children). Use on content
+  pages (todos/notes/profile) instead of hand-rolling headers.
+- Profile page (`web/templates/profile.templ`, handlers
+  `internal/handler/profile.go`): account summary card (initials avatar,
+  verified + role badges), display-name form (blank falls back to email),
+  password form (current-password verified, skipped for Google-only
+  accounts; other sessions revoked, current stays). Email is read-only
+  (changing it needs a re-verification flow). Avatar is the initials chip —
+  no uploads (fondasi has no upload storage; that's a separate design
+  decision, not a gap to improvise).
 - Composer bars (todo create, notes search) — `bg-card` shell with
   `focus-within:border-foreground/40 focus-within:ring-2 focus-within:ring-ring/40`.
 - Theme toggle (`layout.templ` + `theme.js` + `app.js`) — circle button,
@@ -102,15 +118,19 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   `localStorage fondasi-sidebar`, toggled by `app.js`
   `#sidebar-collapse-toggle`), labels hide + icons center when collapsed
   (`aria-label`/`title` keep the name). Header: collapse toggle + active
-  section label + theme toggle. Footer: user dropdown opening upward
-  (name/email + logout form). Mobile: drawer sheet (264px,
+  section label + notifications bell + theme toggle. Footer: user dropdown opening upward
+  (name/email header, profile/admin rows, destructive log out — rows follow
+  beUI `MENU_ITEM_CLASS` metrics verbatim: `px-3 py-1.5` rows, `size-4`
+  stroke-2 icons, `p-2` panel, `-mx-2 my-1` separators; don't improvise
+  menu padding/heights). Mobile: drawer sheet (264px,
   `ease-drawer` slide, backdrop, Esc/backdrop close, body scroll-lock,
   focus moves to the close button) — never the rail. Content stays
   `max-w-3xl` centered in the remaining column. Deviations from Dulak by
-  decision: no ⌘K command palette and no notifications bell (this starter
-  has three destinations and no notifications backend — don't add demo
-  chrome), active pill is a static tint (no shared-layout glide).
-  Server-rendered expanded by default, so no-JS still navigates.
+  decision: no ⌘K command palette (three destinations — a palette here is
+  demo chrome), active pill is a static tint (no shared-layout glide).
+  The bell is a demo toast trigger (no notifications backend), same as
+  dulak-beui — don't present it as real. Server-rendered expanded by
+  default, so no-JS still navigates.
 
 New page chrome goes through `Layout(title, desc, user, extraHead)` and the
 primitives above. Tables sit in a `bg-card` wrapper with `divide-border`
@@ -140,7 +160,7 @@ rows; role/status via pill badges (`bg-primary` for admin-level,
 Known non-portable upstream behaviours (simplify, don't fake): spring
 physics/velocity, shared-layout pill glides and morphing
 trigger→panel (use static active state / scale+fade enter), morphing
-toast island (single stacked-card banner), swipe/drag gestures, exit
+toast island (stacked cards, see ToastStack above), swipe/drag gestures, exit
 animations for HTMX-swapped-out content (new content animates *in* via
 CSS; old content is replaced instantly).
 
@@ -156,6 +176,11 @@ CSS; old content is replaced instantly).
 - CSP: no inline `onclick` / `<script>` blocks. Behaviour JS goes in
   `web/assets/app.js` (esbuild entry); `theme.js` stays a plain copied
   sync pre-paint file, never bundled.
+- Alpine timing: `layout.templ` loads `app.js` **sync, before** the Alpine
+  CDN script, and `app.js` registers components on `alpine:init`.
+  Deferred scripts run after Alpine has already started (registering
+  `Alpine.data` there silently fails — components undefined in console).
+  Don't reorder the head scripts or re-add `defer` to app.js.
 - Asset outputs in `web/static/` are build output — never edit by hand.
 - This skill ships through the scaffolder (`scripts/new` clones the repo,
   stripping only `.git`/`.fondasi`/`data`), so keep it accurate.
