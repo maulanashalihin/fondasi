@@ -107,8 +107,10 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   `focus-within:border-foreground/40 focus-within:ring-2 focus-within:ring-ring/40`.
 - Theme toggle (`layout.templ` + `theme.js` + `app.js`) — circle button,
   circular View Transition reveal from the click point
-  (`startViewTransition` + `--beui-vt-x/y` + `beui-theme-reveal` keyframes
-  in `input.css`), instant fallback for reduced motion / no VT / keyboard.
+  (`startViewTransition` + `--beui-vt-x/y/r` + `beui-theme-reveal` keyframes
+  in `input.css`, 700ms easeOutQuint; sun/moon icons crossfade + rotate via
+  pure CSS stacking, no template change), instant fallback for reduced
+  motion / no VT / keyboard.
 - `Brand` / `BrandMark` (`layout.templ`) — the app logo lockup, following
   Dulak's `Brand` proportions (28px mark, `gap-2`, 15px bold wordmark):
   a stroke-drawn F-on-a-slab glyph on a rounded tile. The tile stays fixed
