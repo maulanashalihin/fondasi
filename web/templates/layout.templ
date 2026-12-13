@@ -36,61 +36,10 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 					@MobileDrawer(u, title)
 					@AuthedHeader(title)
 				} else {
-					<header class="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-						<nav class="mx-auto flex max-w-3xl items-center gap-1 px-4 py-2 sm:gap-2 sm:px-6" aria-label="primary">
-							<a href="/" class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-[15px] font-bold tracking-tight transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">fondasi</a>
-							if u != nil {
-								if title == "todos" {
-									<a href="/todos" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
-								} else {
-									<a href="/todos" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
-								}
-								if title == "notes" {
-									<a href="/notes" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
-								} else {
-									<a href="/notes" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
-								}
-								if u.IsAdmin() {
-									if title == "admin" {
-										<a href="/admin" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
-									} else {
-										<a href="/admin" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
-									}
-								}
-							} else {
-								if title == "todos" {
-									<a href="/todos" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
-								} else {
-									<a href="/todos" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
-								}
-								if title == "notes" {
-									<a href="/notes" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
-								} else {
-									<a href="/notes" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
-								}
-							}
-							@ThemeToggleButton()
-							<div class="relative flex shrink-0 items-center gap-2" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-								if u != nil {
-									<button @click="open = !open" class="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" aria-haspopup="menu" :aria-expanded="open.toString()">
-										<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-1 ring-inset ring-foreground/10" aria-hidden="true">{ u.Initial() }</span>
-										<span class="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block sm:max-w-xs">{ u.Display() }</span>
-										<svg class="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" :class="open ? 'rotate-180' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
-									</button>
-									<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" x-cloak class="absolute right-0 top-full z-20 mt-1.5 w-60 origin-top-right overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="menu">
-										<div class="border-b border-border px-4 py-3"><p class="truncate text-sm font-semibold text-foreground">{ u.Display() }</p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
-										<form method="POST" action="/logout" class="p-1.5">
-											@CSRFField()
-											<button class="flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" role="menuitem">log out</button>
-										</form>
-									</div>
-								} else {
-									<a href="/login" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">log in</a>
-									<a href="/register" class="inline-flex min-h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">register</a>
-								}
-							</div>
-						</nav>
-					</header>
+					<div class="flex items-center justify-between px-4 pt-4 sm:px-6">
+						<a href="/" class="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-[15px] font-bold tracking-tight text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">fondasi</a>
+						@ThemeToggleButton()
+					</div>
 				}
 				<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
 					@FlashBanner(flash.FromCtx(ctx))

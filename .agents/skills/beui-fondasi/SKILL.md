@@ -83,9 +83,10 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   circular View Transition reveal from the click point
   (`startViewTransition` + `--beui-vt-x/y` + `beui-theme-reveal` keyframes
   in `input.css`), instant fallback for reduced motion / no VT / keyboard.
-- **Authed shell** (`layout.templ`: `Sidebar`, `SidebarNav`, `MobileDrawer`,
+- **Shell** (`layout.templ`: `Sidebar`, `SidebarNav`, `MobileDrawer`,
   `AuthedHeader`, `ThemeToggleButton`) — Dulak-style shell for logged-in
-  pages only; guests/auth pages keep the tokenized topnav. Desktop: fixed
+  pages; guests get bare chrome (brand + theme toggle row, no topnav, no
+  sidebar) on every page — home/auth/errors alike. Desktop: fixed
   sidebar expanded 264px / rail 76px (`.beui-sidebar-*` CSS in `input.css`
   keyed off `html.beui-sidebar-collapsed`, set pre-paint by `theme.js` from
   `localStorage fondasi-sidebar`, toggled by `app.js`
@@ -161,10 +162,10 @@ is considered (AGENTS "UI definition of done" already requires this):
   inset from viewport edges (`p-4`) and fit 360px wide; bottom sheets
   start anchored to the bottom edge.
 - Tables/lists never squeeze: wrap wide content in `overflow-x-auto`.
-- Authed pages get the drawer sheet on mobile (never the rail); the guest
-  topnav hides secondary links under 480px (`min-[480px]:inline-flex`) —
-  keep primary actions reachable, never the sole path to a feature hidden
-  on mobile.
+- Authed pages get the drawer sheet on mobile (never the rail); guests get
+  the bare brand+theme row (no nav to hide). Keep primary actions reachable
+  — never the sole path to a feature tucked behind a hover or a tap target
+  under 44px.
 
 ## 6. Verify before calling UI work done
 
