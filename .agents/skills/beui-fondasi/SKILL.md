@@ -87,8 +87,10 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   pages (todos/notes/profile) instead of hand-rolling headers.
 - `QuickCard` — whole-card link (icon chip via children, title + sliding
   arrow, muted description, `hover:border-strong`). Home patterns:
-  guest = centered hero (badge, 4xl/5xl title, `.beui-hero-glow` accent
-  wash, centered pill CTAs) + QuickCard feature grid; authed = Dulak
+  guest = wide container (`max-w-6xl`) + Orbit-style hero (announcement
+  pill, 7xl headline with inline brand mark, subcopy, big pill CTAs, plain
+  background — no glow) + static app-window mock + QuickCard feature grid;
+  authed = Dulak
   dashboard pattern (PageHeader greeting, stat row from real counts in
   the Home handler, QuickCard links). List pages (todos/notes): PageHeader
   (+ primary action), composer/search card, rows with icon chips and
@@ -119,8 +121,11 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   Never set the wordmark alone without the mark.
 - **Shell** (`layout.templ`: `Sidebar`, `SidebarNav`, `MobileDrawer`,
   `AuthedHeader`, `ThemeToggleButton`) — Dulak-style shell for logged-in
-  pages; guests get bare chrome (brand + theme toggle row, no topnav, no
-  sidebar) on every page — home/auth/errors alike. Desktop: fixed
+  pages. Guests get a transparent marketing header (32px brand, centered
+  nav, theme + log in + get started; wide `max-w-6xl` container on home)
+  and a **separate auth shell** on auth pages (no header at all — centered
+  card, corner theme toggle only). Never share one shell across guest
+  home/errors and auth. Desktop: fixed
   sidebar expanded 264px / rail 76px (`.beui-sidebar-*` CSS in `input.css`
   keyed off `html.beui-sidebar-collapsed`, set pre-paint by `theme.js` from
   `localStorage fondasi-sidebar`, toggled by `app.js`
@@ -235,8 +240,8 @@ DON'T (each of these has shipped as a bug before):
 - Invent menu/item metrics, paddings, radii, or shadows. If Dulak or be-ui
   has the equivalent (menu rows, toast rows, dialog, dashboard stat),
   copy its class map verbatim and note any deviation in a comment.
-- New palettes, hex colors, or gradients (sole exception: the hero glow
-  `.beui-hero-glow`, feathered with a mask). No `gray-*`/`dark:` shortcuts.
+- New palettes, hex colors, or gradients at all (the guest hero is a plain
+  background — no glow/wash effects). No `gray-*`/`dark:` shortcuts.
 - Centered text on content pages (hero and auth cards only), hover-only
   affordances, placeholder-only labels, fake data (counts must come from
   real queries), demo chrome presented as real (palette, fake notifications).
@@ -254,11 +259,16 @@ Page recipes (copy these structures; class maps in §2):
   composer/search card → `mt-3` list region (`#list`, HTMX swaps only this)
   of card rows → pill pagination.
 - **Dashboard/home authed**: greeting PageHeader → stat row (real counts)
-  → QuickCard grid. **Guest home**: centered hero (badge, title, glow,
-  pill CTAs) + QuickCard feature grid.
-- **Auth**: bare guest chrome from Layout; centered `max-w-sm` column,
-  `rounded-2xl` card, title + muted description, pill fields with
-  per-field errors, full-width primary pill; below-card switch link.
+  → QuickCard grid. **Guest home**: wide container + marketing header;
+  centered Orbit hero (announcement pill, 7xl headline with inline brand
+  mark, subcopy, big pill CTAs, plain background — no glow) + static app
+  mock window + QuickCard feature grid.
+- **Auth**: OWN shell, never the guest marketing header — Layout renders no
+  header (theme toggle in the top-right corner only), `<main>` is
+  `flex min-h-screen items-center justify-center p-6`, card is
+  `w-full max-w-[420px] rounded-3xl shadow-xl` with the brand centered in
+  its header, `text-2xl` semibold title + muted description, pill fields
+  with per-field errors, full-width primary pill; below-card switch link.
 - **Detail/edit form**: `max-w-xl` column, PageHeader, card containing the
   form, primary+secondary pill actions row.
 - **Settings/profile**: PageHeader → summary card → one card per form section.
@@ -280,4 +290,9 @@ screenshot every touched page in light **and** dark (theme toggle) and at
 360px, click/toggle every control (default/hover/focus/active/disabled/
 empty states), and run the core flows JS-disabled (register → verify →
 login → todos/notes CRUD → logout). A 422/200-fragment on failed
-validation is expected, not an error.
+validation is expected, not an error. After any CSS/template change,
+grep the BUILT `web/static/app.css` for every new utility class and
+measure the affected computed spacing/size in the browser — a class
+written in source is not proof it generated. The guard test
+`TestNoTailwindClassesInGoSources` fails the suite if a utility string
+reappears in hand-written Go sources.
