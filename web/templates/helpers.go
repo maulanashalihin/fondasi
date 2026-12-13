@@ -55,6 +55,17 @@ func activeAttr(active bool) string {
 	return "false"
 }
 
+// isAuthTitle marks the guest auth pages (login/register/forgot/reset/
+// verify), which use their own centered shell — never the guest marketing
+// header. Presentation classes live in layout.templ conditionals, not here.
+func isAuthTitle(title string) bool {
+	switch title {
+	case "login", "register", "forgot password", "reset password", "verify email", "resend verification":
+		return true
+	}
+	return false
+}
+
 func jsString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)

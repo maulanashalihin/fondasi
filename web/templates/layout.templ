@@ -35,19 +35,67 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 					@Sidebar(u, title)
 					@MobileDrawer(u, title)
 					@AuthedHeader(title)
-				} else {
-					<div class="flex items-center justify-between px-4 pt-4 sm:px-6">
-						@Brand("", "")
+				} else if isAuthTitle(title) {
+					<div class="absolute inset-x-0 top-0 flex justify-end p-4 sm:p-6">
 						@ThemeToggleButton()
 					</div>
+				} else {
+					<header class="relative z-40">
+						<div class="relative mx-auto flex min-h-20 w-full max-w-6xl items-center px-4 sm:px-6">
+							<a href="/" class="inline-flex min-h-[44px] items-center gap-2.5" aria-label="fondasi home">
+								<svg class="h-8 w-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#171717" stroke="var(--border-strong)" stroke-width="1"></rect><path d="M12.8 20V8h9.7" fill="none" stroke="#FAFAFA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12.8 13.6h7.4" fill="none" stroke="#FAFAFA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M8.6 25.2h14.8" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"></path></svg>
+								<span class="text-lg font-semibold tracking-tight text-foreground">fondasi</span>
+							</a>
+							<nav class="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex" aria-label="Primary">
+								<a href="/todos" class="text-base text-muted-foreground transition-colors hover:text-foreground">todos</a>
+								<a href="/notes" class="text-base text-muted-foreground transition-colors hover:text-foreground">notes</a>
+								<a href="#features" class="text-base text-muted-foreground transition-colors hover:text-foreground">features</a>
+							</nav>
+							<div class="ml-auto flex items-center gap-2 sm:gap-3">
+								@ThemeToggleButton()
+								<a href="/login" class="hidden min-h-[44px] items-center px-3 text-base font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex">log in</a>
+								<a href="/register" class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-5 text-base font-medium whitespace-nowrap text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 active:scale-[0.97]">get started</a>
+							</div>
+						</div>
+					</header>
 				}
-				<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-					{ children... }
-				</main>
+				if u == nil && isAuthTitle(title) {
+					<main id="main" class="flex min-h-screen items-center justify-center p-6">
+						{ children... }
+					</main>
+				} else if u == nil && title == "home" {
+					<main id="main" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+						{ children... }
+					</main>
+				} else {
+					<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+						{ children... }
+					</main>
+				}
+				if u == nil && title == "home" {
+					@Footer()
+				}
 				@ToastStack(flash.FromCtx(ctx))
 			</div>
 		</body>
 	</html>
+}
+
+// Footer closes the guest landing page (home only): brand, nav, and the
+// stack line in the wide marketing container. Normal flow after main —
+// the document ends here with no stretched void above it.
+templ Footer() {
+	<footer class="border-t border-border">
+		<div class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+			@Brand("", "")
+			<nav class="flex items-center gap-5" aria-label="Footer">
+				<a href="/todos" class="text-sm text-muted-foreground transition-colors hover:text-foreground">todos</a>
+				<a href="/notes" class="text-sm text-muted-foreground transition-colors hover:text-foreground">notes</a>
+				<a href="#features" class="text-sm text-muted-foreground transition-colors hover:text-foreground">features</a>
+			</nav>
+			<p class="text-sm text-muted-foreground">chi · SQLite · templ · argon2id</p>
+		</div>
+	</footer>
 }
 
 // ToastStack renders the toast viewport (fixed bottom-right). Server flash
