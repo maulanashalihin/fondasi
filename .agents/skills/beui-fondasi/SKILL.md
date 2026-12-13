@@ -210,6 +210,64 @@ is considered (AGENTS "UI definition of done" already requires this):
   — never the sole path to a feature tucked behind a hover or a tap target
   under 44px.
 
+## 5b. The vibe (non-negotiable) — copy patterns, never improvise
+
+Fondasi beUI = quiet, hairline, pill-shaped, token-colored, lowercase copy.
+Every page must look like it belongs to the same family as home/todos/
+notes/profile today — light airy surfaces, subtle borders, one primary
+action per block, generous but systematic spacing.
+
+DO:
+
+- Semantic tokens only (§1); hairline `border-border` surfaces; shadows
+  **only** on menus, toasts, and dialogs — plain cards stay flat.
+- Pill buttons/inputs, `rounded-2xl` cards, `rounded-xl`/full icon chips
+  (`bg-foreground/[0.06]`), stroke icons (size-4 in menus, size-5 in nav,
+  stroke 1.5–2, round caps).
+- PageHeader + composer/search card + card rows for list pages; stat row +
+  QuickCards for dashboards; centered hero only for the guest landing.
+- Fondasi copy voice: lowercase titles/labels, sentence-case descriptions,
+  no emojis (SVG icons only; geometric glyphs like × ✓ → may function as icons).
+- `min-h-[44px]` on primary actions/nav rows; 16px (`text-base`) inputs.
+
+DON'T (each of these has shipped as a bug before):
+
+- Invent menu/item metrics, paddings, radii, or shadows. If Dulak or be-ui
+  has the equivalent (menu rows, toast rows, dialog, dashboard stat),
+  copy its class map verbatim and note any deviation in a comment.
+- New palettes, hex colors, or gradients (sole exception: the hero glow
+  `.beui-hero-glow`, feathered with a mask). No `gray-*`/`dark:` shortcuts.
+- Centered text on content pages (hero and auth cards only), hover-only
+  affordances, placeholder-only labels, fake data (counts must come from
+  real queries), demo chrome presented as real (palette, fake notifications).
+- One-off component copies when a primitive in §2 exists — extend
+  `components.templ` instead of hand-rolling page-local variants.
+
+Before writing UI: find the Dulak/be-ui equivalent (Dulak page/component
+path or be-ui `components/motion/<slug>`), copy its metrics, then
+screenshot-compare against the nearest existing fondasi page of the same
+family (list/auth/dashboard) at desktop + 390px in light and dark.
+
+Page recipes (copy these structures; class maps in §2):
+
+- **List page** (todos/notes): PageHeader (+primary action right) →
+  composer/search card → `mt-3` list region (`#list`, HTMX swaps only this)
+  of card rows → pill pagination.
+- **Dashboard/home authed**: greeting PageHeader → stat row (real counts)
+  → QuickCard grid. **Guest home**: centered hero (badge, title, glow,
+  pill CTAs) + QuickCard feature grid.
+- **Auth**: bare guest chrome from Layout; centered `max-w-sm` column,
+  `rounded-2xl` card, title + muted description, pill fields with
+  per-field errors, full-width primary pill; below-card switch link.
+- **Detail/edit form**: `max-w-xl` column, PageHeader, card containing the
+  form, primary+secondary pill actions row.
+- **Settings/profile**: PageHeader → summary card → one card per form section.
+- **Admin/data**: PageHeader → stat cards → one `bg-card` table/list card
+  with `divide-border` rows, pill badges, success-dot verified state;
+  wide tables wrap in `overflow-x-auto`.
+- **Error**: centered stack (big `text-4xl` number, muted description,
+  primary pill action, `max-w-sm` column). See `errors.templ`.
+
 ## 6. Verify before calling UI work done
 
 ```bash
