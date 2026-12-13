@@ -30,68 +30,73 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 		<body class="min-h-screen bg-background font-sans text-foreground antialiased">
 			<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring">skip to content</a>
 			<div id="global-loading" class="htmx-indicator pointer-events-none fixed left-1/2 top-3 z-50 -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur" role="status"><span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-border border-t-foreground" aria-hidden="true"></span>loading…</div>
-			<header class="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-				<nav class="mx-auto flex max-w-3xl items-center gap-1 px-4 py-2 sm:gap-2 sm:px-6" aria-label="primary">
-					<a href="/" class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-[15px] font-bold tracking-tight transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">fondasi</a>
-					if u != nil {
-						if title == "todos" {
-							<a href="/todos" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
-						} else {
-							<a href="/todos" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
-						}
-						if title == "notes" {
-							<a href="/notes" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
-						} else {
-							<a href="/notes" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
-						}
-						if u.IsAdmin() {
-							if title == "admin" {
-								<a href="/admin" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
+			<div x-data="{ drawer: false }" x-effect="document.body.classList.toggle('overflow-hidden', drawer)" @keydown.escape.window="drawer = false" class={ shellContentClass(u) }>
+				if u != nil {
+					@Sidebar(u, title)
+					@MobileDrawer(u, title)
+					@AuthedHeader(title)
+				} else {
+					<header class="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+						<nav class="mx-auto flex max-w-3xl items-center gap-1 px-4 py-2 sm:gap-2 sm:px-6" aria-label="primary">
+							<a href="/" class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-[15px] font-bold tracking-tight transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">fondasi</a>
+							if u != nil {
+								if title == "todos" {
+									<a href="/todos" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
+								} else {
+									<a href="/todos" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">todos</a>
+								}
+								if title == "notes" {
+									<a href="/notes" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
+								} else {
+									<a href="/notes" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">notes</a>
+								}
+								if u.IsAdmin() {
+									if title == "admin" {
+										<a href="/admin" aria-current="page" class="relative inline-flex min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
+									} else {
+										<a href="/admin" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
+									}
+								}
 							} else {
-								<a href="/admin" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">admin</a>
+								if title == "todos" {
+									<a href="/todos" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
+								} else {
+									<a href="/todos" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
+								}
+								if title == "notes" {
+									<a href="/notes" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
+								} else {
+									<a href="/notes" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
+								}
 							}
-						}
-					} else {
-						if title == "todos" {
-							<a href="/todos" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
-						} else {
-							<a href="/todos" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">todos</a>
-						}
-						if title == "notes" {
-							<a href="/notes" aria-current="page" class="relative hidden min-h-[44px] shrink-0 items-center px-2.5 text-sm font-semibold whitespace-nowrap text-foreground after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
-						} else {
-							<a href="/notes" class="relative hidden min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground min-[480px]:inline-flex">notes</a>
-						}
-					}
-					<button id="theme-toggle" class="ml-auto inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-95" title="toggle dark mode" aria-label="toggle dark mode">
-						<svg class="h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 12 21.75a9.753 9.753 0 0 0 9.752-6.748Z"/></svg>
-						<svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/></svg>
-					</button>
-					<div class="relative flex shrink-0 items-center gap-2" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-						if u != nil {
-							<button @click="open = !open" class="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" aria-haspopup="menu" :aria-expanded="open.toString()">
-								<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-1 ring-inset ring-foreground/10" aria-hidden="true">{ u.Initial() }</span>
-								<span class="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block sm:max-w-xs">{ u.Display() }</span>
-								<svg class="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" :class="open ? 'rotate-180' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
-							</button>
-							<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" x-cloak class="absolute right-0 top-full z-20 mt-1.5 w-60 origin-top-right overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="menu">
-								<div class="border-b border-border px-4 py-3"><p class="truncate text-sm font-semibold text-foreground">{ u.Display() }</p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
-								<form method="POST" action="/logout" class="p-1.5">
-									@CSRFField()
-									<button class="flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" role="menuitem">log out</button>
-								</form>
+							@ThemeToggleButton()
+							<div class="relative flex shrink-0 items-center gap-2" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+								if u != nil {
+									<button @click="open = !open" class="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-2 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" aria-haspopup="menu" :aria-expanded="open.toString()">
+										<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-1 ring-inset ring-foreground/10" aria-hidden="true">{ u.Initial() }</span>
+										<span class="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block sm:max-w-xs">{ u.Display() }</span>
+										<svg class="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" :class="open ? 'rotate-180' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+									</button>
+									<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" x-cloak class="absolute right-0 top-full z-20 mt-1.5 w-60 origin-top-right overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="menu">
+										<div class="border-b border-border px-4 py-3"><p class="truncate text-sm font-semibold text-foreground">{ u.Display() }</p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
+										<form method="POST" action="/logout" class="p-1.5">
+											@CSRFField()
+											<button class="flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground" role="menuitem">log out</button>
+										</form>
+									</div>
+								} else {
+									<a href="/login" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">log in</a>
+									<a href="/register" class="inline-flex min-h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">register</a>
+								}
 							</div>
-						} else {
-							<a href="/login" class="relative inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:rounded-full after:bg-border-strong after:opacity-0 after:transition-opacity hover:text-foreground hover:after:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">log in</a>
-							<a href="/register" class="inline-flex min-h-10 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">register</a>
-						}
-					</div>
-				</nav>
-			</header>
-			<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-				@FlashBanner(flash.FromCtx(ctx))
-				{ children... }
-			</main>
+						</nav>
+					</header>
+				}
+				<main id="main" class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+					@FlashBanner(flash.FromCtx(ctx))
+					{ children... }
+				</main>
+			</div>
 		</body>
 	</html>
 }
@@ -101,7 +106,7 @@ templ FlashBanner(f *flash.Flash) {
 		<div x-data="{ show: true }" x-show="show" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-2" x-init="setTimeout(() => show = false, 6000)" class="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0">
 			if f.Kind == "success" {
 				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="status">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-success" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-success" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-medium leading-5">Done</p>
 						<p class="mt-0.5 text-xs leading-4 text-muted-foreground">{ f.Msg }</p>
@@ -110,7 +115,7 @@ templ FlashBanner(f *flash.Flash) {
 				</div>
 			} else if f.Kind == "error" {
 				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="alert">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-destructive" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
+					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-destructive" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></span>
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-medium leading-5">Something went wrong</p>
 						<p class="mt-0.5 text-xs leading-4 text-muted-foreground">{ f.Msg }</p>
@@ -119,7 +124,7 @@ templ FlashBanner(f *flash.Flash) {
 				</div>
 			} else {
 				<div class="beui-toast-in relative flex items-start gap-3 overflow-hidden rounded-2xl bg-card p-3 text-card-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="status">
-					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
+					<span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-primary" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span>
 					<p class="min-w-0 flex-1 text-sm font-medium leading-5">{ f.Msg }</p>
 					<button @click="show = false" class="grid min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full text-lg leading-none text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="dismiss">×</button>
 				</div>
@@ -153,4 +158,163 @@ templ Home(u *auth.User) {
 			<div class="rounded-2xl border border-border bg-card p-4"><p class="text-sm font-semibold text-foreground">auth</p><p class="mt-1 text-sm leading-relaxed text-muted-foreground">Sessions, email verification, reset, and rate limits.</p><a href="/login" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground">sign in →</a></div>
 		</section>
 	}
+}
+
+// ThemeToggleButton is the circular theme toggle used by both headers
+// (behaviour in theme.js/app.js; the sun/moon swap via the dark: variant is
+// the one sanctioned dark: use — see .agents/skills/beui-fondasi).
+templ ThemeToggleButton() {
+	<button id="theme-toggle" class="ml-auto inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-95" title="toggle dark mode" aria-label="toggle dark mode">
+		<svg class="h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 12 21.75a9.753 9.753 0 0 0 9.752-6.748Z"></path></svg>
+		<svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591-1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"></path></svg>
+	</button>
+}
+
+// AuthedHeader is the shell header for logged-in pages (Dulak parity):
+// mobile menu trigger + brand below lg, desktop sidebar-collapse toggle +
+// active-section label at lg+, theme toggle right. No command palette or
+// notifications bell (no command data / notifications backend here).
+templ AuthedHeader(title string) {
+	<header class="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+		<div class="flex min-h-[57px] items-center gap-2 px-4 sm:px-6">
+			<button type="button" @click="drawer = true; $nextTick(() => $refs.drawerClose?.focus())" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground lg:hidden" aria-label="Open menu">
+				<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+			</button>
+			<a href="/" class="text-[15px] font-bold tracking-tight text-foreground lg:hidden">fondasi</a>
+			<button type="button" id="sidebar-collapse-toggle" class="hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground lg:inline-flex" aria-label="Toggle sidebar" title="Toggle sidebar">
+				<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9.5 4v16"></path></svg>
+			</button>
+			<span class="hidden h-5 w-px bg-border lg:block" aria-hidden="true"></span>
+			<span class="hidden text-sm font-medium capitalize text-foreground lg:block">{ title }</span>
+			@ThemeToggleButton()
+		</div>
+	</header>
+}
+
+// SidebarNav is the primary nav shared by the desktop sidebar and the
+// mobile drawer. The active row is a static foreground tint (upstream Dulak
+// glides a shared-layout pill; there is no layout animation here).
+// aria-label + title keep the accessible name/tooltip when the collapsed
+// rail hides the text labels (display:none leaves the a11y tree).
+templ SidebarNav(u *auth.User, title string) {
+	<nav class="flex flex-col gap-1" aria-label="Primary">
+		if title == "home" {
+			<a href="/" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Home" title="Home">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"></path></svg>
+				<span class="beui-sidebar-label">home</span>
+			</a>
+		} else {
+			<a href="/" class="beui-sidebar-link" data-active={ activeAttr(false) } aria-label="Home" title="Home">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"></path></svg>
+				<span class="beui-sidebar-label">home</span>
+			</a>
+		}
+		if title == "todos" {
+			<a href="/todos" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Todos" title="Todos">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8.5 12.5 2.5 2.5 5-5.5"></path></svg>
+				<span class="beui-sidebar-label">todos</span>
+			</a>
+		} else {
+			<a href="/todos" class="beui-sidebar-link" data-active={ activeAttr(false) } aria-label="Todos" title="Todos">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8.5 12.5 2.5 2.5 5-5.5"></path></svg>
+				<span class="beui-sidebar-label">todos</span>
+			</a>
+		}
+		if title == "notes" {
+			<a href="/notes" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Notes" title="Notes">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg>
+				<span class="beui-sidebar-label">notes</span>
+			</a>
+		} else {
+			<a href="/notes" class="beui-sidebar-link" data-active={ activeAttr(false) } aria-label="Notes" title="Notes">
+				<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg>
+				<span class="beui-sidebar-label">notes</span>
+			</a>
+		}
+		if u.IsAdmin() {
+			if title == "admin" {
+				<a href="/admin" aria-current="page" class="beui-sidebar-link" data-active={ activeAttr(true) } aria-label="Admin" title="Admin">
+					<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"></path><path d="m9 12 2 2 4-4.5"></path></svg>
+					<span class="beui-sidebar-label">admin</span>
+				</a>
+			} else {
+				<a href="/admin" class="beui-sidebar-link" data-active={ activeAttr(false) } aria-label="Admin" title="Admin">
+					<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"></path><path d="m9 12 2 2 4-4.5"></path></svg>
+					<span class="beui-sidebar-label">admin</span>
+				</a>
+			}
+		}
+	</nav>
+}
+
+// Sidebar is the fixed desktop rail (hidden below lg). Widths and the
+// collapsed state live in input.css (.beui-sidebar-* rules keyed off
+// html.beui-sidebar-collapsed, set pre-paint by theme.js): expanded 264px
+// shows labels, collapsed 76px hides them and centers the icons. The user
+// menu is the footer dropdown opening upward.
+templ Sidebar(u *auth.User, title string) {
+	<aside class="beui-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background lg:flex" aria-label="Sidebar">
+		<div class="px-3 pt-4 pb-2">
+			<a href="/" class="beui-sidebar-link" aria-label="fondasi home">
+				<span class="beui-sidebar-mark h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">f</span>
+				<span class="beui-sidebar-label truncate text-[15px] font-bold tracking-tight text-foreground">fondasi</span>
+			</a>
+		</div>
+		<p class="beui-sidebar-label px-6 pt-3 pb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">Menu</p>
+		<div class="px-3">
+			@SidebarNav(u, title)
+		</div>
+		<div class="mt-auto px-3 pb-3">
+			<div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+				<button @click="open = !open" class="beui-sidebar-link w-full text-left" aria-haspopup="menu" :aria-expanded="open.toString()" aria-label={ "Account: " + u.Display() }>
+					<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground" aria-hidden="true">{ u.Initial() }</span>
+					<span class="beui-sidebar-label min-w-0 flex-1">
+						<span class="block truncate text-sm font-medium text-foreground">{ u.Display() }</span>
+						<span class="block truncate text-xs text-muted-foreground">{ u.Email }</span>
+					</span>
+					<svg class="beui-sidebar-label h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" :class="open ? 'rotate-180' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+				</button>
+				<div x-show="open" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 translate-y-0 scale-100" x-transition:leave-end="opacity-0 translate-y-1 scale-95" x-cloak class="absolute bottom-full left-0 z-20 mb-2 w-60 origin-bottom-left overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.16)] ring-1 ring-border" role="menu">
+					<div class="border-b border-border px-4 py-3"><p class="truncate text-sm font-semibold text-foreground">{ u.Display() }</p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
+					<form method="POST" action="/logout" class="p-1.5">
+						@CSRFField()
+						<button class="flex min-h-[44px] w-full items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground" role="menuitem">log out</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</aside>
+}
+
+// MobileDrawer is the sheet version of the sidebar for small screens (never
+// the collapsed rail on mobile). Open state is the Layout root Alpine
+// `drawer`; body scroll is locked by the root x-effect while open.
+templ MobileDrawer(u *auth.User, title string) {
+	<div x-show="drawer" x-cloak class="fixed inset-0 z-50 lg:hidden">
+		<div class="absolute inset-0 bg-black/50" @click="drawer = false" aria-hidden="true" x-show="drawer" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"></div>
+		<aside class="absolute inset-y-0 left-0 flex w-[264px] flex-col border-r border-border bg-background shadow-xl" role="dialog" aria-modal="true" aria-label="Menu" x-show="drawer" x-transition:enter="transition duration-300 ease-drawer" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition duration-200 ease-drawer" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
+			<div class="flex items-center justify-between px-4 pt-4 pb-2">
+				<a href="/" class="text-[15px] font-bold tracking-tight text-foreground">fondasi</a>
+				<button type="button" x-ref="drawerClose" @click="drawer = false" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="Close menu">
+					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+				</button>
+			</div>
+			<div class="px-3">
+				@SidebarNav(u, title)
+			</div>
+			<div class="mt-auto border-t border-border p-3">
+				<div class="flex items-center gap-3 rounded-xl px-3 py-2">
+					<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground" aria-hidden="true">{ u.Initial() }</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-sm font-medium text-foreground">{ u.Display() }</span>
+						<span class="block truncate text-xs text-muted-foreground">{ u.Email }</span>
+					</span>
+				</div>
+				<form method="POST" action="/logout" class="px-1 pb-1">
+					@CSRFField()
+					<button class="flex min-h-[44px] w-full items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground">log out</button>
+				</form>
+			</div>
+		</aside>
+	</div>
 }

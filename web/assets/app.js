@@ -41,3 +41,30 @@ window.__fondasiTrap = function (container, e) {
     bind();
   }
 })();
+
+// Desktop sidebar collapse (authed shell): toggles the pre-paint class
+// theme.js applies from localStorage (fondasi-sidebar). Mobile uses the
+// Alpine drawer instead; this button is hidden below lg.
+(function () {
+  function bind() {
+    var b = document.getElementById("sidebar-collapse-toggle");
+    if (!b || b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", function () {
+      var collapsed = document.documentElement.classList.toggle(
+        "beui-sidebar-collapsed",
+      );
+      try {
+        localStorage.setItem(
+          "fondasi-sidebar",
+          collapsed ? "collapsed" : "expanded",
+        );
+      } catch (e) {}
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind);
+  } else {
+    bind();
+  }
+})();

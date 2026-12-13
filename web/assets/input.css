@@ -199,3 +199,78 @@ form.htmx-request .htmx-indicator {
 		animation: none;
 	}
 }
+
+/* Authed shell: Dulak-style collapsible sidebar (desktop) + content indent.
+   Plain CSS keyed off html.beui-sidebar-collapsed (pre-paint class set by
+   theme.js from localStorage, toggled by app.js) — Tailwind scans only
+   templates, so collapsed-state rules must not live in Go/JS strings.
+   Widths: expanded 264px (Dulak parity), rail 76px. Mobile uses the drawer
+   in layout.templ instead; the class only applies at lg+. */
+.beui-sidebar {
+	width: 264px;
+	transition: width 300ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+.beui-sidebar-link {
+	display: flex;
+	min-height: 44px;
+	align-items: center;
+	gap: 12px;
+	border-radius: 12px;
+	padding: 0 12px;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--muted-foreground);
+	transition:
+		background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+		color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.beui-sidebar-link:hover {
+	background: color-mix(in oklch, var(--foreground) 4%, transparent);
+	color: var(--foreground);
+}
+.beui-sidebar-link[data-active="true"] {
+	background: color-mix(in oklch, var(--foreground) 6%, transparent);
+	color: var(--foreground);
+	font-weight: 600;
+}
+.beui-sidebar-link:focus-visible {
+	outline: 2px solid var(--foreground);
+	outline-offset: 2px;
+}
+
+.beui-sidebar-label {
+	transition: opacity 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.beui-sidebar-mark {
+	display: none;
+}
+
+@media (min-width: 1024px) {
+	.beui-sidebar-content {
+		padding-left: 264px;
+		transition: padding-left 300ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+	}
+	html.beui-sidebar-collapsed .beui-sidebar {
+		width: 76px;
+	}
+	html.beui-sidebar-collapsed .beui-sidebar-content {
+		padding-left: 76px;
+	}
+	html.beui-sidebar-collapsed .beui-sidebar-label {
+		display: none;
+	}
+	html.beui-sidebar-collapsed .beui-sidebar-mark {
+		display: grid;
+	}
+	html.beui-sidebar-collapsed .beui-sidebar-link {
+		justify-content: center;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.beui-sidebar,
+	.beui-sidebar-content {
+		transition: none;
+	}
+}

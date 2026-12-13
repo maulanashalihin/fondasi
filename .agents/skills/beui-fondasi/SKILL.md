@@ -83,6 +83,23 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   circular View Transition reveal from the click point
   (`startViewTransition` + `--beui-vt-x/y` + `beui-theme-reveal` keyframes
   in `input.css`), instant fallback for reduced motion / no VT / keyboard.
+- **Authed shell** (`layout.templ`: `Sidebar`, `SidebarNav`, `MobileDrawer`,
+  `AuthedHeader`, `ThemeToggleButton`) — Dulak-style shell for logged-in
+  pages only; guests/auth pages keep the tokenized topnav. Desktop: fixed
+  sidebar expanded 264px / rail 76px (`.beui-sidebar-*` CSS in `input.css`
+  keyed off `html.beui-sidebar-collapsed`, set pre-paint by `theme.js` from
+  `localStorage fondasi-sidebar`, toggled by `app.js`
+  `#sidebar-collapse-toggle`), labels hide + icons center when collapsed
+  (`aria-label`/`title` keep the name). Header: collapse toggle + active
+  section label + theme toggle. Footer: user dropdown opening upward
+  (name/email + logout form). Mobile: drawer sheet (264px,
+  `ease-drawer` slide, backdrop, Esc/backdrop close, body scroll-lock,
+  focus moves to the close button) — never the rail. Content stays
+  `max-w-3xl` centered in the remaining column. Deviations from Dulak by
+  decision: no ⌘K command palette and no notifications bell (this starter
+  has three destinations and no notifications backend — don't add demo
+  chrome), active pill is a static tint (no shared-layout glide).
+  Server-rendered expanded by default, so no-JS still navigates.
 
 New page chrome goes through `Layout(title, desc, user, extraHead)` and the
 primitives above. Tables sit in a `bg-card` wrapper with `divide-border`
@@ -144,9 +161,10 @@ is considered (AGENTS "UI definition of done" already requires this):
   inset from viewport edges (`p-4`) and fit 360px wide; bottom sheets
   start anchored to the bottom edge.
 - Tables/lists never squeeze: wrap wide content in `overflow-x-auto`.
-- The top nav collapses by hiding secondary links under 480px
-  (`min-[480px]:inline-flex`) — keep primary actions reachable, never the
-  sole path to a feature hidden on mobile.
+- Authed pages get the drawer sheet on mobile (never the rail); the guest
+  topnav hides secondary links under 480px (`min-[480px]:inline-flex`) —
+  keep primary actions reachable, never the sole path to a feature hidden
+  on mobile.
 
 ## 6. Verify before calling UI work done
 

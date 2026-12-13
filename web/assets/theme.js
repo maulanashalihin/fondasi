@@ -16,6 +16,13 @@
   } else {
     document.documentElement.classList.remove("dark");
   }
+  // Sidebar collapsed state (authed shell only): pre-paint like the theme so
+  // a collapsed rail never flashes expanded. Toggled by app.js.
+  try {
+    if (localStorage.getItem("fondasi-sidebar") === "collapsed") {
+      document.documentElement.classList.add("beui-sidebar-collapsed");
+    }
+  } catch (e) {}
   try {
     document.documentElement.style.colorScheme = mode;
   } catch (e) {}
