@@ -52,7 +52,8 @@ templ Button(label string) {
 // EmptyState for empty lists.
 templ EmptyState(text string) {
 	<div class="rounded-2xl border border-dashed border-border bg-card/60 px-4 py-10 text-center">
-		<p class="text-sm text-muted-foreground">{ text }</p>
+		<span class="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-foreground/[0.06] text-muted-foreground" aria-hidden="true"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"></path></svg></span>
+		<p class="mt-3 text-sm text-muted-foreground">{ text }</p>
 	</div>
 }
 
@@ -84,4 +85,19 @@ templ PageHeader(title, desc string) {
 		</div>
 		{ children... }
 	</div>
+}
+
+// QuickCard is a whole-card link with an icon chip (children = the icon
+// svg), title + sliding arrow, and muted description. Used for home
+// feature/quick-link cards. Hover lifts the border to border-strong.
+templ QuickCard(href, title, desc string) {
+	<a href={ href } class="group block rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:border-strong focus-visible:outline-2 focus-visible:outline-foreground">
+		<span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-foreground/[0.06] text-foreground">{ children... }
+</span>
+		<p class="mt-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+			{ title }
+			<svg class="h-4 w-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+		</p>
+		<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{ desc }</p>
+	</a>
 }

@@ -94,7 +94,13 @@ func (a *App) sendMail(ctx context.Context, to, subject, html, text string) {
 }
 
 func (a *App) Home(w http.ResponseWriter, r *http.Request) {
-	templates.Home(middleware.UserFrom(r)).Render(r.Context(), w)
+	u := middleware.UserFrom(r)
+	var todoCount, noteCount int64
+	if u != nil {
+		todoCount, _ = a.Q.CountTodos(r.Context(), u.ID)
+		noteCount, _ = a.Q.CountNotes(r.Context(), u.ID)
+	}
+	templates.Home(u, todoCount, noteCount).Render(r.Context(), w)
 }
 
 func (a *App) Health(w http.ResponseWriter, r *http.Request) {

@@ -85,6 +85,14 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
 - `PageHeader` — shared page title block (2xl/3xl bold title + muted
   description left, optional actions right via children). Use on content
   pages (todos/notes/profile) instead of hand-rolling headers.
+- `QuickCard` — whole-card link (icon chip via children, title + sliding
+  arrow, muted description, `hover:border-strong`). Home patterns:
+  guest = centered hero (badge, 4xl/5xl title, `.beui-hero-glow` accent
+  wash, centered pill CTAs) + QuickCard feature grid; authed = Dulak
+  dashboard pattern (PageHeader greeting, stat row from real counts in
+  the Home handler, QuickCard links). List pages (todos/notes): PageHeader
+  (+ primary action), composer/search card, rows with icon chips and
+  `hover:border-strong`; done todos get the success-tinted toggle.
 - Profile page (`web/templates/profile.templ`, handlers
   `internal/handler/profile.go`): account summary card (initials avatar,
   verified + role badges), display-name form (blank falls back to email),

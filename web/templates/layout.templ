@@ -81,33 +81,6 @@ templ ToastStack(f *flash.Flash) {
 	</div>
 }
 
-templ Home(u *auth.User) {
-	@Layout("home", "Go starter: chi, SQLite, templ, HTMX.", u, nil) {
-		<section class="mt-2 sm:mt-4">
-			<p class="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>chi · SQLite · templ · argon2id</p>
-			<h1 class="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">fondasi starter</h1>
-			<p class="mt-2 max-w-xl text-[15px] leading-relaxed text-muted-foreground">A minimal, fast starting point for server-rendered Go apps. Auth, todos, and notes included — no client build step.</p>
-			if u != nil {
-				<div class="mt-5 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
-					<span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">{ u.Initial() }</span>
-					<div class="min-w-0 flex-1"><p class="truncate text-sm text-muted-foreground">Logged in as <span class="font-semibold text-foreground">{ u.Display() }</span></p><p class="truncate text-xs text-muted-foreground">{ u.Email }</p></div>
-					<a href="/todos" class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">open todos</a>
-				</div>
-			} else {
-				<div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-					<a href="/register" class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">get started</a>
-					<a href="/login" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-muted">log in</a>
-				</div>
-			}
-		</section>
-		<section aria-label="features" class="mt-6 grid gap-2 sm:grid-cols-3">
-			<div class="rounded-2xl border border-border bg-card p-4"><p class="text-sm font-semibold text-foreground">todos</p><p class="mt-1 text-sm leading-relaxed text-muted-foreground">HTMX-powered list with toggle, delete, and pagination.</p><a href="/todos" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground">open →</a></div>
-			<div class="rounded-2xl border border-border bg-card p-4"><p class="text-sm font-semibold text-foreground">notes</p><p class="mt-1 text-sm leading-relaxed text-muted-foreground">Live search with FTS5, inline create, and edit pages.</p><a href="/notes" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground">open →</a></div>
-			<div class="rounded-2xl border border-border bg-card p-4"><p class="text-sm font-semibold text-foreground">auth</p><p class="mt-1 text-sm leading-relaxed text-muted-foreground">Sessions, email verification, reset, and rate limits.</p><a href="/login" class="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:rounded focus-visible:outline-2 focus-visible:outline-foreground">sign in →</a></div>
-		</section>
-	}
-}
-
 // BrandMark is the app logo: a stroke-drawn "F on a foundation slab" glyph
 // on a rounded tile — the same stroke language as Dulak's Brand
 // (continuous stroke, round caps/joins). Unlike Dulak's, the tile does NOT
@@ -323,4 +296,60 @@ templ MobileDrawer(u *auth.User, title string) {
 			</div>
 		</aside>
 	</div>
+}
+
+templ Home(u *auth.User, todoCount, noteCount int64) {
+	@Layout("home", "Go starter: chi, SQLite, templ, HTMX.", u, nil) {
+		if u != nil {
+			<section class="mt-2 sm:mt-4">
+				@PageHeader("welcome back", "you are signed in as "+u.Email+" — pick up where you left off.")
+				<section class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="overview">
+					<div class="rounded-2xl border border-border bg-card p-4 text-card-foreground">
+						<span class="block text-xl font-bold tabular-nums text-foreground">{ itoa(todoCount) }</span>
+						<span class="mt-0.5 block text-sm text-muted-foreground">todos</span>
+					</div>
+					<div class="rounded-2xl border border-border bg-card p-4 text-card-foreground">
+						<span class="block text-xl font-bold tabular-nums text-foreground">{ itoa(noteCount) }</span>
+						<span class="mt-0.5 block text-sm text-muted-foreground">notes</span>
+					</div>
+					<div class="rounded-2xl border border-border bg-card p-4 text-card-foreground">
+						<span class="block text-xl font-bold capitalize text-foreground">{ u.Role }</span>
+						<span class="mt-0.5 block text-sm text-muted-foreground">role</span>
+					</div>
+				</section>
+				<div class="mt-3 grid gap-3 sm:grid-cols-3">
+					@QuickCard("/todos", "todos", "capture, check off, repeat.") {
+						<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8.5 12.5 2.5 2.5 5-5.5"></path></svg>
+					}
+					@QuickCard("/notes", "notes", "search instantly, capture quickly.") {
+						<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg>
+					}
+					@QuickCard("/profile", "profile", "name, password, and account info.") {
+						<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path><path d="M5.8 19.5c1.3-2 3.6-3.1 6.2-3.1s4.9 1.1 6.2 3.1"></path></svg>
+					}
+				</div>
+			</section>
+		} else {
+			<section class="beui-hero-glow -mx-4 px-4 pt-10 text-center sm:-mx-6 sm:px-6 sm:pt-16">
+				<p class="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground"><span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>chi · SQLite · templ · argon2id</p>
+				<h1 class="mt-5 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">fondasi starter</h1>
+				<p class="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">A minimal, fast starting point for server-rendered Go apps. Auth, todos, and notes included — no client build step.</p>
+				<div class="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
+					<a href="/register" class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition duration-150 ease-out hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-[0.97]">get started</a>
+					<a href="/login" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:bg-muted">log in</a>
+				</div>
+			</section>
+			<section aria-label="features" class="mt-12 grid gap-3 sm:grid-cols-3">
+				@QuickCard("/todos", "todos", "HTMX-powered list with toggle, delete, and pagination.") {
+					<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8.5 12.5 2.5 2.5 5-5.5"></path></svg>
+				}
+				@QuickCard("/notes", "notes", "Live search with FTS5, inline create, and edit pages.") {
+					<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg>
+				}
+				@QuickCard("/login", "auth", "Sessions, email verification, reset, and rate limits.") {
+					<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6Z"></path><path d="m9 12 2 2 4-4.5"></path></svg>
+				}
+			</section>
+		}
+	}
 }
