@@ -37,7 +37,7 @@ templ Layout(title, desc string, u *auth.User, extraHead templ.Component) {
 					@AuthedHeader(title)
 				} else {
 					<div class="flex items-center justify-between px-4 pt-4 sm:px-6">
-						<a href="/" class="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-[15px] font-bold tracking-tight text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">fondasi</a>
+						@Brand("", "")
 						@ThemeToggleButton()
 					</div>
 				}
@@ -109,6 +109,34 @@ templ Home(u *auth.User) {
 	}
 }
 
+// BrandMark is the app logo: a stroke-drawn "F on a foundation slab" glyph
+// on a rounded tile — the same stroke language as Dulak's Brand
+// (continuous stroke, round caps/joins). Unlike Dulak's, the tile does NOT
+// invert with the theme: it stays fixed dark (#171717) with a light glyph
+// in both modes (a white tile on the dark background reads flat), defined
+// by a hairline border-strong ring. web/assets/favicon.svg is the same
+// geometry at 64px; keep the two in sync. Rendered at 28px (h-7/w-7),
+// Dulak's brand proportion against the 15px bold wordmark.
+templ BrandMark() {
+	<svg class="h-7 w-7 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
+		<rect width="32" height="32" rx="8" fill="#171717" stroke="var(--border-strong)" stroke-width="1"></rect>
+		<path d="M12.8 20V8h9.7" fill="none" stroke="#FAFAFA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path>
+		<path d="M12.8 13.6h7.4" fill="none" stroke="#FAFAFA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path>
+		<path d="M8.6 25.2h14.8" fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"></path>
+	</svg>
+}
+
+// Brand is the mark + wordmark lockup (28px mark, gap-2, 15px bold
+// tracking-tight wordmark). linkClass carries visibility hooks
+// (e.g. lg:hidden on the mobile header); wordmarkClass carries the
+// rail-collapsed hide rule (beui-sidebar-label) when used there.
+templ Brand(linkClass, wordmarkClass string) {
+	<a href="/" class={ "inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2.5 text-[15px] font-bold tracking-tight text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground " + linkClass } aria-label="fondasi home">
+		@BrandMark()
+		<span class={ wordmarkClass }>fondasi</span>
+	</a>
+}
+
 // ThemeToggleButton is the circular theme toggle used by both headers
 // (behaviour in theme.js/app.js; the sun/moon swap via the dark: variant is
 // the one sanctioned dark: use — see .agents/skills/beui-fondasi).
@@ -129,7 +157,7 @@ templ AuthedHeader(title string) {
 			<button type="button" @click="drawer = true; $nextTick(() => $refs.drawerClose?.focus())" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground lg:hidden" aria-label="Open menu">
 				<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
 			</button>
-			<a href="/" class="text-[15px] font-bold tracking-tight text-foreground lg:hidden">fondasi</a>
+			@Brand("lg:hidden", "")
 			<button type="button" id="sidebar-collapse-toggle" class="hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground lg:inline-flex" aria-label="Toggle sidebar" title="Toggle sidebar">
 				<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9.5 4v16"></path></svg>
 			</button>
@@ -205,7 +233,7 @@ templ Sidebar(u *auth.User, title string) {
 	<aside class="beui-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-background lg:flex" aria-label="Sidebar">
 		<div class="px-3 pt-4 pb-2">
 			<a href="/" class="beui-sidebar-link" aria-label="fondasi home">
-				<span class="beui-sidebar-mark h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden="true">f</span>
+				@BrandMark()
 				<span class="beui-sidebar-label truncate text-[15px] font-bold tracking-tight text-foreground">fondasi</span>
 			</a>
 		</div>
@@ -243,7 +271,7 @@ templ MobileDrawer(u *auth.User, title string) {
 		<div class="absolute inset-0 bg-black/50" @click="drawer = false" aria-hidden="true" x-show="drawer" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"></div>
 		<aside class="absolute inset-y-0 left-0 flex w-[264px] flex-col border-r border-border bg-background shadow-xl" role="dialog" aria-modal="true" aria-label="Menu" x-show="drawer" x-transition:enter="transition duration-300 ease-drawer" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition duration-200 ease-drawer" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
 			<div class="flex items-center justify-between px-4 pt-4 pb-2">
-				<a href="/" class="text-[15px] font-bold tracking-tight text-foreground">fondasi</a>
+				@Brand("", "")
 				<button type="button" x-ref="drawerClose" @click="drawer = false" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground" aria-label="Close menu">
 					<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
 				</button>

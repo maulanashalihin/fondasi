@@ -83,6 +83,16 @@ beUI ones (pill shapes, `rounded-2xl` cards, token colors):
   circular View Transition reveal from the click point
   (`startViewTransition` + `--beui-vt-x/y` + `beui-theme-reveal` keyframes
   in `input.css`), instant fallback for reduced motion / no VT / keyboard.
+- `Brand` / `BrandMark` (`layout.templ`) — the app logo lockup, following
+  Dulak's `Brand` proportions (28px mark, `gap-2`, 15px bold wordmark):
+  a stroke-drawn F-on-a-slab glyph on a rounded tile. The tile stays fixed
+  dark (#171717) with a light glyph in BOTH modes (never invert to a white
+  tile in dark mode — it reads flat), edged by a hairline `border-strong`
+  ring; the slab uses `--accent`. `web/assets/favicon.svg` is the same
+  geometry at 64px — keep the two in sync. Used in the guest bare row, the
+  mobile header/drawer, and the sidebar (there the wordmark carries
+  `beui-sidebar-label` and hides in the rail; the mark always shows).
+  Never set the wordmark alone without the mark.
 - **Shell** (`layout.templ`: `Sidebar`, `SidebarNav`, `MobileDrawer`,
   `AuthedHeader`, `ThemeToggleButton`) — Dulak-style shell for logged-in
   pages; guests get bare chrome (brand + theme toggle row, no topnav, no

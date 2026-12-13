@@ -242,9 +242,6 @@ form.htmx-request .htmx-indicator {
 .beui-sidebar-label {
 	transition: opacity 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
-.beui-sidebar-mark {
-	display: none;
-}
 
 @media (min-width: 1024px) {
 	.beui-sidebar-content {
@@ -259,9 +256,6 @@ form.htmx-request .htmx-indicator {
 	}
 	html.beui-sidebar-collapsed .beui-sidebar-label {
 		display: none;
-	}
-	html.beui-sidebar-collapsed .beui-sidebar-mark {
-		display: grid;
 	}
 	html.beui-sidebar-collapsed .beui-sidebar-link {
 		justify-content: center;
