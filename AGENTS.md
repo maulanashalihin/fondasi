@@ -14,7 +14,7 @@ Guidelines for AI coding agents working on this repository.
 ```
 cmd/server/main.go        # entry: chi, middleware order, routes + jobs.Start worker
 internal/config/          # env config + Problems()/FormatProblems() table on boot fail
-internal/db/              # open (read pool, auto-sized) + OpenWriter (single writer) + migrate + Logged slow-query wrapper; gen/ = sqlc output (never edit by hand)
+internal/db/              # open (read pool, auto-sized) + OpenWriter (single writer) + migrate + Logged slow-query wrapper + Prepared statement cache + GroupWriter (batched INSERTs); gen/ = sqlc output (never edit by hand)
 internal/auth/            # argon2id hash/verify, sessions + reset tokens, csrf ctx, User{Role,IsAdmin}
 internal/flash/           # read-once flash cookie across redirects
 internal/mail/            # drivers: log | smtp | resend | cloudflare
@@ -28,7 +28,7 @@ queries/                  # sqlc queries (FTS uses raw SQL: sqlc can't parse MAT
 schema.sql                # sqlc source schema
 web/templates/            # *.templ: layout (guest bare chrome + authed Dulak-style sidebar shell), components (Field/FieldVal/TopError/ErrorFragment), auth, profile, todos, errors
 web/assets/               # SOURCE: input.css (beUI token layer + app CSS, see .agents/skills/beui-fondasi), app.js (esbuild-Go entry, ESM ok), favicon.svg, package.json (npm deps, optional) + vendor/ (single-file libs)
-web/static/               # build OUTPUT (gitignored except .gitkeep): hashed JS/CSS + manifest.json; served as /static (immutable) — never place hand files here
+web/static/               # build OUTPUT (gitignored except .gitkeep): hashed JS/CSS + manifest.json; served as /static (immutable; from memory in prod, disk in dev) — never place hand files here
 web/public/               # hand-placed images (og-image, thumbnails — committed, served as-is, no build step); reference via `/public/<name>` for 1-day shared cache
 scripts/dev/              # Go dev lifecycle manager (below)
 scripts/backup/           # VACUUM INTO snapshot + prune + S3 hint; litestream.example.yml for replication
@@ -183,7 +183,10 @@ page the agent generates MUST meet this bar:
   the 404 fallback keeps the full stack via explicit wrapping); only add to
   `machine` what renders no HTML and needs no session.
 - New features MUST add tests following the `newTestApp` pattern (see
-  `TestTodosOps`): register → act → assert DB/response.
+  `TestTodosOps`): register → act → assert DB/response. Performance-path
+  components (`db.Prepared`, `db.GroupWriter`, static cache) have pinning
+  tests (`internal/db/perf_test.go`, `handler/staticcache_test.go`) —
+  extend those when changing their semantics.
 
 ## Adding a feature (example: Posts)
 
@@ -195,6 +198,9 @@ Same 6 steps every time. Example: CRUD posts.
    no route registration. Reads use `app.Q`, writes (INSERT/UPDATE/DELETE,
    incl. transactions via `app.WDB.BeginTx`) use `app.WQ` (single writer —
    never the read pool, or N connections fight over one SQLite write lock).
+   Follow the Performance patterns section below rather than inventing
+   per-feature DB plumbing (prepared cache is automatic; hot single-row
+   INSERTs go through the group writer).
    Expired sessions: `GetUserByToken` is read-only; delete via `WQ`.
 3. **Routes**: add ~5 lines inline in `internal/handler/routes.go`
    (the single registry — never create per-file Register funcs, never
@@ -210,6 +216,49 @@ Same 6 steps every time. Example: CRUD posts.
    changes get A/B benched first: boot release with `ENABLE_BENCH=true`,
    seed user id 1, `wrk` read + write on `/bench/notes` — numbers
    before/after, no guessing.
+
+## Performance patterns (follow when extending features)
+
+Integrated Dec 2026 (research write-up:
+https://fondasi.dev/guides/en/fondasi-go-performance-rewrite). Same stack
+(chi/modernc/templ/sqlc, no new deps) — the wins are patterns, not
+framework swaps. Measured same-day before→after on the real binary:
+writes 5.6k→49.0k inserts/s (count-verified), bench-read 77k→88k rps,
+static 81k→106k rps; healthz/home/login unchanged (their paths were
+not touched).
+
+- **Reads via `app.Q` are performance-ready.** `main` wires
+  `db.WithPrepared` (one cached `*sql.Stmt` per SQL text) under the
+  slow-log wrapper for Q/WQ/jobs/purges — new sqlc queries get statement
+  caching for free. Don't create parallel `*sql.DB` handles or prepare
+  per request by hand. The cache assumes the static per-binary schema
+  (prepared lazily, after boot migrations).
+- **Writes via `app.WQ` by default** (single-writer pool): updates,
+  deletes, multi-statement transactions. **Hot single-row INSERTs**
+  (create-style endpoints) go through the group-commit writer instead —
+  follow `createNote`/`createTodo` (`handler/groupwrite.go`, with the
+  nil-GW fallback to `WQ` that tests rely on; SQL consts in
+  `db/groupwriter.go` mirror the sqlc query minus RETURNING, id from
+  LastInsertId). Replies arrive only after COMMIT, so read-your-writes
+  holds on the read pool. Never pin the writer connection idle (it
+  starves direct `WQ` writes — the loop acquires per batch).
+- **Static assets:** pipeline unchanged (`make assets` → hashed +
+  manifest). Prod serves bytes from memory (`staticcache.go`, 64MiB
+  cap); dev serves disk. Don't add per-request Stat/ServeFile handlers
+  for hashed assets; `/public` intentionally stays on disk.
+- **Don't re-litigate measured non-issues.** modernc vs CGO sqlite is a
+  wash after prepared+group (prototype: 114k vs 109k writes/s) — keep
+  modernc's no-CGO deploy. slog access log + RequestID rand cost only
+  ~5–10% with stdout discarded. Switching driver/router for speed
+  needs new measurements (step-6 `wrk` protocol), not vibes.
+- **HTML pages are templ-bound** (home 20.2KB ≈49k rps; 100-row todos
+  ≈22k): keep per-request DB work in page handlers minimal (counts
+  only when logged in, as `Home` does) — every extra query in a page
+  handler is page cost. Pooled-buffer templ rendering is NOT yet the
+  standard; measure before adopting.
+- Touching read/write/static paths → A/B with the step-6 `wrk`
+  protocol (before/after, count-verified writes) and update the
+  benchmarks page if the shipped binary's numbers move.
 
 ## File splitting rules
 
@@ -238,6 +287,8 @@ Same 6 steps every time. Example: CRUD posts.
   `web/static/*` is build output — don't commit it. Cache: hashed files
   immutable 1yr; `/public` images 1-day shared cache (browser + edge HIT);
   misses are always no-store (a hashed-URL 404 must never be cached).
+  Prod serving is from the in-memory cache (`staticcache.go`); dev falls
+  back to disk — keep both paths working (see Performance patterns).
 - Scaffolder `scripts/new` mirrors this layout: if you add a new
   gitignored build-output dir or repo-only file (docs site, local data),
   add it to the strip list in `scripts/new/main.go` so scaffolds stay clean.
