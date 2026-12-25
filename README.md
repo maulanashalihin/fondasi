@@ -261,7 +261,7 @@ develop in.
 | DX | `make dev-bg/status/logs`, air reload, scaffolder | `just dev-bg/status/logs`, watch reload, css-if-changed, scaffolder | Tie |
 | Operability | local `GOOS/GOARCH` build + hash-verified upload, 0.27s swap, <0.5s downtime measured | local zig build + hash-verified upload, 0.27s swap, <1s downtime measured, `server.prev` rollback live-tested | Tie (parity since Dec 2026) |
 | Frontend | templ + HTMX partials, hashed manifest + immutable cache, UX bar | askama + HTMX partials, hashed manifest + immutable cache, UX bar | Tie |
-| Performance | trivial endpoints tie; 18.4MB binary | SSR render ~1.4×; 10.9MB binary | Rust, slight |
+| Performance | trivial endpoints tie; 18.7MB binary | SSR render ~2× on home (payloads differ); 12.3MB binary | Rust, slight |
 | Maintainability | sqlc codegen (fast query iteration); CI ~1 min | dulak hand-written queries (no codegen drift); CI ~9 min | Tradeoff |
 
 Bottom line: operations are at parity — pick by language and iteration
@@ -305,6 +305,17 @@ An earlier run also
 caught Go silently dropping ~95% of concurrent writes (SQLite pragmas landed on
 random pool connections only) — fixed via `_pragma` in the DSN, alongside a
 static-path traversal guard and write-error propagation in both apps.
+
+Update (Dec 25, 2026): the table above is the middleware-scoping era
+snapshot — both stacks have since been re-measured after their performance
+rewrites. fondasi-rust moved Axum→ntex (healthz 116k, home 101k,
+count-verified writes ~77.9k/s); fondasi-go integrated group-commit
+writes, a prepared-statement cache, and in-memory static assets on the
+same chi/modernc/templ/sqlc stack (writes ~49.0k/s count-verified —
+8.7× its same-day pre-integration 5.6k/s — bench-read 88k, static 106k;
+healthz/home/login within noise). Current tables and methodology:
+<https://fondasi.dev/benchmarks>; write-up:
+<https://fondasi.dev/guides/en/fondasi-go-performance-rewrite>.
 
 ### Deploy parity + live update check (Dec 2026)
 
