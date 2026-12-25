@@ -28,7 +28,8 @@ type App struct {
 	Q *gen.Queries
 	// WDB is the SINGLE writer (MaxOpenConns=1): every write in the process
 	// serializes here with zero lock contention. database/sql queues excess
-	// writers itself, so the pool of one IS the gate.
+	// direct writers itself, so the pool of one IS the gate for them; hot
+	// single-row INSERTs batch through GW below on this same handle.
 	WDB *sql.DB
 	// WQ runs every write (INSERT/UPDATE/DELETE + write transactions).
 	WQ *gen.Queries

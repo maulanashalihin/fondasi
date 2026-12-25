@@ -73,10 +73,13 @@ func OpenSized(path string, maxSize int) (*sql.DB, error) {
 
 // / Open the SINGLE writer: MaxOpenConns(1) serializes every write through one
 // / connection, so the SQLite writer lock is never contended — no busy_timeout
-// / retries, no latency spikes. database/sql queues excess writers itself
-// / (backpressure), so no channel machinery is needed: the pool of one IS the
-// / gate. Every write in the process (handlers, jobs, purge, checkpoint) must
-// / go through the gen.Queries built on this handle.
+// / retries, no latency spikes. database/sql queues excess direct writers
+// / itself (backpressure): the pool of one IS the gate for them. Hot
+// / single-row INSERTs additionally batch through GroupWriter
+// / (groupwriter.go) on this same handle — one transaction per drain,
+// / replies after COMMIT. Every write in the process (handlers, jobs,
+// / purge, checkpoint) must go through the gen.Queries built on this
+// / handle or the GroupWriter.
 func OpenWriter(path string) (*sql.DB, error) {
 	return OpenSized(path, 1)
 }

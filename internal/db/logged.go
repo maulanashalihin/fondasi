@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Logged wraps *sql.DB and logs queries slower than threshold.
+// Logged wraps a DBTX and logs queries slower than threshold.
 // sqlc's generated Queries accept any DBTX, so gen.New(Logged{...})
 // keeps type-safety while adding slow-query visibility.
 type Logged struct {

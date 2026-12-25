@@ -34,7 +34,7 @@ func Path(name string) string {
 	return "/static/" + name
 }
 
-// File is the on-disk name (for ServeFile): "app.<hash>.css" or plain.
+// File is the on-disk name (for serving): "app.<hash>.css" or plain.
 func File(name string) string {
 	if h, ok := manifest[name]; ok {
 		return h
