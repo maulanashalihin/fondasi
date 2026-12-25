@@ -11,7 +11,7 @@ import (
 // sqlc's generated Queries accept any DBTX, so gen.New(Logged{...})
 // keeps type-safety while adding slow-query visibility.
 type Logged struct {
-	DB        *sql.DB
+	DB        DBTX
 	Threshold time.Duration
 }
 
@@ -24,7 +24,7 @@ type DBTX interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-func WithSlowLog(db *sql.DB, thresholdMs int64) DBTX {
+func WithSlowLog(db DBTX, thresholdMs int64) DBTX {
 	if thresholdMs <= 0 {
 		return db
 	}

@@ -70,7 +70,7 @@ func (a *App) TodosCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errs.Get("title"), 400)
 		return
 	}
-	id, err := a.WQ.CreateTodo(r.Context(), gen.CreateTodoParams{UserID: u.ID, Title: title})
+	id, err := a.createTodo(r.Context(), u.ID, title)
 	if err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "todo create failed"})

@@ -57,7 +57,7 @@ func main() {
 	// between ticks just sit, all reads filter by expiry, harmless).
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		wq := gen.New(wdb)
+		wq := gen.New(db.WithPrepared(wdb))
 		n1, err1 := wq.PurgeExpiredSessions(ctx)
 		n2, err2 := wq.PurgeExpiredResets(ctx)
 		n3, err3 := wq.PurgeExpiredVerifications(ctx)
@@ -69,14 +69,16 @@ func main() {
 		}
 	}
 
-	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(sqldb, cfg.SlowQueryMs)), WDB: wdb, WQ: gen.New(db.WithSlowLog(wdb, cfg.SlowQueryMs)), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", PublicDir: "./web/public", StartedAt: time.Now()}
+	gwCtx, gwStop := context.WithCancel(context.Background())
+	defer gwStop()
+	app := &handler.App{DB: sqldb, Q: gen.New(db.WithSlowLog(db.WithPrepared(sqldb), cfg.SlowQueryMs)), WDB: wdb, WQ: gen.New(db.WithSlowLog(db.WithPrepared(wdb), cfg.SlowQueryMs)), GW: db.NewGroupWriter(gwCtx, wdb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: "./web/static", PublicDir: "./web/public", StartedAt: time.Now()}
 	sender := mail.New(cfg)
 	// Background jobs (mail) share the process: no Redis needed.
 	// Enqueue is in-request (fast INSERT); Start polls SQLite every second.
 	// Claims and deletes are writes: they run on the writer handle.
 	jobCtx, jobStop := context.WithCancel(context.Background())
 	defer jobStop()
-	go jobs.Start(jobCtx, wdb, gen.New(wdb), sender)
+	go jobs.Start(jobCtx, wdb, gen.New(db.WithSlowLog(db.WithPrepared(wdb), cfg.SlowQueryMs)), sender)
 	// Hourly hygiene: purge expired tokens + best-effort WAL checkpoint
 	// (PASSIVE). Purge keeps the auth tables small between deploys without
 	// any cron; checkpoint keeps the -wal small without ever stalling the
@@ -92,7 +94,7 @@ func main() {
 				return
 			case <-t.C:
 				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				wq := gen.New(wdb)
+				wq := gen.New(db.WithPrepared(wdb))
 				n1, err1 := wq.PurgeExpiredSessions(ctx)
 				n2, err2 := wq.PurgeExpiredResets(ctx)
 				n3, err3 := wq.PurgeExpiredVerifications(ctx)

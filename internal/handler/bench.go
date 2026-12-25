@@ -42,7 +42,7 @@ func (a *App) BenchNotesCreate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": msg})
 		return
 	}
-	id, err := a.WQ.CreateNote(r.Context(), gen.CreateNoteParams{UserID: benchUserID, Title: in.Title, Body: in.Body})
+	id, err := a.createNote(r.Context(), benchUserID, in.Title, in.Body)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "bench create failed"})
 		return

@@ -26,15 +26,32 @@ func Router(app *App) http.Handler {
 	// Machine endpoints: health checks, static assets, well-known files.
 	// No HTML rendered, no forms, no session — skip LoadUser/flash and the
 	// document-oriented security headers (dead bytes here).
+	//
+	// Static assets serve from memory when manifest.json exists
+	// (production hashed names are immutable); dev keeps the disk path.
+	sDir := staticDir(app)
+	var staticCache *staticCache
+	staticHandler := http.Handler(staticFiles(sDir))
+	if _, err := os.Stat(filepath.Join(sDir, "manifest.json")); err == nil {
+		staticCache = newStaticCache(sDir)
+		sc := staticCache
+		staticHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			sc.serve(w, r, r.URL.Path)
+		})
+	}
 	r.Group(func(m chi.Router) {
 		m.Use(middleware.SecurityMinimal)
 		m.With(middleware.CacheStatic()).Handle("/static/*",
-			http.StripPrefix("/static/", staticFiles(staticDir(app))))
+			http.StripPrefix("/static/", staticHandler))
 		m.With(middleware.CachePublic()).Handle("/public/*",
 			http.StripPrefix("/public/", staticFiles(publicDir(app))))
 		m.With(middleware.CacheStatic()).Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-			http.ServeFile(w, req, staticDir(app)+"/"+assets.File("favicon.svg"))
+			if staticCache != nil {
+				staticCache.serve(w, req, assets.File("favicon.svg"))
+				return
+			}
+			http.ServeFile(w, req, sDir+"/"+assets.File("favicon.svg"))
 		})
 		m.Get("/healthz", app.Health)
 		m.Get("/events", app.Events)

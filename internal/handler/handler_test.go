@@ -9,6 +9,7 @@ package handler
 // the same function main() uses, so tests can never drift from prod.
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -62,7 +63,9 @@ func newTestApp(t *testing.T) (*App, *httptest.Server) {
 	}
 	publicDir := t.TempDir()
 	cfg := config.Config{Env: "dev", DBPath: dbPath, BaseURL: "http://test", EmailDriver: "log", From: "test@ex.id", RequireEmailVerification: true}
-	app := &App{DB: sqldb, Q: gen.New(sqldb), WDB: wdb, WQ: gen.New(wdb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir, PublicDir: publicDir}
+	gwCtx, gwStop := context.WithCancel(context.Background())
+	t.Cleanup(gwStop)
+	app := &App{DB: sqldb, Q: gen.New(sqldb), WDB: wdb, WQ: gen.New(wdb), GW: db.NewGroupWriter(gwCtx, wdb), Cfg: cfg, Mail: mail.New(cfg), StaticDir: staticDir, PublicDir: publicDir}
 	return app, httptest.NewServer(newTestRouter(app))
 }
 

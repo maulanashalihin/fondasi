@@ -155,7 +155,7 @@ func (a *App) NotesCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msg, 400)
 		return
 	}
-	id, err := a.WQ.CreateNote(r.Context(), gen.CreateNoteParams{UserID: u.ID, Title: title, Body: body})
+	id, err := a.createNote(r.Context(), u.ID, title, body)
 	if err != nil {
 		if a.Cfg.EnableJSONAPI && wantsJSON(r) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "note create failed"})

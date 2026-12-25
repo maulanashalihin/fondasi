@@ -10,6 +10,7 @@ import (
 
 	"github.com/maulanashalihin/fondasi/internal/auth"
 	"github.com/maulanashalihin/fondasi/internal/config"
+	"github.com/maulanashalihin/fondasi/internal/db"
 	"github.com/maulanashalihin/fondasi/internal/db/gen"
 	"github.com/maulanashalihin/fondasi/internal/flash"
 	"github.com/maulanashalihin/fondasi/internal/jobs"
@@ -30,7 +31,11 @@ type App struct {
 	// writers itself, so the pool of one IS the gate.
 	WDB *sql.DB
 	// WQ runs every write (INSERT/UPDATE/DELETE + write transactions).
-	WQ   *gen.Queries
+	WQ *gen.Queries
+	// GW batches single-row INSERTs (notes/todos) through the group-commit
+	// writer; replies arrive only after COMMIT. Nil in tests constructed
+	// without one falls back to WQ per-row autocommit.
+	GW   *db.GroupWriter
 	Cfg  config.Config
 	Mail mail.Sender
 	// StaticDir root file statis (default "./web/static").
